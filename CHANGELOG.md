@@ -14,6 +14,19 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.5] — 2026-12-22
+
+### Fixed
+- **Persian and Arabic titles** no longer break apart; letter spacing is
+  disabled for right-to-left languages.
+- **Connection reliability** like PattNG: plain UDP DNS by default
+  instead of DoH, FakeDNS off by default, MTU 1400 for mobile networks,
+  and IPv6 preferred so IPv6 servers show their IPv6 address.
+
+### Added
+- **CPU architecture** shown in Settings; the update button downloads
+  the APK built for your phone's architecture directly.
+
 ## [1.0.4] — 2026-12-22
 
 ### Fixed
