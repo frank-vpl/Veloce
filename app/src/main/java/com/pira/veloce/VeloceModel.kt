@@ -120,6 +120,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
         error: String,
         transform: (Profile) -> Pair<Profile, String?>,
         after: (() -> Unit)? = null,
+        allowConnected: Boolean = false,
     ) {
         val old = state.value
         if (old.locked || old.loading || old.busy) return
@@ -127,7 +128,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
             message("Wait for the delay test or stop it first.")
             return
         }
-        if (Tunnel.live.value.phase != Phase.OFF) {
+        if (!allowConnected && Tunnel.live.value.phase != Phase.OFF) {
             message("Disconnect before changing this setting.")
             return
         }
@@ -189,8 +190,18 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun select(id: String, after: () -> Unit) =
-        change("Could not save your selection.", { p -> p.copy(selected = id) to null }, after)
+    fun select(id: String, after: () -> Unit) {
+        val wasConnected = Tunnel.live.value.phase == Phase.ON
+        change(
+            "Could not save your selection.",
+            { p -> p.copy(selected = id) to null },
+            {
+                after()
+                if (wasConnected) Tunnel.reconnect(app)
+            },
+            allowConnected = true,
+        )
+    }
 
     fun favorite(id: String) =
         change(

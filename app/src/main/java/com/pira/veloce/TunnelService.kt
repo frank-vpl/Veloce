@@ -86,6 +86,25 @@ object Tunnel {
         if (live.value.phase == Phase.OFF) return
         c.startService(Intent(c, TunnelService::class.java).setAction(STOP))
     }
+
+    // Switch servers without user disconnect: stop, wait for OFF, reconnect.
+    fun reconnect(c: Context) {
+        if (live.value.phase == Phase.OFF) {
+            launch(c)
+            return
+        }
+        stop(c)
+        Thread {
+                repeat(100) {
+                    if (live.value.phase == Phase.OFF) {
+                        launch(c)
+                        return@Thread
+                    }
+                    Thread.sleep(100)
+                }
+            }
+            .start()
+    }
 }
 
 class TunnelService : VpnService(), Device {
