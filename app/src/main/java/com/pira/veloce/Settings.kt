@@ -396,6 +396,10 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 "Android · " + BuildConfig.APPLICATION_ID,
             )
             TwoLines("sing-box " + ui.core, "Embedded Go core")
+            TwoLines(
+                tr(LocalLang.current, "CPU architecture"),
+                android.os.Build.SUPPORTED_ABIS.joinToString(" · "),
+            )
             HorizontalDivider(color = Line)
             Text(ui.update.note, color = if (ui.update.available) tint else Mist, fontSize = 14.sp)
             Row(
@@ -412,7 +416,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                                     Intent(
                                         Intent.ACTION_VIEW,
                                         Uri.parse(
-                                            if (ui.update.available) Releases.URL
+                                            if (ui.update.available) ui.update.download
                                             else Releases.REPO + "/releases"
                                         ),
                                     )

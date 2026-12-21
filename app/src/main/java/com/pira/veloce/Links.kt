@@ -103,8 +103,18 @@ object Releases {
         val j = JSONObject(json)
         require(!j.optBoolean("draft") && !j.optBoolean("prerelease"))
         val tag = j.getString("tag_name")
+        val abi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "universal"
+        val assets = j.optJSONArray("assets")
+        var download = URL
+        if (assets != null) {
+            for (i in 0 until assets.length()) {
+                val a = assets.getJSONObject(i)
+                if (a.optString("name").endsWith("-" + abi + ".apk"))
+                    download = a.optString("browser_download_url", URL)
+            }
+        }
         return if (compare(tag, installed) > 0)
-            UpdateState("Version " + tag + " is available", true)
+            UpdateState("Version " + tag + " is available", true, download = download)
         else UpdateState("Up to date · Latest release " + tag)
     }
 }
@@ -113,4 +123,5 @@ data class UpdateState(
     val note: String = "Check GitHub Releases",
     val available: Boolean = false,
     val checking: Boolean = false,
+    val download: String = Releases.URL,
 )
