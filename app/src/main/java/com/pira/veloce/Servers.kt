@@ -463,7 +463,7 @@ fun Servers(
                                 results,
                             Modifier.weight(1f).padding(horizontal = 10.dp),
                         )
-                        TextButton(onClick = { vm.measure(listOf(n)) }, enabled = !ui.testing) {
+                        TextButton(onClick = { vm.measure(listOf(n)) }) {
                             Text(
                                 ms?.label?.let { trMessage(LocalLang.current, it) }
                                     ?: tr(LocalLang.current, "Test"),

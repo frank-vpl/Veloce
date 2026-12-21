@@ -222,6 +222,7 @@ message SelectOutboundRequest {
 
 message UrlTestRequest {
   string tag = 1;
+  repeated string tags = 2;
 }
 
 message GenerateWarpConfigRequest {

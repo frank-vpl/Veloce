@@ -67,7 +67,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
         else pending.value = value
     }
 
-    private var testJob: Job? = null
+    private val testJobs = mutableSetOf<Job>()
     private val slots = Semaphore(3)
     private val http =
         OkHttpClient.Builder()
@@ -451,11 +451,12 @@ Core.coreVersion(app)
 
     fun stopTesting() {
         Core.stopDelayTest()
-        testJob?.cancel()
+        testJobs.forEach { it.cancel() }
+        testJobs.clear()
     }
 
     fun measure(nodes: List<Node>) {
-        if (state.value.testing || state.value.busy || nodes.isEmpty()) return
+        if (state.value.busy || nodes.isEmpty()) return
         val p = state.value.profile.policy
         val todo = nodes.distinctBy { it.id }
         val snapshot = state.value.ping
@@ -465,7 +466,7 @@ Core.coreVersion(app)
                 ping = snapshot + todo.associate { n -> n.id to Delay(busy = true) },
             )
         }
-        testJob =
+        val job =
             viewModelScope.launch {
                 try {
                     val results =
@@ -501,17 +502,21 @@ Core.coreVersion(app)
                         )
                     }
                 } finally {
+                    testJobs.remove(coroutineContext[Job])
                     state.update { s ->
                         s.copy(
-                            testing = false,
+                            testing = testJobs.isNotEmpty(),
                             ping =
                                 s.ping.mapValues { (id, v) ->
-                                    if (v.busy) snapshot[id] ?: Delay(problem = "Stopped") else v
+                                    if (v.busy && todo.any { it.id == id })
+                                        snapshot[id] ?: Delay(problem = "Stopped")
+                                    else v
                                 },
                         )
                     }
                 }
             }
+        testJobs += job
     }
 
     override fun onCleared() {

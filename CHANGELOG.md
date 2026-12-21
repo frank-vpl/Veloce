@@ -14,6 +14,17 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.12] - 2026-12-22
+
+### Fixed
+- **Real Delay works**: the test core starts asynchronously and UrlTest
+  was sent before it was ready ("service not ready"), so every server
+  reported Failed. The app now waits for the core's WAITING/STARTED
+  state like Hiddify, sends the tested tags in UrlTestRequest, sends the
+  settings to the front core too, and uses `udp://` direct DNS.
+- **Parallel single tests**: tapping Test on another server while one is
+  testing now queues that test instead of being blocked.
+
 ## [1.0.11] - 2026-12-22
 
 ### Fixed

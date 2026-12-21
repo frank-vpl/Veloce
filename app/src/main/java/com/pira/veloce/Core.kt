@@ -12,6 +12,7 @@ import com.hiddify.core.api.v2.hcore.OutboundGroupList
 import com.hiddify.core.api.v2.hcore.UrlTestRequest
 import com.hiddify.core.api.v2.hcore.ChangeHiddifySettingsRequest
 import com.hiddify.core.api.v2.hcore.CoreClient
+import com.hiddify.core.api.v2.hcore.CoreStates
 import com.hiddify.core.api.v2.hcore.ParseRequest
 import com.hiddify.core.close as coreClose
 import com.hiddify.core.CoreStoppedListener
@@ -237,6 +238,30 @@ object Core {
     // outbound (connection-test-url through each proxy) and reports
     // url_test_delay. Disconnected, the core runs in background mode with
     // TUN off, holding all tested nodes in one selector group.
+    // coreStart is asynchronous: the core reports STARTING, then WAITING
+    // once it is up (STARTED after a positive ping). UrlTest before that
+    // fails with "service not ready" and every delay comes back -1, so
+    // wait for the core like hiddify-app waits for its status stream.
+    private fun waitCoreReady(client: CoreClient) {
+        kotlinx.coroutines.runBlocking {
+            val (send, receive) = client.CoreInfoListener().execute()
+            send.trySend(Empty())
+            try {
+                kotlinx.coroutines.withTimeoutOrNull(30_000) {
+                    while (!testCancelled) {
+                        val message = receive.receive()
+                        if (message.core_state == CoreStates.WAITING ||
+                            message.core_state == CoreStates.STARTED ||
+                            message.core_state == CoreStates.NO_AVAILABLE_PROXIES) break
+                    }
+                }
+            } finally {
+                runCatching { send.close() }
+                runCatching { receive.cancel() }
+            }
+        }
+    }
+
     fun realDelays(c: Context, nodes: List<Node>, p: Policy): Map<String, String> {
         if (nodes.isEmpty()) return emptyMap()
         if (bgReady) {
@@ -271,6 +296,17 @@ object Core {
             if (endpoints.length() > 0) config.put("endpoints", endpoints)
             val delays = mutableMapOf<String, Int>()
             try {
+                // hiddify-app sends the settings to the front core as well.
+                runCatching {
+                    ensureFront(c)
+                    client(FRONT_PORT)
+                        .ChangeHiddifySettings()
+                        .executeBlocking(
+                            ChangeHiddifySettingsRequest(
+                                hiddify_settings_json = settingsJson(p, tun = false)
+                            )
+                        )
+                }
                 setupWithPlatform(options(c, 4, BG_PORT), TestPlatform(c.applicationContext))
                 val reply =
                     client(BG_PORT)
@@ -284,7 +320,12 @@ object Core {
                 coreStart("", config.toString())
                 testRunning = true
                 val client = client(BG_PORT)
-                client.UrlTest().executeBlocking(UrlTestRequest(tag = "select"))
+                waitCoreReady(client)
+                client
+                    .UrlTest()
+                    .executeBlocking(
+                        UrlTestRequest(tag = "select", tags = nodes.map { it.id })
+                    )
                 val wanted = nodes.map { it.id }.toSet()
                 kotlinx.coroutines.runBlocking {
                     val (send, receive) = client.MainOutboundsInfo().execute()
@@ -328,7 +369,12 @@ object Core {
             .put("log-level", p.logLevel)
             .put("remote-dns-address", p.dns)
             .put("remote-dns-domain-strategy", "")
-            .put("direct-dns-address", if (p.dnsDirect) p.dns else p.bootstrap)
+            .put(
+                "direct-dns-address",
+                (if (p.dnsDirect) p.dns else p.bootstrap).let {
+                    if ("://" in it) it else "udp://$it"
+                },
+            )
             .put("direct-dns-domain-strategy", "")
             .put("enable-fake-dns", p.fakeDns)
             .put("independent-dns-cache", !p.noCache)
