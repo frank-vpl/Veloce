@@ -181,10 +181,26 @@ fun Veloce(vm: VeloceModel) {
         typography =
             if (langOf(ui.profile.policy.language).rtl)
                 Typography(
-                    bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = Vazirmatn),
-                    bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = Vazirmatn),
-                    titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = Vazirmatn),
-                    labelLarge = MaterialTheme.typography.labelLarge.copy(fontFamily = Vazirmatn),
+                    bodyLarge =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            fontFamily =
+                                vazirmatn(androidx.compose.ui.platform.LocalContext.current)
+                        ),
+                    bodyMedium =
+                        MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily =
+                                vazirmatn(androidx.compose.ui.platform.LocalContext.current)
+                        ),
+                    titleLarge =
+                        MaterialTheme.typography.titleLarge.copy(
+                            fontFamily =
+                                vazirmatn(androidx.compose.ui.platform.LocalContext.current)
+                        ),
+                    labelLarge =
+                        MaterialTheme.typography.labelLarge.copy(
+                            fontFamily =
+                                vazirmatn(androidx.compose.ui.platform.LocalContext.current)
+                        ),
                 )
             else Typography(),
         colorScheme =
@@ -337,7 +353,9 @@ fun Veloce(vm: VeloceModel) {
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { plainDialog = false }) { Text(tr(LocalLang.current, "Cancel")) }
+                        TextButton(onClick = { plainDialog = false }) {
+                            Text(tr(LocalLang.current, "Cancel"))
+                        }
                     },
                 )
         }

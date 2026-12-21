@@ -1,17 +1,15 @@
 // App languages: English, Persian, Arabic, Chinese, Russian, German, Turkish.
 package com.pira.veloce
 
+import android.content.Context
+import android.graphics.Typeface
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 
-val Vazirmatn =
-    FontFamily(
-        Font(R.font.vazirmatn_regular, FontWeight.Normal),
-        Font(R.font.vazirmatn_bold, FontWeight.Bold),
-    )
+// Loaded from assets like CCloud-Android so every Android version renders it.
+fun vazirmatn(context: Context): FontFamily =
+    FontFamily(Typeface.createFromAsset(context.assets, "Vazirmatn-Regular.ttf"))
 
 data class Lang(val code: String, val label: String, val rtl: Boolean)
 
@@ -68,7 +66,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Phase" to "فاز",
                 "Add servers" to "افزودن سرور",
                 "Close" to "بستن",
-                "Review the link before importing. Nothing is downloaded until you confirm." to "قبل از وارد کردن، لینک را بررسی کن. تا وقتی تأیید نکنی چیزی دانلود نمی‌شود.",
+                "Review the link before importing. Nothing is downloaded until you confirm." to
+                    "قبل از وارد کردن، لینک را بررسی کن. تا وقتی تأیید نکنی چیزی دانلود نمی‌شود.",
                 "URL" to "URL",
                 "Text" to "متن",
                 "File" to "فایل",
@@ -82,9 +81,11 @@ private val Strings: Map<String, Map<String, String>> =
                 "Clipboard text exceeds 4 MiB." to "متن کلیپ‌بورد از ۴ مگابایت بیشتر است.",
                 "Paste from clipboard" to "چسباندن از کلیپ‌بورد",
                 "Provider  ·  " to "ارائه‌دهنده  ·  ",
-                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to "HTTP توکن سابسکریپشنت را افشا می‌کند و به دیگران اجازه می‌دهد این فهرست را در مسیر تغییر دهند. به‌روزرسانی‌ها هم با HTTP انجام می‌شوند.",
+                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
+                    "HTTP توکن سابسکریپشنت را افشا می‌کند و به دیگران اجازه می‌دهد این فهرست را در مسیر تغییر دهند. به‌روزرسانی‌ها هم با HTTP انجام می‌شوند.",
                 "Allow HTTP for this subscription" to "اجازه HTTP برای این سابسکریپشن",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to "لینک‌های اشتراکی، Base64، ‏JSON، ‏SIP008، ‏Clash YAML و WireGuard INI. برای پیکربندی بومی کامل از «افزودن دستی» استفاده کن.",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
+                    "لینک‌های اشتراکی، Base64، ‏JSON، ‏SIP008، ‏Clash YAML و WireGuard INI. برای پیکربندی بومی کامل از «افزودن دستی» استفاده کن.",
                 "Importing…" to "در حال وارد کردن…",
                 "Import servers" to "وارد کردن سرورها",
                 " servers in " to " سرور در ",
@@ -94,7 +95,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Stop" to "توقف",
                 "Real Delay" to "تأخیر واقعی",
                 "Bring your own server" to "سرور خودت را بیاور",
-                "Add a subscription or a configuration file from your provider." to "یک سابسکریپشن یا فایل پیکربندی از ارائه‌دهنده‌ات اضافه کن.",
+                "Add a subscription or a configuration file from your provider." to
+                    "یک سابسکریپشن یا فایل پیکربندی از ارائه‌دهنده‌ات اضافه کن.",
                 "Refresh all subscriptions" to "به‌روزرسانی همه سابسکریپشن‌ها",
                 "Manual" to "دستی",
                 "Local" to "محلی",
@@ -109,17 +111,20 @@ private val Strings: Map<String, Map<String, String>> =
                 "Search servers" to "جست‌وجوی سرورها",
                 "Favorites filter" to "فیلتر علاقه‌مندی‌ها",
                 "All" to "همه",
-                "No matches. Try a different filter." to "موردی پیدا نشد. فیلتر دیگری را امتحان کن.",
+                "No matches. Try a different filter." to
+                    "موردی پیدا نشد. فیلتر دیگری را امتحان کن.",
                 " · Plain" to " · ساده",
                 "Test" to "تست",
                 "Unfavorite" to "حذف از علاقه‌مندی‌ها",
                 "Favorite" to "علاقه‌مندی",
                 "Copy private link?" to "لینک خصوصی کپی شود؟",
-                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to "این لینک شامل URL سابسکریپشن و هر توکن داخل آن است. اپ‌های دیگر ممکن است کلیپ‌بورد را بخوانند.",
+                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
+                    "این لینک شامل URL سابسکریپشن و هر توکن داخل آن است. اپ‌های دیگر ممکن است کلیپ‌بورد را بخوانند.",
                 "Copy link" to "کپی لینک",
                 "Cancel" to "لغو",
                 "Remove " to "حذف ",
-                "This removes the source and its saved servers from this device." to "این کار منبع و سرورهای ذخیره‌شده‌اش را از این دستگاه حذف می‌کند.",
+                "This removes the source and its saved servers from this device." to
+                    "این کار منبع و سرورهای ذخیره‌شده‌اش را از این دستگاه حذف می‌کند.",
                 "Remove" to "حذف",
                 "Saving…" to "در حال ذخیره…",
                 "Save changes" to "ذخیره تغییرات",
@@ -128,14 +133,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "Disabled" to "غیرفعال",
                 "Automatic" to "خودکار",
                 "Custom" to "سفارشی",
-                "Iranian sites and IPs follow the normal VPN route." to "سایت‌ها و IPهای ایرانی از مسیر عادی VPN رد می‌شوند.",
-                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to "دامنه‌ها و بازه‌های IP ایرانی مستقیم وصل می‌شوند. بقیه ترافیک عمومی روی VPN می‌ماند.",
-                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to "فقط فهرست‌های فعال مستقیم از ارائه‌دهنده‌ات رد می‌شوند. قواعد دامنه شامل .ir و .ایران هم هستند.",
+                "Iranian sites and IPs follow the normal VPN route." to
+                    "سایت‌ها و IPهای ایرانی از مسیر عادی VPN رد می‌شوند.",
+                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to
+                    "دامنه‌ها و بازه‌های IP ایرانی مستقیم وصل می‌شوند. بقیه ترافیک عمومی روی VPN می‌ماند.",
+                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to
+                    "فقط فهرست‌های فعال مستقیم از ارائه‌دهنده‌ات رد می‌شوند. قواعد دامنه شامل .ir و .ایران هم هستند.",
                 "GeoSite" to "GeoSite",
                 "Iranian domain names" to "نام دامنه‌های ایرانی",
                 "GeoIP" to "GeoIP",
                 "Iranian IPv4 and IPv6 ranges" to "بازه‌های IPv4 و IPv6 ایرانی",
-                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to "اتصال‌های مستقیم آدرس شبکه‌ات را برای آن مقصدها آشکار می‌کنند. فهرست‌ها همراه هر بیلد هستند.",
+                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to
+                    "اتصال‌های مستقیم آدرس شبکه‌ات را برای آن مقصدها آشکار می‌کنند. فهرست‌ها همراه هر بیلد هستند.",
                 "Split tunneling" to "تونل تقسیم‌شده",
                 "App selection" to "انتخاب اپ‌ها",
                 " · Saves routing on open" to " · هنگام باز شدن روتینگ ذخیره می‌شود",
@@ -144,21 +153,26 @@ private val Strings: Map<String, Map<String, String>> =
                 "Reach private IPs outside the tunnel" to "دسترسی به IPهای خصوصی بیرون از تونل",
                 "LAN sharing" to "اشتراک‌گذاری LAN",
                 "Share proxy on LAN" to "اشتراک پروکسی در LAN",
-                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to "HTTP و SOCKS با رمز عبور روی آدرس Wi-Fi یا اترنت تو",
+                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
+                    "HTTP و SOCKS با رمز عبور روی آدرس Wi-Fi یا اترنت تو",
                 "Connect to private Wi-Fi" to "به Wi-Fi خصوصی وصل شو",
                 "Username · veloce" to "نام کاربری · veloce",
                 "LAN port · 1024–65535" to "پورت LAN · ‏1024–65535",
                 "Password · 12–128 characters" to "رمز عبور · ۱۲ تا ۱۲۸ نویسه",
                 "Show or hide" to "نمایش یا پنهان کردن",
-                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to "فقط در LAN مطمئن استفاده کن. اتصال‌ها به این پروکسی محلی توسط ولوچه رمزنگاری نمی‌شوند. بعد از تغییر شبکه دوباره وصل شو.",
+                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to
+                    "فقط در LAN مطمئن استفاده کن. اتصال‌ها به این پروکسی محلی توسط ولوچه رمزنگاری نمی‌شوند. بعد از تغییر شبکه دوباره وصل شو.",
                 "Unavailable app" to "اپ در دسترس نیست",
                 "Back" to "بازگشت",
                 "Save" to "ذخیره",
                 "Exclude" to "استثنا",
                 "Only" to "فقط",
-                "Selected apps bypass the VPN. Other apps use the tunnel." to "اپ‌های انتخاب‌شده VPN را دور می‌زنند. بقیه اپ‌ها از تونل استفاده می‌کنند.",
-                "Only selected apps use the VPN. All others connect directly." to "فقط اپ‌های انتخاب‌شده از VPN استفاده می‌کنند. بقیه مستقیم وصل می‌شوند.",
-                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to "همه اپ‌های واجد شرایط از تونل استفاده می‌کنند. ولوچه بیرون تونل می‌ماند تا به ارائه‌دهنده‌ات برسد.",
+                "Selected apps bypass the VPN. Other apps use the tunnel." to
+                    "اپ‌های انتخاب‌شده VPN را دور می‌زنند. بقیه اپ‌ها از تونل استفاده می‌کنند.",
+                "Only selected apps use the VPN. All others connect directly." to
+                    "فقط اپ‌های انتخاب‌شده از VPN استفاده می‌کنند. بقیه مستقیم وصل می‌شوند.",
+                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to
+                    "همه اپ‌های واجد شرایط از تونل استفاده می‌کنند. ولوچه بیرون تونل می‌ماند تا به ارائه‌دهنده‌ات برسد.",
                 "Find an app or package" to "جست‌وجوی اپ یا پکیج",
                 " selected" to " انتخاب‌شده",
                 "Clear" to "پاک کردن",
@@ -173,17 +187,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Get update" to "دریافت آپدیت",
                 "Releases" to "نسخه‌ها",
                 "Check on launch" to "بررسی هنگام اجرا",
-                "Contact GitHub for the latest stable release" to "برای آخرین نسخه پایدار با GitHub تماس بگیر",
+                "Contact GitHub for the latest stable release" to
+                    "برای آخرین نسخه پایدار با GitHub تماس بگیر",
                 "DNS resolver" to "حل‌کننده DNS",
                 "Cloudflare" to "Cloudflare",
                 "Google" to "Google",
                 "Quad9" to "Quad9",
                 "Resolver address" to "آدرس حل‌کننده",
-                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to "یک IP ساده یا حل‌کننده https://، ‏tls://، ‏tcp:// یا udp:// وارد کن.",
+                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to
+                    "یک IP ساده یا حل‌کننده https://، ‏tls://، ‏tcp:// یا udp:// وارد کن.",
                 "Bootstrap DNS IP" to "IP ‏DNS بوت‌استرپ",
-                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to "نام‌های زیرساختی مثل نام میزبان سرورت می‌توانند با پرس‌وجوهای مستقیم UDP به این IP حل شوند.",
+                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to
+                    "نام‌های زیرساختی مثل نام میزبان سرورت می‌توانند با پرس‌وجوهای مستقیم UDP به این IP حل شوند.",
                 "Enable FakeDNS" to "فعال کردن FakeDNS",
-                "Map A and AAAA queries to virtual addresses inside the tunnel" to "پرس‌وجوهای A و AAAA را به آدرس‌های مجازی داخل تونل نگاشت کن",
+                "Map A and AAAA queries to virtual addresses inside the tunnel" to
+                    "پرس‌وجوهای A و AAAA را به آدرس‌های مجازی داخل تونل نگاشت کن",
                 "Direct DNS" to "DNS مستقیم",
                 "Send resolver traffic outside the VPN" to "ترافیک حل‌کننده را بیرون VPN بفرست",
                 "Disable DNS cache" to "غیرفعال کردن کش DNS",
@@ -198,7 +216,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "System" to "سیستم",
                 "gVisor" to "gVisor",
                 "Refresh on launch" to "به‌روزرسانی هنگام اجرا",
-                "Update feeds older than 24 hours when disconnected" to "وقتی قطع هستی، فیدهای قدیمی‌تر از ۲۴ ساعت را به‌روز کن",
+                "Update feeds older than 24 hours when disconnected" to
+                    "وقتی قطع هستی، فیدهای قدیمی‌تر از ۲۴ ساعت را به‌روز کن",
                 "Transport" to "ترنسپورت",
                 "Mux · compatible protocols only" to "Mux · فقط پروتکل‌های سازگار",
                 "Max streams · 1–256" to "حداکثر استریم · ۱ تا ۲۵۶",
@@ -206,16 +225,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Requires support on your server" to "نیازمند پشتیبانی سرورت است",
                 "TLS fragment" to "فرگمنت TLS",
                 "Fallback delay · 1–5000 ms" to "تأخیر جایگزین · ۱ تا ۵۰۰۰ میلی‌ثانیه",
-                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to "خاموش، تنظیمات روی پروفایل را نگه می‌دارد. بازنویسی‌ها روی سرورهای مدیریت‌شده سازگار اعمال می‌شوند.",
+                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to
+                    "خاموش، تنظیمات روی پروفایل را نگه می‌دارد. بازنویسی‌ها روی سرورهای مدیریت‌شده سازگار اعمال می‌شوند.",
                 "Core log level" to "سطح لاگ هسته",
-                "Detailed logs can contain destinations. Warning is the default." to "لاگ‌های دقیق می‌توانند مقصدها را شامل شوند. پیش‌فرض «هشدار» است.",
+                "Detailed logs can contain destinations. Warning is the default." to
+                    "لاگ‌های دقیق می‌توانند مقصدها را شامل شوند. پیش‌فرض «هشدار» است.",
                 "HTTPS test URL · must return 204" to "URL تست HTTPS · باید ۲۰۴ برگرداند",
                 "Timeout per request · 2–30 seconds" to "مهلت هر درخواست · ۲ تا ۳۰ ثانیه",
                 "Cold" to "سرد",
                 "Warm" to "گرم",
-                "Warm tests measure three requests on a reused connection after warm-up." to "تست‌های گرم بعد از گرم شدن، سه درخواست را روی یک اتصال استفاده‌شده اندازه می‌گیرند.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to "تست‌های سرد اتصال HTTPS به مقصد تست را شامل می‌شوند. سه نمونه برای هر سرور.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to "تست‌ها از طریق هر سرور تست‌شده با مقصد پیکربندی‌شده تماس می‌گیرند. گروه‌ها و اندپوینت‌های پایدار N/A نشان می‌دهند.",
+                "Warm tests measure three requests on a reused connection after warm-up." to
+                    "تست‌های گرم بعد از گرم شدن، سه درخواست را روی یک اتصال استفاده‌شده اندازه می‌گیرند.",
+                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
+                    "تست‌های سرد اتصال HTTPS به مقصد تست را شامل می‌شوند. سه نمونه برای هر سرور.",
+                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
+                    "تست‌ها از طریق هر سرور تست‌شده با مقصد پیکربندی‌شده تماس می‌گیرند. گروه‌ها و اندپوینت‌های پایدار N/A نشان می‌دهند.",
                 "Language" to "زبان",
                 "Appearance" to "ظاهر",
                 "Lagoon" to "تالاب",
@@ -223,7 +247,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Rose" to "رز",
                 "Motion" to "حرکت",
                 "Animate the home screen" to "متحرک‌سازی صفحه خانه",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to "مجموع‌های نشست، ترافیک UID اندروید ولوچه را نشان می‌دهند. ممکن است شامل DNS و بررسی سرور باشند.",
+                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
+                    "مجموع‌های نشست، ترافیک UID اندروید ولوچه را نشان می‌دهند. ممکن است شامل DNS و بررسی سرور باشند.",
                 "Segment" to "قطعه",
                 "Disorder" to "بی‌نظمی",
                 "Record" to "رکورد",
@@ -234,14 +259,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "Fatal" to "مهلک",
                 "Panic" to "وحشت",
                 "VPN permission was not granted." to "مجوز VPN داده نشد.",
-                "Local network access was denied. Disable LAN bypass or grant access to continue." to "دسترسی به شبکه محلی رد شد. برای ادامه دور زدن LAN را غیرفعال کن یا دسترسی بده.",
+                "Local network access was denied. Disable LAN bypass or grant access to continue." to
+                    "دسترسی به شبکه محلی رد شد. برای ادامه دور زدن LAN را غیرفعال کن یا دسترسی بده.",
                 "Stop Real Delay before connecting." to "قبل از اتصال، تأخیر واقعی را متوقف کن.",
-                "Unable to unlock your profiles. Check the device lock and restart Veloce." to "باز کردن پروفایل‌ها ممکن نیست. قفل دستگاه را بررسی کن و ولوچه را دوباره راه بینداز.",
+                "Unable to unlock your profiles. Check the device lock and restart Veloce." to
+                    "باز کردن پروفایل‌ها ممکن نیست. قفل دستگاه را بررسی کن و ولوچه را دوباره راه بینداز.",
                 "Screen" to "صفحه",
                 "Use native routing?" to "از روتینگ بومی استفاده شود؟",
                 "Unencrypted server link" to "لینک سرور رمزنگاری‌نشده",
-                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to "این پروفایل می‌تواند روتینگ و DNS ولوچه را بازنویسی کند و ترافیک را مستقیم بفرستد. فقط اگر بررسی‌اش کرده‌ای ادامه بده.",
-                "This server link does not encrypt its transport. Use only a trusted provider." to "این لینک سرور ترنسپورتش را رمزنگاری نمی‌کند. فقط از ارائه‌دهنده مطمئن استفاده کن.",
+                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to
+                    "این پروفایل می‌تواند روتینگ و DNS ولوچه را بازنویسی کند و ترافیک را مستقیم بفرستد. فقط اگر بررسی‌اش کرده‌ای ادامه بده.",
+                "This server link does not encrypt its transport. Use only a trusted provider." to
+                    "این لینک سرور ترنسپورتش را رمزنگاری نمی‌کند. فقط از ارائه‌دهنده مطمئن استفاده کن.",
                 "Continue" to "ادامه",
                 "Default" to "پیش‌فرض",
                 "Item " to "آیتم ",
@@ -258,21 +287,27 @@ private val Strings: Map<String, Map<String, String>> =
                 "Endpoint" to "اندپوینت",
                 "Config" to "پیکربندی",
                 "Display name (optional)" to "نام نمایشی (اختیاری)",
-                "The form schema could not load. Enter a sing-box JSON object." to "طرح فرم بارگذاری نشد. یک شیء JSON ‏sing-box وارد کن.",
+                "The form schema could not load. Enter a sing-box JSON object." to
+                    "طرح فرم بارگذاری نشد. یک شیء JSON ‏sing-box وارد کن.",
                 "Protocol" to "پروتکل",
                 "Form" to "فرم",
                 "JSON" to "JSON",
                 "Fix the highlighted fields first." to "اول فیلدهای مشخص‌شده را اصلاح کن.",
-                "Enter a JSON object with a supported type." to "یک شیء JSON با نوع پشتیبانی‌شده وارد کن.",
-                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to "یک سند مطمئن sing-box با خروجی‌ها یا اندپوینت‌های برچسب‌دار بچسبان. DNS و مسیرهای آن اولویت دارند، از جمله مسیرهای مستقیم. TUN، اشتراک LAN و لاگ‌ها با ولوچه است. ارجاع‌های قاعده TUN را به vpn-in تغییر نام بده.",
+                "Enter a JSON object with a supported type." to
+                    "یک شیء JSON با نوع پشتیبانی‌شده وارد کن.",
+                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to
+                    "یک سند مطمئن sing-box با خروجی‌ها یا اندپوینت‌های برچسب‌دار بچسبان. DNS و مسیرهای آن اولویت دارند، از جمله مسیرهای مستقیم. TUN، اشتراک LAN و لاگ‌ها با ولوچه است. ارجاع‌های قاعده TUN را به vpn-in تغییر نام بده.",
                 "sing-box JSON" to "JSON ‏sing-box",
                 "Format JSON" to "قالب‌بندی JSON",
                 "Invalid JSON object." to "شیء JSON نامعتبر است.",
-                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to "فیلدهای خالی پیش‌فرض هسته را نگه می‌دارند. * الزامات طرح را مشخص می‌کند. برای نگاشت‌ها، فهرست‌ها یا ترنسپورت سفارشی از JSON استفاده کن.",
+                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to
+                    "فیلدهای خالی پیش‌فرض هسته را نگه می‌دارند. * الزامات طرح را مشخص می‌کند. برای نگاشت‌ها، فهرست‌ها یا ترنسپورت سفارشی از JSON استفاده کن.",
                 "Hide optional fields" to "پنهان کردن فیلدهای اختیاری",
                 "Show all optional fields" to "نمایش همه فیلدهای اختیاری",
-                "Pin the host key to verify the server identity." to "کلید میزبان را پین کن تا هویت سرور تأیید شود.",
-                "NaiveProxy requires a Cronet-enabled build." to "NaiveProxy نیازمند بیلد دارای Cronet است.",
+                "Pin the host key to verify the server identity." to
+                    "کلید میزبان را پین کن تا هویت سرور تأیید شود.",
+                "NaiveProxy requires a Cronet-enabled build." to
+                    "NaiveProxy نیازمند بیلد دارای Cronet است.",
                 "Check your JSON." to "JSON خود را بررسی کن.",
                 "Choose a protocol." to "یک پروتکل انتخاب کن.",
                 "Checking…" to "در حال بررسی…",
@@ -351,7 +386,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Phase" to "الطور",
                 "Add servers" to "إضافة خوادم",
                 "Close" to "إغلاق",
-                "Review the link before importing. Nothing is downloaded until you confirm." to "راجع الرابط قبل الاستيراد. لن يتم تنزيل أي شيء حتى تؤكد.",
+                "Review the link before importing. Nothing is downloaded until you confirm." to
+                    "راجع الرابط قبل الاستيراد. لن يتم تنزيل أي شيء حتى تؤكد.",
                 "URL" to "URL",
                 "Text" to "نص",
                 "File" to "ملف",
@@ -365,9 +401,11 @@ private val Strings: Map<String, Map<String, String>> =
                 "Clipboard text exceeds 4 MiB." to "نص الحافظة يتجاوز 4 MiB.",
                 "Paste from clipboard" to "اللصق من الحافظة",
                 "Provider  ·  " to "المزود  ·  ",
-                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to "يُعرّض HTTP رمز اشتراكك للانكشاف ويسمح للآخرين بتغيير هذه القائمة أثناء النقل. ستستخدم التحديثات HTTP أيضًا.",
+                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
+                    "يُعرّض HTTP رمز اشتراكك للانكشاف ويسمح للآخرين بتغيير هذه القائمة أثناء النقل. ستستخدم التحديثات HTTP أيضًا.",
                 "Allow HTTP for this subscription" to "السماح بـ HTTP لهذا الاشتراك",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to "روابط المشاركة وBase64 وJSON وSIP008 وClash YAML وWireGuard INI. استخدم «إضافة يدويًا» لإعداد أصلي كامل.",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
+                    "روابط المشاركة وBase64 وJSON وSIP008 وClash YAML وWireGuard INI. استخدم «إضافة يدويًا» لإعداد أصلي كامل.",
                 "Importing…" to "جارٍ الاستيراد…",
                 "Import servers" to "استيراد الخوادم",
                 " servers in " to " خادمًا في ",
@@ -377,7 +415,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Stop" to "إيقاف",
                 "Real Delay" to "التأخير الحقيقي",
                 "Bring your own server" to "أحضر خادمك الخاص",
-                "Add a subscription or a configuration file from your provider." to "أضف اشتراكًا أو ملف إعدادات من مزودك.",
+                "Add a subscription or a configuration file from your provider." to
+                    "أضف اشتراكًا أو ملف إعدادات من مزودك.",
                 "Refresh all subscriptions" to "تحديث كل الاشتراكات",
                 "Manual" to "يدوي",
                 "Local" to "محلي",
@@ -392,17 +431,20 @@ private val Strings: Map<String, Map<String, String>> =
                 "Search servers" to "بحث الخوادم",
                 "Favorites filter" to "عامل تصفية المفضلة",
                 "All" to "الكل",
-                "No matches. Try a different filter." to "لا توجد نتائج مطابقة. جرّب عامل تصفية آخر.",
+                "No matches. Try a different filter." to
+                    "لا توجد نتائج مطابقة. جرّب عامل تصفية آخر.",
                 " · Plain" to " · عادي",
                 "Test" to "اختبار",
                 "Unfavorite" to "إزالة من المفضلة",
                 "Favorite" to "المفضلة",
                 "Copy private link?" to "نسخ الرابط الخاص؟",
-                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to "يتضمن الرابط URL الاشتراك وأي رمز يحتويه. قد تقرأ تطبيقات أخرى الحافظة.",
+                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
+                    "يتضمن الرابط URL الاشتراك وأي رمز يحتويه. قد تقرأ تطبيقات أخرى الحافظة.",
                 "Copy link" to "نسخ الرابط",
                 "Cancel" to "إلغاء",
                 "Remove " to "إزالة ",
-                "This removes the source and its saved servers from this device." to "سيؤدي هذا إلى إزالة المصدر وخوادمه المحفوظة من هذا الجهاز.",
+                "This removes the source and its saved servers from this device." to
+                    "سيؤدي هذا إلى إزالة المصدر وخوادمه المحفوظة من هذا الجهاز.",
                 "Remove" to "إزالة",
                 "Saving…" to "جارٍ الحفظ…",
                 "Save changes" to "حفظ التغييرات",
@@ -411,14 +453,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "Disabled" to "معطل",
                 "Automatic" to "تلقائي",
                 "Custom" to "مخصص",
-                "Iranian sites and IPs follow the normal VPN route." to "تتبع المواقع وعناوين IP الإيرانية مسار VPN العادي.",
-                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to "تتصل النطاقات ونطاقات IP الإيرانية مباشرة. تبقى بقية حركة المرور العامة على VPN.",
-                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to "تمر القوائم المفعلة فقط مباشرة عبر مزودك. تشمل قواعد النطاقات أيضًا .ir و .ایران.",
+                "Iranian sites and IPs follow the normal VPN route." to
+                    "تتبع المواقع وعناوين IP الإيرانية مسار VPN العادي.",
+                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to
+                    "تتصل النطاقات ونطاقات IP الإيرانية مباشرة. تبقى بقية حركة المرور العامة على VPN.",
+                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to
+                    "تمر القوائم المفعلة فقط مباشرة عبر مزودك. تشمل قواعد النطاقات أيضًا .ir و .ایران.",
                 "GeoSite" to "GeoSite",
                 "Iranian domain names" to "أسماء النطاقات الإيرانية",
                 "GeoIP" to "GeoIP",
                 "Iranian IPv4 and IPv6 ranges" to "نطاقات IPv4 وIPv6 الإيرانية",
-                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to "تكشف الاتصالات المباشرة عنوان شبكتك لتلك الوجهات. القوائم مضمنة مع كل إصدار.",
+                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to
+                    "تكشف الاتصالات المباشرة عنوان شبكتك لتلك الوجهات. القوائم مضمنة مع كل إصدار.",
                 "Split tunneling" to "النفق المقسم",
                 "App selection" to "اختيار التطبيقات",
                 " · Saves routing on open" to " · يحفظ التوجيه عند الفتح",
@@ -427,21 +473,26 @@ private val Strings: Map<String, Map<String, String>> =
                 "Reach private IPs outside the tunnel" to "الوصول إلى عناوين IP الخاصة خارج النفق",
                 "LAN sharing" to "مشاركة LAN",
                 "Share proxy on LAN" to "مشاركة الوكيل على LAN",
-                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to "HTTP وSOCKS بكلمة مرور على عنوان Wi-Fi أو Ethernet الخاص بك",
+                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
+                    "HTTP وSOCKS بكلمة مرور على عنوان Wi-Fi أو Ethernet الخاص بك",
                 "Connect to private Wi-Fi" to "اتصل بشبكة Wi-Fi خاصة",
                 "Username · veloce" to "اسم المستخدم · veloce",
                 "LAN port · 1024–65535" to "منفذ LAN · 1024–65535",
                 "Password · 12–128 characters" to "كلمة المرور · 12–128 حرفًا",
                 "Show or hide" to "إظهار أو إخفاء",
-                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to "استخدم فقط على LAN موثوقة. الاتصالات بهذا الوكيل المحلي غير مشفرة بواسطة Veloce. أعد الاتصال بعد تغيير الشبكات.",
+                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to
+                    "استخدم فقط على LAN موثوقة. الاتصالات بهذا الوكيل المحلي غير مشفرة بواسطة Veloce. أعد الاتصال بعد تغيير الشبكات.",
                 "Unavailable app" to "تطبيق غير متاح",
                 "Back" to "رجوع",
                 "Save" to "حفظ",
                 "Exclude" to "استثناء",
                 "Only" to "فقط",
-                "Selected apps bypass the VPN. Other apps use the tunnel." to "تتجاوز التطبيقات المحددة VPN. تستخدم التطبيقات الأخرى النفق.",
-                "Only selected apps use the VPN. All others connect directly." to "تستخدم التطبيقات المحددة فقط VPN. تتصل كل التطبيقات الأخرى مباشرة.",
-                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to "يستخدم كل تطبيق مؤهل النفق. يبقى Veloce خارجه للوصول إلى مزودك.",
+                "Selected apps bypass the VPN. Other apps use the tunnel." to
+                    "تتجاوز التطبيقات المحددة VPN. تستخدم التطبيقات الأخرى النفق.",
+                "Only selected apps use the VPN. All others connect directly." to
+                    "تستخدم التطبيقات المحددة فقط VPN. تتصل كل التطبيقات الأخرى مباشرة.",
+                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to
+                    "يستخدم كل تطبيق مؤهل النفق. يبقى Veloce خارجه للوصول إلى مزودك.",
                 "Find an app or package" to "ابحث عن تطبيق أو حزمة",
                 " selected" to " محدد",
                 "Clear" to "مسح",
@@ -456,17 +507,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Get update" to "الحصول على التحديث",
                 "Releases" to "الإصدارات",
                 "Check on launch" to "التحقق عند التشغيل",
-                "Contact GitHub for the latest stable release" to "اتصل بـ GitHub للحصول على أحدث إصدار مستقر",
+                "Contact GitHub for the latest stable release" to
+                    "اتصل بـ GitHub للحصول على أحدث إصدار مستقر",
                 "DNS resolver" to "محلل DNS",
                 "Cloudflare" to "Cloudflare",
                 "Google" to "Google",
                 "Quad9" to "Quad9",
                 "Resolver address" to "عنوان المحلل",
-                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to "أدخل IP عاديًا أو محلل https:// أو tls:// أو tcp:// أو udp://.",
+                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to
+                    "أدخل IP عاديًا أو محلل https:// أو tls:// أو tcp:// أو udp://.",
                 "Bootstrap DNS IP" to "IP ‏DNS التمهيدي",
-                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to "يمكن لأسماء البنية التحتية مثل اسم مضيف خادمك استخدام استعلامات UDP مباشرة إلى هذا IP.",
+                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to
+                    "يمكن لأسماء البنية التحتية مثل اسم مضيف خادمك استخدام استعلامات UDP مباشرة إلى هذا IP.",
                 "Enable FakeDNS" to "تفعيل FakeDNS",
-                "Map A and AAAA queries to virtual addresses inside the tunnel" to "ربط استعلامات A وAAAA بعناوين افتراضية داخل النفق",
+                "Map A and AAAA queries to virtual addresses inside the tunnel" to
+                    "ربط استعلامات A وAAAA بعناوين افتراضية داخل النفق",
                 "Direct DNS" to "DNS مباشر",
                 "Send resolver traffic outside the VPN" to "إرسال حركة المحلل خارج VPN",
                 "Disable DNS cache" to "تعطيل ذاكرة DNS المؤقتة",
@@ -481,7 +536,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "System" to "النظام",
                 "gVisor" to "gVisor",
                 "Refresh on launch" to "التحديث عند التشغيل",
-                "Update feeds older than 24 hours when disconnected" to "تحديث الخلاصات الأقدم من 24 ساعة عند قطع الاتصال",
+                "Update feeds older than 24 hours when disconnected" to
+                    "تحديث الخلاصات الأقدم من 24 ساعة عند قطع الاتصال",
                 "Transport" to "النقل",
                 "Mux · compatible protocols only" to "Mux · البروتوكولات المتوافقة فقط",
                 "Max streams · 1–256" to "الحد الأقصى للتدفقات · 1–256",
@@ -489,16 +545,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Requires support on your server" to "يتطلب دعمًا على خادمك",
                 "TLS fragment" to "تجزئة TLS",
                 "Fallback delay · 1–5000 ms" to "تأخير الاحتياط · 1–5000 مللي ثانية",
-                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to "يُبقي الإيقاف أي إعدادات في الملف الشخصي. تنطبق التجاوزات على الخوادم المدارة المتوافقة.",
+                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to
+                    "يُبقي الإيقاف أي إعدادات في الملف الشخصي. تنطبق التجاوزات على الخوادم المدارة المتوافقة.",
                 "Core log level" to "مستوى سجل النواة",
-                "Detailed logs can contain destinations. Warning is the default." to "يمكن أن تحتوي السجلات المفصلة على الوجهات. التحذير هو الافتراضي.",
+                "Detailed logs can contain destinations. Warning is the default." to
+                    "يمكن أن تحتوي السجلات المفصلة على الوجهات. التحذير هو الافتراضي.",
                 "HTTPS test URL · must return 204" to "URL اختبار HTTPS · يجب أن يعيد 204",
                 "Timeout per request · 2–30 seconds" to "المهلة لكل طلب · 2–30 ثانية",
                 "Cold" to "بارد",
                 "Warm" to "دافئ",
-                "Warm tests measure three requests on a reused connection after warm-up." to "تقيس الاختبارات الدافئة ثلاثة طلبات على اتصال معاد استخدامه بعد الإحماء.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to "تشمل الاختبارات الباردة اتصال HTTPS بهدف الاختبار. ثلاث عينات لكل خادم.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to "تتصل الاختبارات بالهدف المكون عبر كل خادم مختبر. تعرض المجموعات ونقاط النهاية الدائمة N/A.",
+                "Warm tests measure three requests on a reused connection after warm-up." to
+                    "تقيس الاختبارات الدافئة ثلاثة طلبات على اتصال معاد استخدامه بعد الإحماء.",
+                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
+                    "تشمل الاختبارات الباردة اتصال HTTPS بهدف الاختبار. ثلاث عينات لكل خادم.",
+                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
+                    "تتصل الاختبارات بالهدف المكون عبر كل خادم مختبر. تعرض المجموعات ونقاط النهاية الدائمة N/A.",
                 "Language" to "اللغة",
                 "Appearance" to "المظهر",
                 "Lagoon" to "البحيرة",
@@ -506,7 +567,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Rose" to "الوردي",
                 "Motion" to "الحركة",
                 "Animate the home screen" to "تحريك الشاشة الرئيسية",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to "تعرض مجاميع الجلسة حركة مرور UID أندرويد الخاص بـ Veloce. يمكن أن تشمل DNS وفحوص الخوادم.",
+                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
+                    "تعرض مجاميع الجلسة حركة مرور UID أندرويد الخاص بـ Veloce. يمكن أن تشمل DNS وفحوص الخوادم.",
                 "Segment" to "المقطع",
                 "Disorder" to "الفوضى",
                 "Record" to "السجل",
@@ -517,14 +579,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "Fatal" to "قاتل",
                 "Panic" to "الذعر",
                 "VPN permission was not granted." to "لم يتم منح إذن VPN.",
-                "Local network access was denied. Disable LAN bypass or grant access to continue." to "تم رفض الوصول إلى الشبكة المحلية. عطّل تجاوز LAN أو امنح الوصول للمتابعة.",
+                "Local network access was denied. Disable LAN bypass or grant access to continue." to
+                    "تم رفض الوصول إلى الشبكة المحلية. عطّل تجاوز LAN أو امنح الوصول للمتابعة.",
                 "Stop Real Delay before connecting." to "أوقف التأخير الحقيقي قبل الاتصال.",
-                "Unable to unlock your profiles. Check the device lock and restart Veloce." to "تعذر فتح ملفاتك الشخصية. تحقق من قفل الجهاز وأعد تشغيل Veloce.",
+                "Unable to unlock your profiles. Check the device lock and restart Veloce." to
+                    "تعذر فتح ملفاتك الشخصية. تحقق من قفل الجهاز وأعد تشغيل Veloce.",
                 "Screen" to "الشاشة",
                 "Use native routing?" to "استخدام التوجيه الأصلي؟",
                 "Unencrypted server link" to "رابط خادم غير مشفر",
-                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to "يمكن لهذا الملف تجاوز توجيه Veloce وDNS وإرسال حركة المرور مباشرة. تابع فقط إذا راجعته.",
-                "This server link does not encrypt its transport. Use only a trusted provider." to "رابط الخادم هذا لا يشفر وسيلة النقل. استخدم مزودًا موثوقًا فقط.",
+                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to
+                    "يمكن لهذا الملف تجاوز توجيه Veloce وDNS وإرسال حركة المرور مباشرة. تابع فقط إذا راجعته.",
+                "This server link does not encrypt its transport. Use only a trusted provider." to
+                    "رابط الخادم هذا لا يشفر وسيلة النقل. استخدم مزودًا موثوقًا فقط.",
                 "Continue" to "متابعة",
                 "Default" to "الافتراضي",
                 "Item " to "العنصر ",
@@ -541,21 +607,26 @@ private val Strings: Map<String, Map<String, String>> =
                 "Endpoint" to "نقطة النهاية",
                 "Config" to "الإعدادات",
                 "Display name (optional)" to "اسم العرض (اختياري)",
-                "The form schema could not load. Enter a sing-box JSON object." to "تعذر تحميل مخطط النموذج. أدخل كائن JSON من sing-box.",
+                "The form schema could not load. Enter a sing-box JSON object." to
+                    "تعذر تحميل مخطط النموذج. أدخل كائن JSON من sing-box.",
                 "Protocol" to "البروتوكول",
                 "Form" to "النموذج",
                 "JSON" to "JSON",
                 "Fix the highlighted fields first." to "أصلح الحقول المميزة أولًا.",
                 "Enter a JSON object with a supported type." to "أدخل كائن JSON بنوع مدعوم.",
-                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to "الصق مستند sing-box موثوقًا بمخارج أو نقاط نهاية موسومة. تكون أولوية DNS ومساراته، بما فيها المسارات المباشرة. يمتلك Veloce ‏TUN ومشاركة LAN والسجلات. أعد تسمية مراجع قواعد TUN إلى vpn-in.",
+                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to
+                    "الصق مستند sing-box موثوقًا بمخارج أو نقاط نهاية موسومة. تكون أولوية DNS ومساراته، بما فيها المسارات المباشرة. يمتلك Veloce ‏TUN ومشاركة LAN والسجلات. أعد تسمية مراجع قواعد TUN إلى vpn-in.",
                 "sing-box JSON" to "JSON ‏sing-box",
                 "Format JSON" to "تنسيق JSON",
                 "Invalid JSON object." to "كائن JSON غير صالح.",
-                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to "تحتفظ الحقول الفارغة بالافتراضي للنواة. تشير * إلى متطلبات المخطط. استخدم JSON للخرائط أو القوائم أو نقل مخصص.",
+                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to
+                    "تحتفظ الحقول الفارغة بالافتراضي للنواة. تشير * إلى متطلبات المخطط. استخدم JSON للخرائط أو القوائم أو نقل مخصص.",
                 "Hide optional fields" to "إخفاء الحقول الاختيارية",
                 "Show all optional fields" to "إظهار كل الحقول الاختيارية",
-                "Pin the host key to verify the server identity." to "ثبّت مفتاح المضيف للتحقق من هوية الخادم.",
-                "NaiveProxy requires a Cronet-enabled build." to "يتطلب NaiveProxy إصدارًا مفعّلًا فيه Cronet.",
+                "Pin the host key to verify the server identity." to
+                    "ثبّت مفتاح المضيف للتحقق من هوية الخادم.",
+                "NaiveProxy requires a Cronet-enabled build." to
+                    "يتطلب NaiveProxy إصدارًا مفعّلًا فيه Cronet.",
                 "Check your JSON." to "تحقق من JSON الخاص بك.",
                 "Choose a protocol." to "اختر بروتوكولًا.",
                 "Checking…" to "جارٍ التحقق…",
@@ -634,7 +705,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Phase" to "相位",
                 "Add servers" to "添加服务器",
                 "Close" to "关闭",
-                "Review the link before importing. Nothing is downloaded until you confirm." to "导入前请检查链接。确认之前不会下载任何内容。",
+                "Review the link before importing. Nothing is downloaded until you confirm." to
+                    "导入前请检查链接。确认之前不会下载任何内容。",
                 "URL" to "URL",
                 "Text" to "文本",
                 "File" to "文件",
@@ -648,9 +720,11 @@ private val Strings: Map<String, Map<String, String>> =
                 "Clipboard text exceeds 4 MiB." to "剪贴板文本超过 4 MiB。",
                 "Paste from clipboard" to "从剪贴板粘贴",
                 "Provider  ·  " to "提供商  ·  ",
-                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to "HTTP 会暴露你的订阅令牌，并让他人在传输中更改此列表。刷新也会使用 HTTP。",
+                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
+                    "HTTP 会暴露你的订阅令牌，并让他人在传输中更改此列表。刷新也会使用 HTTP。",
                 "Allow HTTP for this subscription" to "允许此订阅使用 HTTP",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to "分享链接、Base64、JSON、SIP008、Clash YAML 和 WireGuard INI。完整原生配置请使用“手动添加”。",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
+                    "分享链接、Base64、JSON、SIP008、Clash YAML 和 WireGuard INI。完整原生配置请使用“手动添加”。",
                 "Importing…" to "正在导入…",
                 "Import servers" to "导入服务器",
                 " servers in " to " 个服务器，位于 ",
@@ -660,7 +734,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Stop" to "停止",
                 "Real Delay" to "真实延迟",
                 "Bring your own server" to "使用你自己的服务器",
-                "Add a subscription or a configuration file from your provider." to "添加订阅或来自提供商的配置文件。",
+                "Add a subscription or a configuration file from your provider." to
+                    "添加订阅或来自提供商的配置文件。",
                 "Refresh all subscriptions" to "刷新所有订阅",
                 "Manual" to "手动",
                 "Local" to "本地",
@@ -681,11 +756,13 @@ private val Strings: Map<String, Map<String, String>> =
                 "Unfavorite" to "取消收藏",
                 "Favorite" to "收藏",
                 "Copy private link?" to "复制私人链接？",
-                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to "该链接包含订阅 URL 及其中的任何令牌。其他应用可能读取剪贴板。",
+                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
+                    "该链接包含订阅 URL 及其中的任何令牌。其他应用可能读取剪贴板。",
                 "Copy link" to "复制链接",
                 "Cancel" to "取消",
                 "Remove " to "移除 ",
-                "This removes the source and its saved servers from this device." to "这将从此设备移除该来源及其保存的服务器。",
+                "This removes the source and its saved servers from this device." to
+                    "这将从此设备移除该来源及其保存的服务器。",
                 "Remove" to "移除",
                 "Saving…" to "正在保存…",
                 "Save changes" to "保存更改",
@@ -695,13 +772,16 @@ private val Strings: Map<String, Map<String, String>> =
                 "Automatic" to "自动",
                 "Custom" to "自定义",
                 "Iranian sites and IPs follow the normal VPN route." to "伊朗网站和 IP 走正常 VPN 路由。",
-                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to "伊朗域名和 IP 范围直接连接。其他所有公共流量仍走 VPN。",
-                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to "只有启用的列表会通过你的提供商直接连接。域名规则还包括 .ir 和 .ایران。",
+                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to
+                    "伊朗域名和 IP 范围直接连接。其他所有公共流量仍走 VPN。",
+                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to
+                    "只有启用的列表会通过你的提供商直接连接。域名规则还包括 .ir 和 .ایران。",
                 "GeoSite" to "GeoSite",
                 "Iranian domain names" to "伊朗域名",
                 "GeoIP" to "GeoIP",
                 "Iranian IPv4 and IPv6 ranges" to "伊朗 IPv4 和 IPv6 范围",
-                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to "直接连接会向这些目标暴露你的网络地址。列表随每个构建打包。",
+                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to
+                    "直接连接会向这些目标暴露你的网络地址。列表随每个构建打包。",
                 "Split tunneling" to "分流隧道",
                 "App selection" to "应用选择",
                 " · Saves routing on open" to " · 打开时保存路由",
@@ -710,21 +790,26 @@ private val Strings: Map<String, Map<String, String>> =
                 "Reach private IPs outside the tunnel" to "在隧道外访问私有 IP",
                 "LAN sharing" to "LAN 共享",
                 "Share proxy on LAN" to "在 LAN 上共享代理",
-                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to "通过你的 Wi-Fi 或以太网地址提供带密码的 HTTP 和 SOCKS",
+                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
+                    "通过你的 Wi-Fi 或以太网地址提供带密码的 HTTP 和 SOCKS",
                 "Connect to private Wi-Fi" to "连接到私人 Wi-Fi",
                 "Username · veloce" to "用户名 · veloce",
                 "LAN port · 1024–65535" to "LAN 端口 · 1024–65535",
                 "Password · 12–128 characters" to "密码 · 12–128 个字符",
                 "Show or hide" to "显示或隐藏",
-                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to "仅在可信 LAN 上使用。到此本地代理的连接不会被 Veloce 加密。更换网络后请重新连接。",
+                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to
+                    "仅在可信 LAN 上使用。到此本地代理的连接不会被 Veloce 加密。更换网络后请重新连接。",
                 "Unavailable app" to "应用不可用",
                 "Back" to "返回",
                 "Save" to "保存",
                 "Exclude" to "排除",
                 "Only" to "仅限",
-                "Selected apps bypass the VPN. Other apps use the tunnel." to "所选应用绕过 VPN。其他应用使用隧道。",
-                "Only selected apps use the VPN. All others connect directly." to "只有所选应用使用 VPN。其他所有应用直接连接。",
-                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to "每个符合条件的应用都使用隧道。Veloce 位于隧道之外，以便连接你的提供商。",
+                "Selected apps bypass the VPN. Other apps use the tunnel." to
+                    "所选应用绕过 VPN。其他应用使用隧道。",
+                "Only selected apps use the VPN. All others connect directly." to
+                    "只有所选应用使用 VPN。其他所有应用直接连接。",
+                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to
+                    "每个符合条件的应用都使用隧道。Veloce 位于隧道之外，以便连接你的提供商。",
                 "Find an app or package" to "查找应用或软件包",
                 " selected" to " 已选择",
                 "Clear" to "清除",
@@ -745,11 +830,14 @@ private val Strings: Map<String, Map<String, String>> =
                 "Google" to "Google",
                 "Quad9" to "Quad9",
                 "Resolver address" to "解析器地址",
-                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to "输入普通 IP，或 https://、tls://、tcp://、udp:// 解析器。",
+                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to
+                    "输入普通 IP，或 https://、tls://、tcp://、udp:// 解析器。",
                 "Bootstrap DNS IP" to "引导 DNS IP",
-                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to "服务器主机名等基础设施名称可以使用到此 IP 的直接 UDP 查询。",
+                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to
+                    "服务器主机名等基础设施名称可以使用到此 IP 的直接 UDP 查询。",
                 "Enable FakeDNS" to "启用 FakeDNS",
-                "Map A and AAAA queries to virtual addresses inside the tunnel" to "将 A 和 AAAA 查询映射到隧道内的虚拟地址",
+                "Map A and AAAA queries to virtual addresses inside the tunnel" to
+                    "将 A 和 AAAA 查询映射到隧道内的虚拟地址",
                 "Direct DNS" to "直接 DNS",
                 "Send resolver traffic outside the VPN" to "将解析器流量发送到 VPN 之外",
                 "Disable DNS cache" to "禁用 DNS 缓存",
@@ -772,16 +860,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Requires support on your server" to "需要你的服务器支持",
                 "TLS fragment" to "TLS 分片",
                 "Fallback delay · 1–5000 ms" to "回退延迟 · 1–5000 毫秒",
-                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to "关闭时保留配置文件上的任何设置。覆盖适用于兼容的受管理服务器。",
+                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to
+                    "关闭时保留配置文件上的任何设置。覆盖适用于兼容的受管理服务器。",
                 "Core log level" to "核心日志级别",
-                "Detailed logs can contain destinations. Warning is the default." to "详细日志可能包含目标地址。默认为警告。",
+                "Detailed logs can contain destinations. Warning is the default." to
+                    "详细日志可能包含目标地址。默认为警告。",
                 "HTTPS test URL · must return 204" to "HTTPS 测试 URL · 必须返回 204",
                 "Timeout per request · 2–30 seconds" to "每个请求的超时 · 2–30 秒",
                 "Cold" to "冷启动",
                 "Warm" to "热启动",
-                "Warm tests measure three requests on a reused connection after warm-up." to "热测试在预热后测量复用连接上的三个请求。",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to "冷测试包括到测试目标的 HTTPS 连接。每个服务器三个样本。",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to "测试通过每个受测服务器联系配置的目标。组和持久端点显示 N/A。",
+                "Warm tests measure three requests on a reused connection after warm-up." to
+                    "热测试在预热后测量复用连接上的三个请求。",
+                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
+                    "冷测试包括到测试目标的 HTTPS 连接。每个服务器三个样本。",
+                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
+                    "测试通过每个受测服务器联系配置的目标。组和持久端点显示 N/A。",
                 "Language" to "语言",
                 "Appearance" to "外观",
                 "Lagoon" to "泻湖",
@@ -789,7 +882,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Rose" to "玫瑰",
                 "Motion" to "动效",
                 "Animate the home screen" to "为主屏幕添加动画",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to "会话总计显示 Veloce 的 Android UID 流量。可能包括 DNS 和服务器检查。",
+                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
+                    "会话总计显示 Veloce 的 Android UID 流量。可能包括 DNS 和服务器检查。",
                 "Segment" to "分段",
                 "Disorder" to "乱序",
                 "Record" to "记录",
@@ -800,14 +894,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "Fatal" to "致命",
                 "Panic" to "恐慌",
                 "VPN permission was not granted." to "未授予 VPN 权限。",
-                "Local network access was denied. Disable LAN bypass or grant access to continue." to "本地网络访问被拒绝。请禁用 LAN 绕过或授予访问权限以继续。",
+                "Local network access was denied. Disable LAN bypass or grant access to continue." to
+                    "本地网络访问被拒绝。请禁用 LAN 绕过或授予访问权限以继续。",
                 "Stop Real Delay before connecting." to "连接前请停止真实延迟测试。",
-                "Unable to unlock your profiles. Check the device lock and restart Veloce." to "无法解锁你的配置文件。请检查设备锁并重启 Veloce。",
+                "Unable to unlock your profiles. Check the device lock and restart Veloce." to
+                    "无法解锁你的配置文件。请检查设备锁并重启 Veloce。",
                 "Screen" to "屏幕",
                 "Use native routing?" to "使用原生路由？",
                 "Unencrypted server link" to "未加密的服务器链接",
-                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to "此配置文件可以覆盖 Veloce 的路由和 DNS 并直接发送流量。仅在你已检查后继续。",
-                "This server link does not encrypt its transport. Use only a trusted provider." to "此服务器链接不加密其传输。仅使用可信提供商。",
+                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to
+                    "此配置文件可以覆盖 Veloce 的路由和 DNS 并直接发送流量。仅在你已检查后继续。",
+                "This server link does not encrypt its transport. Use only a trusted provider." to
+                    "此服务器链接不加密其传输。仅使用可信提供商。",
                 "Continue" to "继续",
                 "Default" to "默认",
                 "Item " to "项目 ",
@@ -824,17 +922,20 @@ private val Strings: Map<String, Map<String, String>> =
                 "Endpoint" to "端点",
                 "Config" to "配置",
                 "Display name (optional)" to "显示名称（可选）",
-                "The form schema could not load. Enter a sing-box JSON object." to "表单架构无法加载。请输入 sing-box JSON 对象。",
+                "The form schema could not load. Enter a sing-box JSON object." to
+                    "表单架构无法加载。请输入 sing-box JSON 对象。",
                 "Protocol" to "协议",
                 "Form" to "表单",
                 "JSON" to "JSON",
                 "Fix the highlighted fields first." to "请先修正高亮字段。",
                 "Enter a JSON object with a supported type." to "输入具有受支持类型的 JSON 对象。",
-                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to "粘贴带标记出站或端点的可信 sing-box 文档。其 DNS 和路由优先，包括直接路由。Veloce 管理 TUN、LAN 共享和日志。将 TUN 规则引用重命名为 vpn-in。",
+                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to
+                    "粘贴带标记出站或端点的可信 sing-box 文档。其 DNS 和路由优先，包括直接路由。Veloce 管理 TUN、LAN 共享和日志。将 TUN 规则引用重命名为 vpn-in。",
                 "sing-box JSON" to "sing-box JSON",
                 "Format JSON" to "格式化 JSON",
                 "Invalid JSON object." to "JSON 对象无效。",
-                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to "空白字段保留核心默认值。* 表示架构要求。映射、列表或自定义传输请使用 JSON。",
+                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to
+                    "空白字段保留核心默认值。* 表示架构要求。映射、列表或自定义传输请使用 JSON。",
                 "Hide optional fields" to "隐藏可选字段",
                 "Show all optional fields" to "显示所有可选字段",
                 "Pin the host key to verify the server identity." to "固定主机密钥以验证服务器身份。",
@@ -917,7 +1018,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Phase" to "Фаза",
                 "Add servers" to "Добавить серверы",
                 "Close" to "Закрыть",
-                "Review the link before importing. Nothing is downloaded until you confirm." to "Проверьте ссылку перед импортом. Ничего не будет загружено, пока вы не подтвердите.",
+                "Review the link before importing. Nothing is downloaded until you confirm." to
+                    "Проверьте ссылку перед импортом. Ничего не будет загружено, пока вы не подтвердите.",
                 "URL" to "URL",
                 "Text" to "Текст",
                 "File" to "Файл",
@@ -931,9 +1033,11 @@ private val Strings: Map<String, Map<String, String>> =
                 "Clipboard text exceeds 4 MiB." to "Текст в буфере обмена превышает 4 МиБ.",
                 "Paste from clipboard" to "Вставить из буфера обмена",
                 "Provider  ·  " to "Провайдер  ·  ",
-                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to "HTTP раскрывает токен вашей подписки и позволяет другим изменять этот список при передаче. Обновления также будут использовать HTTP.",
+                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
+                    "HTTP раскрывает токен вашей подписки и позволяет другим изменять этот список при передаче. Обновления также будут использовать HTTP.",
                 "Allow HTTP for this subscription" to "Разрешить HTTP для этой подписки",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to "Ссылки для обмена, Base64, JSON, SIP008, Clash YAML и WireGuard INI. Для полной нативной конфигурации используйте «Добавить вручную».",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
+                    "Ссылки для обмена, Base64, JSON, SIP008, Clash YAML и WireGuard INI. Для полной нативной конфигурации используйте «Добавить вручную».",
                 "Importing…" to "Импорт…",
                 "Import servers" to "Импортировать серверы",
                 " servers in " to " серверов в ",
@@ -943,7 +1047,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Stop" to "Стоп",
                 "Real Delay" to "Реальная задержка",
                 "Bring your own server" to "Подключите свой сервер",
-                "Add a subscription or a configuration file from your provider." to "Добавьте подписку или файл конфигурации от вашего провайдера.",
+                "Add a subscription or a configuration file from your provider." to
+                    "Добавьте подписку или файл конфигурации от вашего провайдера.",
                 "Refresh all subscriptions" to "Обновить все подписки",
                 "Manual" to "Вручную",
                 "Local" to "Локальный",
@@ -958,17 +1063,20 @@ private val Strings: Map<String, Map<String, String>> =
                 "Search servers" to "Поиск серверов",
                 "Favorites filter" to "Фильтр избранного",
                 "All" to "Все",
-                "No matches. Try a different filter." to "Совпадений нет. Попробуйте другой фильтр.",
+                "No matches. Try a different filter." to
+                    "Совпадений нет. Попробуйте другой фильтр.",
                 " · Plain" to " · Без шифрования",
                 "Test" to "Тест",
                 "Unfavorite" to "Убрать из избранного",
                 "Favorite" to "В избранное",
                 "Copy private link?" to "Копировать приватную ссылку?",
-                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to "Ссылка содержит URL подписки и любой токен в нём. Другие приложения могут прочитать буфер обмена.",
+                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
+                    "Ссылка содержит URL подписки и любой токен в нём. Другие приложения могут прочитать буфер обмена.",
                 "Copy link" to "Копировать ссылку",
                 "Cancel" to "Отмена",
                 "Remove " to "Удалить ",
-                "This removes the source and its saved servers from this device." to "Это удалит источник и его сохранённые серверы с этого устройства.",
+                "This removes the source and its saved servers from this device." to
+                    "Это удалит источник и его сохранённые серверы с этого устройства.",
                 "Remove" to "Удалить",
                 "Saving…" to "Сохранение…",
                 "Save changes" to "Сохранить изменения",
@@ -977,14 +1085,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "Disabled" to "Отключено",
                 "Automatic" to "Автоматически",
                 "Custom" to "Пользовательский",
-                "Iranian sites and IPs follow the normal VPN route." to "Иранские сайты и IP идут обычным маршрутом VPN.",
-                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to "Иранские домены и диапазоны IP подключаются напрямую. Весь остальной публичный трафик остаётся в VPN.",
-                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to "Напрямую через вашего провайдера идут только включённые списки. Правила доменов также включают .ir и .ایران.",
+                "Iranian sites and IPs follow the normal VPN route." to
+                    "Иранские сайты и IP идут обычным маршрутом VPN.",
+                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to
+                    "Иранские домены и диапазоны IP подключаются напрямую. Весь остальной публичный трафик остаётся в VPN.",
+                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to
+                    "Напрямую через вашего провайдера идут только включённые списки. Правила доменов также включают .ir и .ایران.",
                 "GeoSite" to "GeoSite",
                 "Iranian domain names" to "Иранские доменные имена",
                 "GeoIP" to "GeoIP",
                 "Iranian IPv4 and IPv6 ranges" to "Иранские диапазоны IPv4 и IPv6",
-                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to "Прямые подключения раскрывают ваш сетевой адрес этим назначениям. Списки включены в каждую сборку.",
+                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to
+                    "Прямые подключения раскрывают ваш сетевой адрес этим назначениям. Списки включены в каждую сборку.",
                 "Split tunneling" to "Раздельное туннелирование",
                 "App selection" to "Выбор приложений",
                 " · Saves routing on open" to " · Сохраняет маршрутизацию при открытии",
@@ -993,21 +1105,26 @@ private val Strings: Map<String, Map<String, String>> =
                 "Reach private IPs outside the tunnel" to "Доступ к приватным IP вне туннеля",
                 "LAN sharing" to "Общий доступ по LAN",
                 "Share proxy on LAN" to "Поделиться прокси по LAN",
-                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to "HTTP и SOCKS с паролем на вашем адресе Wi-Fi или Ethernet",
+                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
+                    "HTTP и SOCKS с паролем на вашем адресе Wi-Fi или Ethernet",
                 "Connect to private Wi-Fi" to "Подключитесь к частной сети Wi-Fi",
                 "Username · veloce" to "Имя пользователя · veloce",
                 "LAN port · 1024–65535" to "Порт LAN · 1024–65535",
                 "Password · 12–128 characters" to "Пароль · 12–128 символов",
                 "Show or hide" to "Показать или скрыть",
-                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to "Используйте только в доверенной LAN. Подключения к этому локальному прокси не шифруются Veloce. Переподключитесь после смены сети.",
+                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to
+                    "Используйте только в доверенной LAN. Подключения к этому локальному прокси не шифруются Veloce. Переподключитесь после смены сети.",
                 "Unavailable app" to "Недоступное приложение",
                 "Back" to "Назад",
                 "Save" to "Сохранить",
                 "Exclude" to "Исключить",
                 "Only" to "Только",
-                "Selected apps bypass the VPN. Other apps use the tunnel." to "Выбранные приложения обходят VPN. Остальные используют туннель.",
-                "Only selected apps use the VPN. All others connect directly." to "Только выбранные приложения используют VPN. Все остальные подключаются напрямую.",
-                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to "Каждое подходящее приложение использует туннель. Veloce остаётся вне его, чтобы достичь вашего провайдера.",
+                "Selected apps bypass the VPN. Other apps use the tunnel." to
+                    "Выбранные приложения обходят VPN. Остальные используют туннель.",
+                "Only selected apps use the VPN. All others connect directly." to
+                    "Только выбранные приложения используют VPN. Все остальные подключаются напрямую.",
+                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to
+                    "Каждое подходящее приложение использует туннель. Veloce остаётся вне его, чтобы достичь вашего провайдера.",
                 "Find an app or package" to "Найти приложение или пакет",
                 " selected" to " выбрано",
                 "Clear" to "Очистить",
@@ -1022,17 +1139,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Get update" to "Получить обновление",
                 "Releases" to "Релизы",
                 "Check on launch" to "Проверять при запуске",
-                "Contact GitHub for the latest stable release" to "Запросить у GitHub последний стабильный релиз",
+                "Contact GitHub for the latest stable release" to
+                    "Запросить у GitHub последний стабильный релиз",
                 "DNS resolver" to "DNS-резолвер",
                 "Cloudflare" to "Cloudflare",
                 "Google" to "Google",
                 "Quad9" to "Quad9",
                 "Resolver address" to "Адрес резолвера",
-                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to "Введите обычный IP или резолвер https://, tls://, tcp:// или udp://.",
+                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to
+                    "Введите обычный IP или резолвер https://, tls://, tcp:// или udp://.",
                 "Bootstrap DNS IP" to "IP загрузочного DNS",
-                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to "Инфраструктурные имена, например имя хоста вашего сервера, могут использовать прямые UDP-запросы к этому IP.",
+                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to
+                    "Инфраструктурные имена, например имя хоста вашего сервера, могут использовать прямые UDP-запросы к этому IP.",
                 "Enable FakeDNS" to "Включить FakeDNS",
-                "Map A and AAAA queries to virtual addresses inside the tunnel" to "Сопоставлять запросы A и AAAA с виртуальными адресами внутри туннеля",
+                "Map A and AAAA queries to virtual addresses inside the tunnel" to
+                    "Сопоставлять запросы A и AAAA с виртуальными адресами внутри туннеля",
                 "Direct DNS" to "Прямой DNS",
                 "Send resolver traffic outside the VPN" to "Отправлять трафик резолвера вне VPN",
                 "Disable DNS cache" to "Отключить кэш DNS",
@@ -1047,7 +1168,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "System" to "Системный",
                 "gVisor" to "gVisor",
                 "Refresh on launch" to "Обновлять при запуске",
-                "Update feeds older than 24 hours when disconnected" to "Обновлять ленты старше 24 часов при отключении",
+                "Update feeds older than 24 hours when disconnected" to
+                    "Обновлять ленты старше 24 часов при отключении",
                 "Transport" to "Транспорт",
                 "Mux · compatible protocols only" to "Mux · только совместимые протоколы",
                 "Max streams · 1–256" to "Макс. потоков · 1–256",
@@ -1055,16 +1177,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Requires support on your server" to "Требуется поддержка на вашем сервере",
                 "TLS fragment" to "Фрагментация TLS",
                 "Fallback delay · 1–5000 ms" to "Запасная задержка · 1–5000 мс",
-                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to "«Выкл» сохраняет настройки профиля. Переопределения применяются к совместимым управляемым серверам.",
+                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to
+                    "«Выкл» сохраняет настройки профиля. Переопределения применяются к совместимым управляемым серверам.",
                 "Core log level" to "Уровень журнала ядра",
-                "Detailed logs can contain destinations. Warning is the default." to "Подробные журналы могут содержать назначения. По умолчанию — предупреждение.",
+                "Detailed logs can contain destinations. Warning is the default." to
+                    "Подробные журналы могут содержать назначения. По умолчанию — предупреждение.",
                 "HTTPS test URL · must return 204" to "Тестовый URL HTTPS · должен возвращать 204",
                 "Timeout per request · 2–30 seconds" to "Тайм-аут запроса · 2–30 секунд",
                 "Cold" to "Холодный",
                 "Warm" to "Тёплый",
-                "Warm tests measure three requests on a reused connection after warm-up." to "Тёплые тесты измеряют три запроса по повторно используемому соединению после прогрева.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to "Холодные тесты включают HTTPS-подключение к тестовой цели. Три образца на сервер.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to "Тесты обращаются к настроенной цели через каждый проверяемый сервер. Группы и постоянные конечные точки показывают N/A.",
+                "Warm tests measure three requests on a reused connection after warm-up." to
+                    "Тёплые тесты измеряют три запроса по повторно используемому соединению после прогрева.",
+                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
+                    "Холодные тесты включают HTTPS-подключение к тестовой цели. Три образца на сервер.",
+                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
+                    "Тесты обращаются к настроенной цели через каждый проверяемый сервер. Группы и постоянные конечные точки показывают N/A.",
                 "Language" to "Язык",
                 "Appearance" to "Внешний вид",
                 "Lagoon" to "Лагуна",
@@ -1072,7 +1199,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Rose" to "Роза",
                 "Motion" to "Движение",
                 "Animate the home screen" to "Анимировать главный экран",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to "Итоги сеанса показывают трафик Android UID приложения Veloce. Они могут включать DNS и проверки серверов.",
+                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
+                    "Итоги сеанса показывают трафик Android UID приложения Veloce. Они могут включать DNS и проверки серверов.",
                 "Segment" to "Сегмент",
                 "Disorder" to "Беспорядок",
                 "Record" to "Запись",
@@ -1083,14 +1211,19 @@ private val Strings: Map<String, Map<String, String>> =
                 "Fatal" to "Критическая",
                 "Panic" to "Паника",
                 "VPN permission was not granted." to "Разрешение на VPN не предоставлено.",
-                "Local network access was denied. Disable LAN bypass or grant access to continue." to "Доступ к локальной сети отклонён. Отключите обход LAN или предоставьте доступ, чтобы продолжить.",
-                "Stop Real Delay before connecting." to "Остановите тест реальной задержки перед подключением.",
-                "Unable to unlock your profiles. Check the device lock and restart Veloce." to "Не удалось разблокировать профили. Проверьте блокировку устройства и перезапустите Veloce.",
+                "Local network access was denied. Disable LAN bypass or grant access to continue." to
+                    "Доступ к локальной сети отклонён. Отключите обход LAN или предоставьте доступ, чтобы продолжить.",
+                "Stop Real Delay before connecting." to
+                    "Остановите тест реальной задержки перед подключением.",
+                "Unable to unlock your profiles. Check the device lock and restart Veloce." to
+                    "Не удалось разблокировать профили. Проверьте блокировку устройства и перезапустите Veloce.",
                 "Screen" to "Экран",
                 "Use native routing?" to "Использовать нативную маршрутизацию?",
                 "Unencrypted server link" to "Незашифрованная ссылка на сервер",
-                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to "Этот профиль может переопределить маршрутизацию и DNS Veloce и отправлять трафик напрямую. Продолжайте, только если проверили его.",
-                "This server link does not encrypt its transport. Use only a trusted provider." to "Эта ссылка на сервер не шифрует транспорт. Используйте только доверенного провайдера.",
+                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to
+                    "Этот профиль может переопределить маршрутизацию и DNS Veloce и отправлять трафик напрямую. Продолжайте, только если проверили его.",
+                "This server link does not encrypt its transport. Use only a trusted provider." to
+                    "Эта ссылка на сервер не шифрует транспорт. Используйте только доверенного провайдера.",
                 "Continue" to "Продолжить",
                 "Default" to "По умолчанию",
                 "Item " to "Элемент ",
@@ -1107,21 +1240,27 @@ private val Strings: Map<String, Map<String, String>> =
                 "Endpoint" to "Конечная точка",
                 "Config" to "Конфигурация",
                 "Display name (optional)" to "Отображаемое имя (необязательно)",
-                "The form schema could not load. Enter a sing-box JSON object." to "Не удалось загрузить схему формы. Введите объект JSON sing-box.",
+                "The form schema could not load. Enter a sing-box JSON object." to
+                    "Не удалось загрузить схему формы. Введите объект JSON sing-box.",
                 "Protocol" to "Протокол",
                 "Form" to "Форма",
                 "JSON" to "JSON",
                 "Fix the highlighted fields first." to "Сначала исправьте выделенные поля.",
-                "Enter a JSON object with a supported type." to "Введите объект JSON с поддерживаемым типом.",
-                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to "Вставьте доверенный документ sing-box с помеченными исходящими подключениями или конечными точками. Его DNS и маршруты имеют приоритет, включая прямые. TUN, общий доступ по LAN и журналы принадлежат Veloce. Переименуйте ссылки на правила TUN в vpn-in.",
+                "Enter a JSON object with a supported type." to
+                    "Введите объект JSON с поддерживаемым типом.",
+                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to
+                    "Вставьте доверенный документ sing-box с помеченными исходящими подключениями или конечными точками. Его DNS и маршруты имеют приоритет, включая прямые. TUN, общий доступ по LAN и журналы принадлежат Veloce. Переименуйте ссылки на правила TUN в vpn-in.",
                 "sing-box JSON" to "JSON sing-box",
                 "Format JSON" to "Форматировать JSON",
                 "Invalid JSON object." to "Недопустимый объект JSON.",
-                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to "Пустые поля сохраняют значение ядра по умолчанию. * обозначает требования схемы. Используйте JSON для карт, списков или пользовательского транспорта.",
+                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to
+                    "Пустые поля сохраняют значение ядра по умолчанию. * обозначает требования схемы. Используйте JSON для карт, списков или пользовательского транспорта.",
                 "Hide optional fields" to "Скрыть необязательные поля",
                 "Show all optional fields" to "Показать все необязательные поля",
-                "Pin the host key to verify the server identity." to "Закрепите ключ хоста, чтобы проверить подлинность сервера.",
-                "NaiveProxy requires a Cronet-enabled build." to "NaiveProxy требует сборку с Cronet.",
+                "Pin the host key to verify the server identity." to
+                    "Закрепите ключ хоста, чтобы проверить подлинность сервера.",
+                "NaiveProxy requires a Cronet-enabled build." to
+                    "NaiveProxy требует сборку с Cronet.",
                 "Check your JSON." to "Проверьте ваш JSON.",
                 "Choose a protocol." to "Выберите протокол.",
                 "Checking…" to "Проверка…",
@@ -1200,7 +1339,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Phase" to "Phase",
                 "Add servers" to "Server hinzufügen",
                 "Close" to "Schließen",
-                "Review the link before importing. Nothing is downloaded until you confirm." to "Prüfe den Link vor dem Import. Es wird nichts heruntergeladen, bis du bestätigst.",
+                "Review the link before importing. Nothing is downloaded until you confirm." to
+                    "Prüfe den Link vor dem Import. Es wird nichts heruntergeladen, bis du bestätigst.",
                 "URL" to "URL",
                 "Text" to "Text",
                 "File" to "Datei",
@@ -1211,12 +1351,15 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP or HTTPS · hostname or IP" to "HTTP oder HTTPS · Hostname oder IP",
                 "Paste configuration" to "Konfiguration einfügen",
                 "No text on clipboard." to "Kein Text in der Zwischenablage.",
-                "Clipboard text exceeds 4 MiB." to "Text in der Zwischenablage ist größer als 4 MiB.",
+                "Clipboard text exceeds 4 MiB." to
+                    "Text in der Zwischenablage ist größer als 4 MiB.",
                 "Paste from clipboard" to "Aus Zwischenablage einfügen",
                 "Provider  ·  " to "Anbieter  ·  ",
-                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to "HTTP legt dein Abonnement-Token offen und erlaubt anderen, diese Liste unterwegs zu ändern. Aktualisierungen nutzen dann ebenfalls HTTP.",
+                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
+                    "HTTP legt dein Abonnement-Token offen und erlaubt anderen, diese Liste unterwegs zu ändern. Aktualisierungen nutzen dann ebenfalls HTTP.",
                 "Allow HTTP for this subscription" to "HTTP für dieses Abonnement erlauben",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to "Share-Links, Base64, JSON, SIP008, Clash YAML und WireGuard INI. Für eine vollständige native Konfiguration „Manuell hinzufügen“ verwenden.",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
+                    "Share-Links, Base64, JSON, SIP008, Clash YAML und WireGuard INI. Für eine vollständige native Konfiguration „Manuell hinzufügen“ verwenden.",
                 "Importing…" to "Importiere…",
                 "Import servers" to "Server importieren",
                 " servers in " to " Server in ",
@@ -1226,7 +1369,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Stop" to "Stopp",
                 "Real Delay" to "Echte Verzögerung",
                 "Bring your own server" to "Bring deinen eigenen Server mit",
-                "Add a subscription or a configuration file from your provider." to "Füge ein Abonnement oder eine Konfigurationsdatei deines Anbieters hinzu.",
+                "Add a subscription or a configuration file from your provider." to
+                    "Füge ein Abonnement oder eine Konfigurationsdatei deines Anbieters hinzu.",
                 "Refresh all subscriptions" to "Alle Abonnements aktualisieren",
                 "Manual" to "Manuell",
                 "Local" to "Lokal",
@@ -1241,17 +1385,20 @@ private val Strings: Map<String, Map<String, String>> =
                 "Search servers" to "Server suchen",
                 "Favorites filter" to "Favoritenfilter",
                 "All" to "Alle",
-                "No matches. Try a different filter." to "Keine Treffer. Versuche einen anderen Filter.",
+                "No matches. Try a different filter." to
+                    "Keine Treffer. Versuche einen anderen Filter.",
                 " · Plain" to " · Unverschlüsselt",
                 "Test" to "Testen",
                 "Unfavorite" to "Aus Favoriten entfernen",
                 "Favorite" to "Favorit",
                 "Copy private link?" to "Privaten Link kopieren?",
-                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to "Der Link enthält die Abonnement-URL und ein darin enthaltenes Token. Andere Apps können die Zwischenablage lesen.",
+                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
+                    "Der Link enthält die Abonnement-URL und ein darin enthaltenes Token. Andere Apps können die Zwischenablage lesen.",
                 "Copy link" to "Link kopieren",
                 "Cancel" to "Abbrechen",
                 "Remove " to "Entfernen: ",
-                "This removes the source and its saved servers from this device." to "Dies entfernt die Quelle und ihre gespeicherten Server von diesem Gerät.",
+                "This removes the source and its saved servers from this device." to
+                    "Dies entfernt die Quelle und ihre gespeicherten Server von diesem Gerät.",
                 "Remove" to "Entfernen",
                 "Saving…" to "Speichere…",
                 "Save changes" to "Änderungen speichern",
@@ -1260,37 +1407,47 @@ private val Strings: Map<String, Map<String, String>> =
                 "Disabled" to "Deaktiviert",
                 "Automatic" to "Automatisch",
                 "Custom" to "Benutzerdefiniert",
-                "Iranian sites and IPs follow the normal VPN route." to "Iranische Websites und IPs folgen der normalen VPN-Route.",
-                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to "Iranische Domains und IP-Bereiche verbinden sich direkt. Aller andere öffentliche Verkehr bleibt im VPN.",
-                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to "Nur aktivierte Listen gehen direkt über deinen Anbieter. Domainregeln umfassen auch .ir und .ایران.",
+                "Iranian sites and IPs follow the normal VPN route." to
+                    "Iranische Websites und IPs folgen der normalen VPN-Route.",
+                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to
+                    "Iranische Domains und IP-Bereiche verbinden sich direkt. Aller andere öffentliche Verkehr bleibt im VPN.",
+                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to
+                    "Nur aktivierte Listen gehen direkt über deinen Anbieter. Domainregeln umfassen auch .ir und .ایران.",
                 "GeoSite" to "GeoSite",
                 "Iranian domain names" to "Iranische Domainnamen",
                 "GeoIP" to "GeoIP",
                 "Iranian IPv4 and IPv6 ranges" to "Iranische IPv4- und IPv6-Bereiche",
-                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to "Direkte Verbindungen zeigen diesen Zielen deine Netzwerkadresse. Die Listen sind in jedem Build enthalten.",
+                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to
+                    "Direkte Verbindungen zeigen diesen Zielen deine Netzwerkadresse. Die Listen sind in jedem Build enthalten.",
                 "Split tunneling" to "Split-Tunneling",
                 "App selection" to "App-Auswahl",
                 " · Saves routing on open" to " · Speichert Routing beim Öffnen",
                 "Configure apps" to "Apps konfigurieren",
                 "Bypass local networks" to "Lokale Netzwerke umgehen",
-                "Reach private IPs outside the tunnel" to "Private IPs außerhalb des Tunnels erreichen",
+                "Reach private IPs outside the tunnel" to
+                    "Private IPs außerhalb des Tunnels erreichen",
                 "LAN sharing" to "LAN-Freigabe",
                 "Share proxy on LAN" to "Proxy im LAN teilen",
-                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to "HTTP und SOCKS mit Passwort über deine WLAN- oder Ethernet-Adresse",
+                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
+                    "HTTP und SOCKS mit Passwort über deine WLAN- oder Ethernet-Adresse",
                 "Connect to private Wi-Fi" to "Mit privatem WLAN verbinden",
                 "Username · veloce" to "Benutzername · veloce",
                 "LAN port · 1024–65535" to "LAN-Port · 1024–65535",
                 "Password · 12–128 characters" to "Passwort · 12–128 Zeichen",
                 "Show or hide" to "Anzeigen oder ausblenden",
-                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to "Nur in einem vertrauenswürdigen LAN verwenden. Verbindungen zu diesem lokalen Proxy werden von Veloce nicht verschlüsselt. Nach Netzwerkwechsel neu verbinden.",
+                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to
+                    "Nur in einem vertrauenswürdigen LAN verwenden. Verbindungen zu diesem lokalen Proxy werden von Veloce nicht verschlüsselt. Nach Netzwerkwechsel neu verbinden.",
                 "Unavailable app" to "App nicht verfügbar",
                 "Back" to "Zurück",
                 "Save" to "Speichern",
                 "Exclude" to "Ausschließen",
                 "Only" to "Nur",
-                "Selected apps bypass the VPN. Other apps use the tunnel." to "Ausgewählte Apps umgehen das VPN. Andere Apps nutzen den Tunnel.",
-                "Only selected apps use the VPN. All others connect directly." to "Nur ausgewählte Apps nutzen das VPN. Alle anderen verbinden sich direkt.",
-                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to "Jede geeignete App nutzt den Tunnel. Veloce bleibt außerhalb, um deinen Anbieter zu erreichen.",
+                "Selected apps bypass the VPN. Other apps use the tunnel." to
+                    "Ausgewählte Apps umgehen das VPN. Andere Apps nutzen den Tunnel.",
+                "Only selected apps use the VPN. All others connect directly." to
+                    "Nur ausgewählte Apps nutzen das VPN. Alle anderen verbinden sich direkt.",
+                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to
+                    "Jede geeignete App nutzt den Tunnel. Veloce bleibt außerhalb, um deinen Anbieter zu erreichen.",
                 "Find an app or package" to "App oder Paket suchen",
                 " selected" to " ausgewählt",
                 "Clear" to "Leeren",
@@ -1305,19 +1462,24 @@ private val Strings: Map<String, Map<String, String>> =
                 "Get update" to "Update holen",
                 "Releases" to "Releases",
                 "Check on launch" to "Beim Start prüfen",
-                "Contact GitHub for the latest stable release" to "GitHub für die neueste stabile Version kontaktieren",
+                "Contact GitHub for the latest stable release" to
+                    "GitHub für die neueste stabile Version kontaktieren",
                 "DNS resolver" to "DNS-Resolver",
                 "Cloudflare" to "Cloudflare",
                 "Google" to "Google",
                 "Quad9" to "Quad9",
                 "Resolver address" to "Resolver-Adresse",
-                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to "Gib eine einfache IP oder einen https://-, tls://-, tcp://- oder udp://-Resolver ein.",
+                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to
+                    "Gib eine einfache IP oder einen https://-, tls://-, tcp://- oder udp://-Resolver ein.",
                 "Bootstrap DNS IP" to "Bootstrap-DNS-IP",
-                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to "Infrastrukturnamen wie dein Server-Hostname können direkte UDP-Anfragen an diese IP nutzen.",
+                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to
+                    "Infrastrukturnamen wie dein Server-Hostname können direkte UDP-Anfragen an diese IP nutzen.",
                 "Enable FakeDNS" to "FakeDNS aktivieren",
-                "Map A and AAAA queries to virtual addresses inside the tunnel" to "A- und AAAA-Anfragen auf virtuelle Adressen im Tunnel abbilden",
+                "Map A and AAAA queries to virtual addresses inside the tunnel" to
+                    "A- und AAAA-Anfragen auf virtuelle Adressen im Tunnel abbilden",
                 "Direct DNS" to "Direktes DNS",
-                "Send resolver traffic outside the VPN" to "Resolver-Verkehr außerhalb des VPN senden",
+                "Send resolver traffic outside the VPN" to
+                    "Resolver-Verkehr außerhalb des VPN senden",
                 "Disable DNS cache" to "DNS-Cache deaktivieren",
                 "Resolve each request again" to "Jede Anfrage erneut auflösen",
                 "Prefer v4" to "v4 bevorzugen",
@@ -1330,7 +1492,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "System" to "System",
                 "gVisor" to "gVisor",
                 "Refresh on launch" to "Beim Start aktualisieren",
-                "Update feeds older than 24 hours when disconnected" to "Feeds älter als 24 Stunden bei Trennung aktualisieren",
+                "Update feeds older than 24 hours when disconnected" to
+                    "Feeds älter als 24 Stunden bei Trennung aktualisieren",
                 "Transport" to "Transport",
                 "Mux · compatible protocols only" to "Mux · nur kompatible Protokolle",
                 "Max streams · 1–256" to "Max. Streams · 1–256",
@@ -1338,16 +1501,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Requires support on your server" to "Erfordert Unterstützung auf deinem Server",
                 "TLS fragment" to "TLS-Fragment",
                 "Fallback delay · 1–5000 ms" to "Fallback-Verzögerung · 1–5000 ms",
-                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to "Aus behält die Einstellungen des Profils. Überschreibungen gelten für kompatible verwaltete Server.",
+                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to
+                    "Aus behält die Einstellungen des Profils. Überschreibungen gelten für kompatible verwaltete Server.",
                 "Core log level" to "Log-Level des Kerns",
-                "Detailed logs can contain destinations. Warning is the default." to "Detaillierte Logs können Ziele enthalten. Warnung ist der Standard.",
+                "Detailed logs can contain destinations. Warning is the default." to
+                    "Detaillierte Logs können Ziele enthalten. Warnung ist der Standard.",
                 "HTTPS test URL · must return 204" to "HTTPS-Test-URL · muss 204 zurückgeben",
                 "Timeout per request · 2–30 seconds" to "Zeitlimit pro Anfrage · 2–30 Sekunden",
                 "Cold" to "Kalt",
                 "Warm" to "Warm",
-                "Warm tests measure three requests on a reused connection after warm-up." to "Warme Tests messen drei Anfragen über eine wiederverwendete Verbindung nach dem Aufwärmen.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to "Kalte Tests umfassen die HTTPS-Verbindung zum Testziel. Drei Proben pro Server.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to "Tests kontaktieren das konfigurierte Ziel über jeden getesteten Server. Gruppen und persistente Endpunkte zeigen N/A.",
+                "Warm tests measure three requests on a reused connection after warm-up." to
+                    "Warme Tests messen drei Anfragen über eine wiederverwendete Verbindung nach dem Aufwärmen.",
+                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
+                    "Kalte Tests umfassen die HTTPS-Verbindung zum Testziel. Drei Proben pro Server.",
+                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
+                    "Tests kontaktieren das konfigurierte Ziel über jeden getesteten Server. Gruppen und persistente Endpunkte zeigen N/A.",
                 "Language" to "Sprache",
                 "Appearance" to "Aussehen",
                 "Lagoon" to "Lagune",
@@ -1355,7 +1523,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Rose" to "Rose",
                 "Motion" to "Bewegung",
                 "Animate the home screen" to "Startbildschirm animieren",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to "Sitzungssummen zeigen den Verkehr der Android-UID von Veloce. Sie können DNS- und Serverprüfungen enthalten.",
+                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
+                    "Sitzungssummen zeigen den Verkehr der Android-UID von Veloce. Sie können DNS- und Serverprüfungen enthalten.",
                 "Segment" to "Segment",
                 "Disorder" to "Unordnung",
                 "Record" to "Datensatz",
@@ -1366,14 +1535,19 @@ private val Strings: Map<String, Map<String, String>> =
                 "Fatal" to "Fatal",
                 "Panic" to "Panik",
                 "VPN permission was not granted." to "VPN-Berechtigung wurde nicht erteilt.",
-                "Local network access was denied. Disable LAN bypass or grant access to continue." to "Zugriff auf lokales Netzwerk wurde verweigert. Deaktiviere die LAN-Umgehung oder erteile Zugriff, um fortzufahren.",
-                "Stop Real Delay before connecting." to "Stoppe die echte Verzögerung vor dem Verbinden.",
-                "Unable to unlock your profiles. Check the device lock and restart Veloce." to "Profile konnten nicht entsperrt werden. Prüfe die Gerätesperre und starte Veloce neu.",
+                "Local network access was denied. Disable LAN bypass or grant access to continue." to
+                    "Zugriff auf lokales Netzwerk wurde verweigert. Deaktiviere die LAN-Umgehung oder erteile Zugriff, um fortzufahren.",
+                "Stop Real Delay before connecting." to
+                    "Stoppe die echte Verzögerung vor dem Verbinden.",
+                "Unable to unlock your profiles. Check the device lock and restart Veloce." to
+                    "Profile konnten nicht entsperrt werden. Prüfe die Gerätesperre und starte Veloce neu.",
                 "Screen" to "Bildschirm",
                 "Use native routing?" to "Native Routing verwenden?",
                 "Unencrypted server link" to "Unverschlüsselter Server-Link",
-                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to "Dieses Profil kann Routing und DNS von Veloce überschreiben und Verkehr direkt senden. Fahre nur fort, wenn du es geprüft hast.",
-                "This server link does not encrypt its transport. Use only a trusted provider." to "Dieser Server-Link verschlüsselt seinen Transport nicht. Verwende nur einen vertrauenswürdigen Anbieter.",
+                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to
+                    "Dieses Profil kann Routing und DNS von Veloce überschreiben und Verkehr direkt senden. Fahre nur fort, wenn du es geprüft hast.",
+                "This server link does not encrypt its transport. Use only a trusted provider." to
+                    "Dieser Server-Link verschlüsselt seinen Transport nicht. Verwende nur einen vertrauenswürdigen Anbieter.",
                 "Continue" to "Weiter",
                 "Default" to "Standard",
                 "Item " to "Element ",
@@ -1390,21 +1564,27 @@ private val Strings: Map<String, Map<String, String>> =
                 "Endpoint" to "Endpunkt",
                 "Config" to "Konfiguration",
                 "Display name (optional)" to "Anzeigename (optional)",
-                "The form schema could not load. Enter a sing-box JSON object." to "Das Formularschema konnte nicht geladen werden. Gib ein sing-box-JSON-Objekt ein.",
+                "The form schema could not load. Enter a sing-box JSON object." to
+                    "Das Formularschema konnte nicht geladen werden. Gib ein sing-box-JSON-Objekt ein.",
                 "Protocol" to "Protokoll",
                 "Form" to "Formular",
                 "JSON" to "JSON",
                 "Fix the highlighted fields first." to "Korrigiere zuerst die markierten Felder.",
-                "Enter a JSON object with a supported type." to "Gib ein JSON-Objekt mit unterstütztem Typ ein.",
-                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to "Füge ein vertrauenswürdiges sing-box-Dokument mit markierten Outbounds oder Endpunkten ein. Dessen DNS und Routen haben Vorrang, einschließlich direkter Routen. Veloce verwaltet TUN, LAN-Freigabe und Logs. Benenne TUN-Regelverweise in vpn-in um.",
+                "Enter a JSON object with a supported type." to
+                    "Gib ein JSON-Objekt mit unterstütztem Typ ein.",
+                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to
+                    "Füge ein vertrauenswürdiges sing-box-Dokument mit markierten Outbounds oder Endpunkten ein. Dessen DNS und Routen haben Vorrang, einschließlich direkter Routen. Veloce verwaltet TUN, LAN-Freigabe und Logs. Benenne TUN-Regelverweise in vpn-in um.",
                 "sing-box JSON" to "sing-box-JSON",
                 "Format JSON" to "JSON formatieren",
                 "Invalid JSON object." to "Ungültiges JSON-Objekt.",
-                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to "Leere Felder behalten den Kern-Standard. * markiert Schema-Anforderungen. Verwende JSON für Maps, Listen oder benutzerdefinierten Transport.",
+                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to
+                    "Leere Felder behalten den Kern-Standard. * markiert Schema-Anforderungen. Verwende JSON für Maps, Listen oder benutzerdefinierten Transport.",
                 "Hide optional fields" to "Optionale Felder ausblenden",
                 "Show all optional fields" to "Alle optionalen Felder anzeigen",
-                "Pin the host key to verify the server identity." to "Fixiere den Host-Schlüssel, um die Serveridentität zu prüfen.",
-                "NaiveProxy requires a Cronet-enabled build." to "NaiveProxy erfordert einen Build mit Cronet.",
+                "Pin the host key to verify the server identity." to
+                    "Fixiere den Host-Schlüssel, um die Serveridentität zu prüfen.",
+                "NaiveProxy requires a Cronet-enabled build." to
+                    "NaiveProxy erfordert einen Build mit Cronet.",
                 "Check your JSON." to "Prüfe dein JSON.",
                 "Choose a protocol." to "Wähle ein Protokoll.",
                 "Checking…" to "Prüfe…",
@@ -1483,7 +1663,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Phase" to "Faz",
                 "Add servers" to "Sunucu ekle",
                 "Close" to "Kapat",
-                "Review the link before importing. Nothing is downloaded until you confirm." to "İçe aktarmadan önce bağlantıyı incele. Onaylamadan hiçbir şey indirilmez.",
+                "Review the link before importing. Nothing is downloaded until you confirm." to
+                    "İçe aktarmadan önce bağlantıyı incele. Onaylamadan hiçbir şey indirilmez.",
                 "URL" to "URL",
                 "Text" to "Metin",
                 "File" to "Dosya",
@@ -1497,9 +1678,11 @@ private val Strings: Map<String, Map<String, String>> =
                 "Clipboard text exceeds 4 MiB." to "Pano metni 4 MiB'ı aşıyor.",
                 "Paste from clipboard" to "Panodan yapıştır",
                 "Provider  ·  " to "Sağlayıcı  ·  ",
-                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to "HTTP, abonelik belirtecini açığa çıkarır ve başkalarının bu listeyi aktarım sırasında değiştirmesine izin verir. Yenilemeler de HTTP kullanır.",
+                "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
+                    "HTTP, abonelik belirtecini açığa çıkarır ve başkalarının bu listeyi aktarım sırasında değiştirmesine izin verir. Yenilemeler de HTTP kullanır.",
                 "Allow HTTP for this subscription" to "Bu abonelik için HTTP'ye izin ver",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to "Paylaşım bağlantıları, Base64, JSON, SIP008, Clash YAML ve WireGuard INI. Tam yerel yapılandırma için Manuel ekle'yi kullan.",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
+                    "Paylaşım bağlantıları, Base64, JSON, SIP008, Clash YAML ve WireGuard INI. Tam yerel yapılandırma için Manuel ekle'yi kullan.",
                 "Importing…" to "İçe aktarılıyor…",
                 "Import servers" to "Sunucuları içe aktar",
                 " servers in " to " sunucu, ",
@@ -1509,7 +1692,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Stop" to "Durdur",
                 "Real Delay" to "Gerçek gecikme",
                 "Bring your own server" to "Kendi sunucunu getir",
-                "Add a subscription or a configuration file from your provider." to "Sağlayıcından bir abonelik veya yapılandırma dosyası ekle.",
+                "Add a subscription or a configuration file from your provider." to
+                    "Sağlayıcından bir abonelik veya yapılandırma dosyası ekle.",
                 "Refresh all subscriptions" to "Tüm abonelikleri yenile",
                 "Manual" to "Manuel",
                 "Local" to "Yerel",
@@ -1530,11 +1714,13 @@ private val Strings: Map<String, Map<String, String>> =
                 "Unfavorite" to "Favorilerden çıkar",
                 "Favorite" to "Favori",
                 "Copy private link?" to "Özel bağlantı kopyalansın mı?",
-                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to "Bağlantı, abonelik URL'sini ve içindeki belirteci içerir. Diğer uygulamalar panoyu okuyabilir.",
+                "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
+                    "Bağlantı, abonelik URL'sini ve içindeki belirteci içerir. Diğer uygulamalar panoyu okuyabilir.",
                 "Copy link" to "Bağlantıyı kopyala",
                 "Cancel" to "İptal",
                 "Remove " to "Kaldır: ",
-                "This removes the source and its saved servers from this device." to "Bu, kaynağı ve kayıtlı sunucularını bu cihazdan kaldırır.",
+                "This removes the source and its saved servers from this device." to
+                    "Bu, kaynağı ve kayıtlı sunucularını bu cihazdan kaldırır.",
                 "Remove" to "Kaldır",
                 "Saving…" to "Kaydediliyor…",
                 "Save changes" to "Değişiklikleri kaydet",
@@ -1543,14 +1729,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "Disabled" to "Devre dışı",
                 "Automatic" to "Otomatik",
                 "Custom" to "Özel",
-                "Iranian sites and IPs follow the normal VPN route." to "İran siteleri ve IP'leri normal VPN rotasını izler.",
-                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to "İran alan adları ve IP aralıkları doğrudan bağlanır. Diğer tüm genel trafik VPN'de kalır.",
-                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to "Yalnızca etkin listeler sağlayıcın üzerinden doğrudan gider. Alan adı kuralları .ir ve .ایران'ı da içerir.",
+                "Iranian sites and IPs follow the normal VPN route." to
+                    "İran siteleri ve IP'leri normal VPN rotasını izler.",
+                "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN." to
+                    "İran alan adları ve IP aralıkları doğrudan bağlanır. Diğer tüm genel trafik VPN'de kalır.",
+                "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران." to
+                    "Yalnızca etkin listeler sağlayıcın üzerinden doğrudan gider. Alan adı kuralları .ir ve .ایران'ı da içerir.",
                 "GeoSite" to "GeoSite",
                 "Iranian domain names" to "İran alan adları",
                 "GeoIP" to "GeoIP",
                 "Iranian IPv4 and IPv6 ranges" to "İran IPv4 ve IPv6 aralıkları",
-                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to "Doğrudan bağlantılar ağ adresini bu hedeflere gösterir. Listeler her derlemeyle birlikte gelir.",
+                "Direct connections expose your network address to those destinations. Lists are bundled with each build." to
+                    "Doğrudan bağlantılar ağ adresini bu hedeflere gösterir. Listeler her derlemeyle birlikte gelir.",
                 "Split tunneling" to "Bölünmüş tünelleme",
                 "App selection" to "Uygulama seçimi",
                 " · Saves routing on open" to " · Açılışta yönlendirmeyi kaydeder",
@@ -1559,21 +1749,26 @@ private val Strings: Map<String, Map<String, String>> =
                 "Reach private IPs outside the tunnel" to "Özel IP'lere tünel dışında eriş",
                 "LAN sharing" to "LAN paylaşımı",
                 "Share proxy on LAN" to "LAN'da proxy paylaş",
-                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to "Wi-Fi veya Ethernet adresinde parolalı HTTP ve SOCKS",
+                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
+                    "Wi-Fi veya Ethernet adresinde parolalı HTTP ve SOCKS",
                 "Connect to private Wi-Fi" to "Özel Wi-Fi'ye bağlan",
                 "Username · veloce" to "Kullanıcı adı · veloce",
                 "LAN port · 1024–65535" to "LAN bağlantı noktası · 1024–65535",
                 "Password · 12–128 characters" to "Parola · 12–128 karakter",
                 "Show or hide" to "Göster veya gizle",
-                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to "Yalnızca güvenilir bir LAN'da kullan. Bu yerel proxy'ye bağlantılar Veloce tarafından şifrelenmez. Ağ değiştirdikten sonra yeniden bağlan.",
+                "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks." to
+                    "Yalnızca güvenilir bir LAN'da kullan. Bu yerel proxy'ye bağlantılar Veloce tarafından şifrelenmez. Ağ değiştirdikten sonra yeniden bağlan.",
                 "Unavailable app" to "Uygulama kullanılamıyor",
                 "Back" to "Geri",
                 "Save" to "Kaydet",
                 "Exclude" to "Hariç tut",
                 "Only" to "Yalnızca",
-                "Selected apps bypass the VPN. Other apps use the tunnel." to "Seçili uygulamalar VPN'yi atlar. Diğer uygulamalar tüneli kullanır.",
-                "Only selected apps use the VPN. All others connect directly." to "Yalnızca seçili uygulamalar VPN kullanır. Diğerleri doğrudan bağlanır.",
-                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to "Uygun her uygulama tüneli kullanır. Veloce, sağlayıcına ulaşmak için tünelin dışında kalır.",
+                "Selected apps bypass the VPN. Other apps use the tunnel." to
+                    "Seçili uygulamalar VPN'yi atlar. Diğer uygulamalar tüneli kullanır.",
+                "Only selected apps use the VPN. All others connect directly." to
+                    "Yalnızca seçili uygulamalar VPN kullanır. Diğerleri doğrudan bağlanır.",
+                "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider." to
+                    "Uygun her uygulama tüneli kullanır. Veloce, sağlayıcına ulaşmak için tünelin dışında kalır.",
                 "Find an app or package" to "Uygulama veya paket bul",
                 " selected" to " seçildi",
                 "Clear" to "Temizle",
@@ -1588,19 +1783,24 @@ private val Strings: Map<String, Map<String, String>> =
                 "Get update" to "Güncellemeyi al",
                 "Releases" to "Sürümler",
                 "Check on launch" to "Başlangıçta denetle",
-                "Contact GitHub for the latest stable release" to "En son kararlı sürüm için GitHub'a bağlan",
+                "Contact GitHub for the latest stable release" to
+                    "En son kararlı sürüm için GitHub'a bağlan",
                 "DNS resolver" to "DNS çözümleyici",
                 "Cloudflare" to "Cloudflare",
                 "Google" to "Google",
                 "Quad9" to "Quad9",
                 "Resolver address" to "Çözümleyici adresi",
-                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to "Düz bir IP veya https://, tls://, tcp:// ya da udp:// çözümleyicisi gir.",
+                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver." to
+                    "Düz bir IP veya https://, tls://, tcp:// ya da udp:// çözümleyicisi gir.",
                 "Bootstrap DNS IP" to "Önyükleme DNS IP'si",
-                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to "Sunucu ana bilgisayar adın gibi altyapı adları bu IP'ye doğrudan UDP sorguları kullanabilir.",
+                "Infrastructure names such as your server hostname can use direct UDP queries to this IP." to
+                    "Sunucu ana bilgisayar adın gibi altyapı adları bu IP'ye doğrudan UDP sorguları kullanabilir.",
                 "Enable FakeDNS" to "FakeDNS'i etkinleştir",
-                "Map A and AAAA queries to virtual addresses inside the tunnel" to "A ve AAAA sorgularını tünel içindeki sanal adreslere eşle",
+                "Map A and AAAA queries to virtual addresses inside the tunnel" to
+                    "A ve AAAA sorgularını tünel içindeki sanal adreslere eşle",
                 "Direct DNS" to "Doğrudan DNS",
-                "Send resolver traffic outside the VPN" to "Çözümleyici trafiğini VPN dışına gönder",
+                "Send resolver traffic outside the VPN" to
+                    "Çözümleyici trafiğini VPN dışına gönder",
                 "Disable DNS cache" to "DNS önbelleğini devre dışı bırak",
                 "Resolve each request again" to "Her isteği yeniden çöz",
                 "Prefer v4" to "v4 tercih et",
@@ -1613,7 +1813,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "System" to "Sistem",
                 "gVisor" to "gVisor",
                 "Refresh on launch" to "Başlangıçta yenile",
-                "Update feeds older than 24 hours when disconnected" to "Bağlantı kesikken 24 saatten eski akışları güncelle",
+                "Update feeds older than 24 hours when disconnected" to
+                    "Bağlantı kesikken 24 saatten eski akışları güncelle",
                 "Transport" to "Taşıma",
                 "Mux · compatible protocols only" to "Mux · yalnızca uyumlu protokoller",
                 "Max streams · 1–256" to "En fazla akış · 1–256",
@@ -1621,16 +1822,21 @@ private val Strings: Map<String, Map<String, String>> =
                 "Requires support on your server" to "Sunucunda destek gerektirir",
                 "TLS fragment" to "TLS parçalama",
                 "Fallback delay · 1–5000 ms" to "Yedek gecikme · 1–5000 ms",
-                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to "Kapalı, profildeki ayarları korur. Geçersiz kılmalar uyumlu yönetilen sunuculara uygulanır.",
+                "Off keeps any settings on the profile. Overrides apply to compatible managed servers." to
+                    "Kapalı, profildeki ayarları korur. Geçersiz kılmalar uyumlu yönetilen sunuculara uygulanır.",
                 "Core log level" to "Çekirdek günlük düzeyi",
-                "Detailed logs can contain destinations. Warning is the default." to "Ayrıntılı günlükler hedefleri içerebilir. Varsayılan Uyarı'dır.",
+                "Detailed logs can contain destinations. Warning is the default." to
+                    "Ayrıntılı günlükler hedefleri içerebilir. Varsayılan Uyarı'dır.",
                 "HTTPS test URL · must return 204" to "HTTPS test URL'si · 204 döndürmeli",
                 "Timeout per request · 2–30 seconds" to "İstek başına zaman aşımı · 2–30 saniye",
                 "Cold" to "Soğuk",
                 "Warm" to "Sıcak",
-                "Warm tests measure three requests on a reused connection after warm-up." to "Sıcak testler, ısınmanın ardından yeniden kullanılan bağlantıda üç isteği ölçer.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to "Soğuk testler, test hedefine HTTPS bağlantısını içerir. Sunucu başına üç örnek.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to "Testler, yapılandırılan hedefe test edilen her sunucu üzerinden ulaşır. Gruplar ve kalıcı uç noktalar N/A gösterir.",
+                "Warm tests measure three requests on a reused connection after warm-up." to
+                    "Sıcak testler, ısınmanın ardından yeniden kullanılan bağlantıda üç isteği ölçer.",
+                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
+                    "Soğuk testler, test hedefine HTTPS bağlantısını içerir. Sunucu başına üç örnek.",
+                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
+                    "Testler, yapılandırılan hedefe test edilen her sunucu üzerinden ulaşır. Gruplar ve kalıcı uç noktalar N/A gösterir.",
                 "Language" to "Dil",
                 "Appearance" to "Görünüm",
                 "Lagoon" to "Lagün",
@@ -1638,7 +1844,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Rose" to "Gül",
                 "Motion" to "Hareket",
                 "Animate the home screen" to "Ana ekranı canlandır",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to "Oturum toplamları Veloce'nin Android UID trafiğini gösterir. DNS ve sunucu denetimlerini içerebilir.",
+                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
+                    "Oturum toplamları Veloce'nin Android UID trafiğini gösterir. DNS ve sunucu denetimlerini içerebilir.",
                 "Segment" to "Parça",
                 "Disorder" to "Düzensizlik",
                 "Record" to "Kayıt",
@@ -1649,14 +1856,19 @@ private val Strings: Map<String, Map<String, String>> =
                 "Fatal" to "Ölümcül",
                 "Panic" to "Panik",
                 "VPN permission was not granted." to "VPN izni verilmedi.",
-                "Local network access was denied. Disable LAN bypass or grant access to continue." to "Yerel ağ erişimi reddedildi. Devam etmek için LAN atlamayı devre dışı bırak veya erişim ver.",
-                "Stop Real Delay before connecting." to "Bağlanmadan önce Gerçek Gecikme'yi durdur.",
-                "Unable to unlock your profiles. Check the device lock and restart Veloce." to "Profillerinin kilidi açılamıyor. Cihaz kilidini kontrol et ve Veloce'yi yeniden başlat.",
+                "Local network access was denied. Disable LAN bypass or grant access to continue." to
+                    "Yerel ağ erişimi reddedildi. Devam etmek için LAN atlamayı devre dışı bırak veya erişim ver.",
+                "Stop Real Delay before connecting." to
+                    "Bağlanmadan önce Gerçek Gecikme'yi durdur.",
+                "Unable to unlock your profiles. Check the device lock and restart Veloce." to
+                    "Profillerinin kilidi açılamıyor. Cihaz kilidini kontrol et ve Veloce'yi yeniden başlat.",
                 "Screen" to "Ekran",
                 "Use native routing?" to "Yerel yönlendirme kullanılsın mı?",
                 "Unencrypted server link" to "Şifrelenmemiş sunucu bağlantısı",
-                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to "Bu profil Veloce yönlendirmesini ve DNS'ini geçersiz kılıp trafiği doğrudan gönderebilir. Yalnızca incelediysen devam et.",
-                "This server link does not encrypt its transport. Use only a trusted provider." to "Bu sunucu bağlantısı aktarımını şifrelemez. Yalnızca güvenilir bir sağlayıcı kullan.",
+                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it." to
+                    "Bu profil Veloce yönlendirmesini ve DNS'ini geçersiz kılıp trafiği doğrudan gönderebilir. Yalnızca incelediysen devam et.",
+                "This server link does not encrypt its transport. Use only a trusted provider." to
+                    "Bu sunucu bağlantısı aktarımını şifrelemez. Yalnızca güvenilir bir sağlayıcı kullan.",
                 "Continue" to "Devam et",
                 "Default" to "Varsayılan",
                 "Item " to "Öğe ",
@@ -1673,21 +1885,27 @@ private val Strings: Map<String, Map<String, String>> =
                 "Endpoint" to "Uç nokta",
                 "Config" to "Yapılandırma",
                 "Display name (optional)" to "Görünen ad (isteğe bağlı)",
-                "The form schema could not load. Enter a sing-box JSON object." to "Form şeması yüklenemedi. Bir sing-box JSON nesnesi gir.",
+                "The form schema could not load. Enter a sing-box JSON object." to
+                    "Form şeması yüklenemedi. Bir sing-box JSON nesnesi gir.",
                 "Protocol" to "Protokol",
                 "Form" to "Form",
                 "JSON" to "JSON",
                 "Fix the highlighted fields first." to "Önce vurgulanan alanları düzelt.",
-                "Enter a JSON object with a supported type." to "Desteklenen türde bir JSON nesnesi gir.",
-                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to "Etiketli çıkışlar veya uç noktalar içeren güvenilir bir sing-box belgesi yapıştır. DNS'i ve rotaları, doğrudan rotalar dahil önceliklidir. TUN, LAN paylaşımı ve günlükler Veloce'ye aittir. TUN kural başvurularını vpn-in olarak yeniden adlandır.",
+                "Enter a JSON object with a supported type." to
+                    "Desteklenen türde bir JSON nesnesi gir.",
+                "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in." to
+                    "Etiketli çıkışlar veya uç noktalar içeren güvenilir bir sing-box belgesi yapıştır. DNS'i ve rotaları, doğrudan rotalar dahil önceliklidir. TUN, LAN paylaşımı ve günlükler Veloce'ye aittir. TUN kural başvurularını vpn-in olarak yeniden adlandır.",
                 "sing-box JSON" to "sing-box JSON",
                 "Format JSON" to "JSON'u biçimlendir",
                 "Invalid JSON object." to "Geçersiz JSON nesnesi.",
-                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to "Boş alanlar çekirdek varsayılanını korur. * şema gereksinimlerini işaretler. Eşlemeler, listeler veya özel taşıma için JSON kullan.",
+                "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport." to
+                    "Boş alanlar çekirdek varsayılanını korur. * şema gereksinimlerini işaretler. Eşlemeler, listeler veya özel taşıma için JSON kullan.",
                 "Hide optional fields" to "İsteğe bağlı alanları gizle",
                 "Show all optional fields" to "Tüm isteğe bağlı alanları göster",
-                "Pin the host key to verify the server identity." to "Sunucu kimliğini doğrulamak için ana bilgisayar anahtarını sabitle.",
-                "NaiveProxy requires a Cronet-enabled build." to "NaiveProxy, Cronet etkin bir derleme gerektirir.",
+                "Pin the host key to verify the server identity." to
+                    "Sunucu kimliğini doğrulamak için ana bilgisayar anahtarını sabitle.",
+                "NaiveProxy requires a Cronet-enabled build." to
+                    "NaiveProxy, Cronet etkin bir derleme gerektirir.",
                 "Check your JSON." to "JSON'unu kontrol et.",
                 "Choose a protocol." to "Bir protokol seç.",
                 "Checking…" to "Denetleniyor…",
