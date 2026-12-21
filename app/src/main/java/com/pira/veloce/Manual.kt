@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.pira.veloce.bridge.Bridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -341,7 +340,7 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
     LaunchedEffect(Unit) {
         catalog =
             withContext(Dispatchers.Default) {
-                runCatching { Catalog(JSONObject(Bridge.configSchema())) }.getOrNull()
+                Catalog(JSONObject())
             }
         loaded = true
     }

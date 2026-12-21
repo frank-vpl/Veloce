@@ -18,15 +18,14 @@ export ANDROID_HOME=/path/to/android-sdk
 bash build.sh
 ```
 
-`build.sh` downloads the sing-box core and the Iran rule sets, runs the
-Go tests, binds the core with gomobile into `app/libs/veloce.aar`, then
+`build.sh` downloads the pinned Hiddify core library into
+`app/libs/hiddify-core.aar`, then
 runs the Kotlin unit tests and assembles the APK.
 
 Useful variants:
 
 ```bash
-bash build.sh --native-only   # Go core only, no APK
-WITH_NAIVE=1 bash build.sh    # include the Naive outbound (needs Cronet)
+bash build.sh --native-only   # core library only, no APK
 ```
 
 ## Tests
@@ -42,11 +41,11 @@ See [Testing](Testing.md) for the full checklist and device matrix.
 
 GitHub Actions (`.github/workflows/android.yml`) builds, tests, signs
 and — on request — publishes releases. The native core is the slow part,
-so CI caches `veloce.aar` and the Iran rule sets with a key based on the
-hash of `core/**` and `build.sh`:
+so CI caches `hiddify-core.aar` with a key based on the pinned
+Hiddify core version:
 
 - Core unchanged → the cached AAR is reused and only the app builds.
-- Any change under `core/` or in `build.sh` → the cache is invalidated
+- A new pinned Hiddify core version → the cache is invalidated
   and the core is rebuilt and retested.
 
 ## Signing and releases

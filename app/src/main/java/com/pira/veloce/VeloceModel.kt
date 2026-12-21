@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.pira.veloce.bridge.Bridge
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.UUID
@@ -84,10 +83,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                 val version =
                     withContext(Dispatchers.IO) {
                         runCatching {
-                                Bridge.initialize(
-                                    java.io.File(app.noBackupFilesDir, "box").absolutePath
-                                )
-                                Bridge.coreVersion()
+Core.coreVersion(app)
                             }
                             .getOrDefault("Unavailable")
                     }
@@ -183,7 +179,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
             "Check DNS, MTU, Mux, fragment delay, test URL and app selection.",
             { p ->
                 check(policy.mode != "only" || policy.packages.isNotEmpty())
-                Bridge.validatePolicy(policy.json().toString())
+                Core.validatePolicy(policy.json().toString())
                 p.copy(policy = policy) to "Settings saved"
             },
             after,
@@ -260,7 +256,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     private fun parse(text: String): Pair<List<Node>, String> {
-        val data = JSONObject(Bridge.parseFeed(text))
+        val data = JSONObject(Core.parseFeed(app, text))
         val nodes = data.getJSONArray("Nodes").objects().map { Node.read(it) }
         check(nodes.isNotEmpty())
         return nodes to
@@ -321,7 +317,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
             "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable.",
             { p ->
                 val saved =
-                    Node.read(JSONObject(Bridge.manualNode(raw, kind, title.trim().take(80))))
+                    Node.read(JSONObject(Core.manualNode(app, raw, kind, title.trim().take(80))))
                 val source =
                     Source(
                         previous?.id ?: UUID.randomUUID().toString(),
@@ -458,7 +454,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
 
     fun stopTesting() {
         testJob?.cancel()
-        runCatching { Bridge.cancelProbes() }
+        
     }
 
     fun measure(nodes: List<Node>) {
@@ -486,7 +482,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                                             try {
                                                 val j =
                                                     JSONObject(
-                                                        Bridge.realDelay(
+                                                        Core.realDelay(
                                                             node.outbound,
                                                             p.json().toString(),
                                                         )

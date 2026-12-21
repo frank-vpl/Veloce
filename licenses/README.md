@@ -11,3 +11,5 @@
 | Go / gomobile | BSD-3-Clause | BSD-3-Clause-Go-gomobile.txt |
 
 Veloce itself is GPL-3.0 — see [../LICENSE](../LICENSE).
+
+| Hiddify core | GPL-3.0 | [GPL-3.0-hiddify-core.txt](GPL-3.0-hiddify-core.txt) |

@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test Go core, Kotlin and build unsigned APK
+    name: Fetch Hiddify core, test Kotlin and build unsigned APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -40,31 +40,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.26.x'
-          cache: false
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'
       - name: Install Android platform, build tools and NDK
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$NDK_VERSION" || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;$ANDROID_BUILD_TOOLS" || true
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
-      - name: Cache native core
+      - name: Cache Hiddify core
         id: core-cache
         uses: actions/cache@v4
         with:
-          path: |
-            app/libs/veloce.aar
-            app/src/main/assets/geoip-ir.srs
-            app/src/main/assets/geosite-ir.srs
-          key: veloce-core-${{ hashFiles('core/**', 'build.sh') }}
-      - name: Build native core and test
+          path: app/libs/hiddify-core.aar
+          key: hiddify-core-v6.1.1
+      - name: Download Hiddify core
         if: steps.core-cache.outputs.cache-hit != 'true'
-        run: bash build.sh --native-only
+        run: |
+          mkdir -p app/libs
+          curl --fail --location --retry 3 --max-time 600 \
+            https://github.com/hiddify/hiddify-core/releases/download/v6.1.1/hiddify-lib-android.tar.gz \
+            -o "$RUNNER_TEMP/hiddify-lib-android.tar.gz"
+          tar xzf "$RUNNER_TEMP/hiddify-lib-android.tar.gz" -C app/libs hiddify-core.aar
+          ls -lh app/libs/hiddify-core.aar
       - name: Kotlin unit tests and release APK
         run: |
           CODE=$(echo "${{ inputs.version }}" | tr -d .)
@@ -81,7 +79,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: veloce-core
-          path: app/libs/veloce.aar
+          path: app/libs/hiddify-core.aar
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -205,7 +203,7 @@ jobs:
           set -euo pipefail
           cd signed
           sha256sum -c *.apk.sha256
-          cp veloce.aar "Veloce-$VERSION-core.aar"
+          cp hiddify-core.aar "Veloce-$VERSION-core.aar"
           sha256sum "Veloce-$VERSION-core.aar" > "Veloce-$VERSION-core.aar.sha256"
           gh release create "v$VERSION" *.apk *.apk.sha256 "Veloce-$VERSION-core.aar" "Veloce-$VERSION-core.aar.sha256" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \

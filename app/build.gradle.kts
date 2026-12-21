@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.squareup.wire")
 }
 android {
     namespace = "com.pira.veloce"
@@ -42,7 +43,8 @@ android {
     buildTypes { release { isMinifyEnabled = false } }
 }
 dependencies {
-    implementation(files("libs/veloce.aar"))
+    implementation(files("libs/hiddify-core.aar"))
+    implementation("com.squareup.wire:wire-grpc-client:6.4.7")
     implementation(platform("androidx.compose:compose-bom:2025.10.00"))
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.compose.ui:ui")
@@ -57,4 +59,17 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+}
+
+wire {
+    kotlin {
+        android = true
+    }
+    protoPath {
+        srcDir("src/main/protos")
+    }
+    sourcePath {
+        srcDir("src/main/protos")
+        include("**")
+    }
 }

@@ -8,7 +8,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -18,15 +17,14 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
-import com.pira.veloce.bridge.Bridge
-import com.pira.veloce.bridge.Device
-import java.io.File
-import java.net.NetworkInterface
+import android.content.pm.PackageManager
+import android.net.IpPrefix
+import com.hiddify.core.DNSModeDisabled
+import com.hiddify.core.Notification as CoreNotification
+import com.hiddify.core.TunOptions
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.json.JSONArray
-import org.json.JSONObject
 
 @Suppress("DEPRECATION")
 fun lanAddress(c: Context): String? {
@@ -107,53 +105,16 @@ object Tunnel {
     }
 }
 
-class TunnelService : VpnService(), Device {
+class TunnelService : VpnService(), CorePlatform {
+    override val appContext: Context get() = this
     private val worker =
         ScheduledThreadPoolExecutor(1).apply {
             setExecuteExistingDelayedTasksAfterShutdownPolicy(false)
         }
     private var descriptor: ParcelFileDescriptor? = null
     private var policy = Policy()
-    private var watching = false
-    @Volatile private var sharedAddress: String? = null
     @Volatile private var running = false
     @Volatile private var ending = false
-    private val cm by lazy { getSystemService(ConnectivityManager::class.java)!! }
-    private val callback =
-        object : ConnectivityManager.NetworkCallback() {
-            private fun changed() {
-                if (!ending)
-                    runCatching {
-                        worker.schedule(
-                            {
-                                if (running) {
-                                    val shared = sharedAddress
-                                    if (
-                                        shared != null &&
-                                            runCatching { lanAddress(this@TunnelService) }
-                                                .getOrNull() != shared
-                                    )
-                                        finishSession(
-                                            "LAN address changed. Review the network before reconnecting."
-                                        )
-                                    else Bridge.networkChanged()
-                                }
-                            },
-                            350,
-                            TimeUnit.MILLISECONDS,
-                        )
-                    }
-            }
-
-            override fun onAvailable(network: Network) = changed()
-
-            override fun onLost(network: Network) = changed()
-
-            override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) = changed()
-
-            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
-                changed()
-        }
 
     private fun notifyState(message: String) {
         val mgr = getSystemService(NotificationManager::class.java)!!
@@ -211,32 +172,10 @@ class TunnelService : VpnService(), Device {
                 val profile = Vault.read(this)
                 val selected = checkNotNull(profile.current)
                 policy = profile.policy
-                val home = File(noBackupFilesDir, "box").apply { mkdirs() }
-                val rules = buildList {
-                    if (policy.iran == "auto" || policy.iran == "custom" && policy.geoIp)
-                        add("geoip-ir.srs")
-                    if (policy.iran == "auto" || policy.iran == "custom" && policy.geoSite)
-                        add("geosite-ir.srs")
-                }
-                for (file in rules) {
-                    assets.open(file).use { input ->
-                        File(home, file).outputStream().use { output -> input.copyTo(output) }
-                    }
-                }
-                val request =
-                    NetworkRequest.Builder()
-                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                        .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                        .build()
-                cm.registerNetworkCallback(request, callback)
-                watching = true
+                if (policy.shareLan) checkNotNull(lanAddress(this))
+                NetMonitor.start(this)
                 if (ending) return@execute
-                val runtimePolicy = policy.json()
-                if (policy.shareLan) {
-                    sharedAddress = checkNotNull(lanAddress(this))
-                    runtimePolicy.put("LANAddress", sharedAddress)
-                }
-                Bridge.start(this, home.absolutePath, selected.outbound, runtimePolicy.toString())
+                Core.startTunnel(this, this, policy, selected)
                 running = true
                 check(descriptor != null)
                 if (ending) return@execute
@@ -265,8 +204,7 @@ class TunnelService : VpnService(), Device {
         ending = true
         Tunnel.live.value = Session(Phase.STOPPING)
         worker.execute {
-            if (watching) runCatching { cm.unregisterNetworkCallback(callback) }
-            runCatching { Bridge.stop() }
+            runCatching { Core.stopTunnel() }
             running = false
             runCatching { descriptor?.close() }
             descriptor = null
@@ -286,125 +224,79 @@ class TunnelService : VpnService(), Device {
         super.onDestroy()
     }
 
-    override fun shield(fd: Int): Boolean = protect(fd)
+    override fun autoDetectInterfaceControl(fd: Int) {
+        protect(fd)
+    }
+
+    override fun sendNotification(notification: CoreNotification) {}
+
+    override fun cancelNotification(identifier: String, typeID: Int) {}
+
+    private fun includeApp(builder: Builder, name: String) {
+        if (name == packageName) return
+        runCatching { builder.addAllowedApplication(name) }
+            .onFailure { if (it !is PackageManager.NameNotFoundException) throw it }
+    }
+
+    private fun excludeApp(builder: Builder, name: String) {
+        runCatching { builder.addDisallowedApplication(name) }
+            .onFailure { if (it !is PackageManager.NameNotFoundException) throw it }
+    }
 
     @Synchronized
-    override fun establish(): Int =
-        runCatching {
-                check(!ending && descriptor == null && prepare(this) == null)
-                val b =
-                    Builder()
-                        .setSession("Veloce")
-                        .setMtu(policy.mtu)
-                        .addAddress("172.19.0.1", 30)
-                        .addAddress("fdfe:dcba:9876::1", 126)
-                        .addDnsServer("172.19.0.2")
-                        .addRoute("0.0.0.0", 0)
-                        .addRoute("::", 0)
-                if (Build.VERSION.SDK_INT >= 29) b.setMetered(false)
-                val selected = policy.packages - packageName
-                if (policy.mode == "only") {
-                    check(selected.isNotEmpty())
-                    selected.forEach { b.addAllowedApplication(it) }
-                } else {
-                    b.addDisallowedApplication(packageName)
-                    if (policy.mode == "except") selected.forEach { b.addDisallowedApplication(it) }
-                }
-                val fd = checkNotNull(b.establish())
-                descriptor = fd
-                fd.fd
-            }
-            .getOrDefault(-1)
-
-    @Suppress("DEPRECATION")
-    override fun networks(): String =
-        runCatching {
-                val active = cm.activeNetwork
-                val links =
-                    cm.allNetworks.mapNotNull { n ->
-                        runCatching snapshot@{
-                                val caps = cm.getNetworkCapabilities(n) ?: return@snapshot null
-                                if (
-                                    !caps.hasCapability(
-                                        NetworkCapabilities.NET_CAPABILITY_INTERNET
-                                    ) ||
-                                        !caps.hasCapability(
-                                            NetworkCapabilities.NET_CAPABILITY_NOT_VPN
-                                        )
-                                )
-                                    return@snapshot null
-                                val lp = cm.getLinkProperties(n) ?: return@snapshot null
-                                val name = lp.interfaceName ?: return@snapshot null
-                                val iface = NetworkInterface.getByName(name) ?: return@snapshot null
-                                val wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                                val transport =
-                                    when {
-                                        wifi -> "wifi"
-                                        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
-                                            "cell"
-                                        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ->
-                                            "ethernet"
-                                        else -> "other"
-                                    }
-                                val rank =
-                                    (if (n == active) 8 else 0) +
-                                        (if (
-                                            caps.hasCapability(
-                                                NetworkCapabilities.NET_CAPABILITY_VALIDATED
-                                            )
-                                        )
-                                            4
-                                        else 0) +
-                                        (if (wifi) 2 else if (transport == "ethernet") 3 else 0)
-                                val j =
-                                    JSONObject()
-                                        .put("Index", iface.index)
-                                        .put("Name", name)
-                                        .put("MTU", runCatching { iface.mtu }.getOrDefault(1500))
-                                        .put(
-                                            "Metered",
-                                            !caps.hasCapability(
-                                                NetworkCapabilities.NET_CAPABILITY_NOT_METERED
-                                            ),
-                                        )
-                                        .put("Transport", transport)
-                                        .put(
-                                            "Addresses",
-                                            JSONArray(
-                                                lp.linkAddresses.map {
-                                                    it.address.hostAddress
-                                                        .orEmpty()
-                                                        .substringBefore('%') +
-                                                        "/" +
-                                                        it.prefixLength
-                                                }
-                                            ),
-                                        )
-                                        .put(
-                                            "DNS",
-                                            JSONArray(
-                                                lp.dnsServers.mapNotNull {
-                                                    it.hostAddress?.substringBefore('%')
-                                                }
-                                            ),
-                                        )
-                                        .put(
-                                            "Gateway",
-                                            JSONArray(
-                                                lp.routes
-                                                    .filter { it.isDefaultRoute }
-                                                    .mapNotNull {
-                                                        it.gateway
-                                                            ?.hostAddress
-                                                            ?.substringBefore('%')
-                                                    }
-                                            ),
-                                        )
-                                rank to j
-                            }
-                            .getOrNull()
+    override fun openTun(options: TunOptions): Int {
+        check(!ending && prepare(this) == null) { "android: missing vpn permission" }
+        val builder = Builder().setSession("Veloce").setMtu(options.mtu)
+        if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
+        for (address in options.inet4Address) builder.addAddress(address.address, address.prefix)
+        for (address in options.inet6Address) builder.addAddress(address.address, address.prefix)
+        if (options.autoRoute) {
+            if (options.dnsMode != DNSModeDisabled)
+                options.dnsServerAddress.forEach { builder.addDnsServer(it) }
+            if (Build.VERSION.SDK_INT >= 33) {
+                if (options.inet4RouteAddress.isNotEmpty())
+                    options.inet4RouteAddress.forEach {
+                        builder.addRoute(IpPrefix(java.net.InetAddress.getByName(it.address), it.prefix))
                     }
-                JSONArray(links.sortedByDescending { it.first }.map { it.second }).toString()
+                else builder.addRoute("0.0.0.0", 0)
+                if (options.inet6RouteAddress.isNotEmpty())
+                    options.inet6RouteAddress.forEach {
+                        builder.addRoute(IpPrefix(java.net.InetAddress.getByName(it.address), it.prefix))
+                    }
+                else builder.addRoute("::", 0)
+                options.inet4RouteExcludeAddress.forEach {
+                    builder.excludeRoute(IpPrefix(java.net.InetAddress.getByName(it.address), it.prefix))
+                }
+                options.inet6RouteExcludeAddress.forEach {
+                    builder.excludeRoute(IpPrefix(java.net.InetAddress.getByName(it.address), it.prefix))
+                }
+            } else {
+                options.inet4RouteRange.forEach { builder.addRoute(it.address, it.prefix) }
+                options.inet6RouteRange.forEach { builder.addRoute(it.address, it.prefix) }
             }
-            .getOrDefault("[]")
+            val selected = policy.packages - packageName
+            when (policy.mode) {
+                "only" -> {
+                    check(selected.isNotEmpty())
+                    selected.forEach { includeApp(builder, it) }
+                }
+                "except" -> {
+                    excludeApp(builder, packageName)
+                    selected.forEach { excludeApp(builder, it) }
+                }
+                else -> {
+                    if (options.includePackage.isNotEmpty())
+                        options.includePackage.forEach { includeApp(builder, it) }
+                    else {
+                        options.excludePackage.forEach { excludeApp(builder, it) }
+                        excludeApp(builder, packageName)
+                    }
+                }
+            }
+        }
+        val fd = checkNotNull(builder.establish()) { "android: vpn not prepared or revoked" }
+        descriptor?.close()
+        descriptor = fd
+        return fd.fd
+    }
 }

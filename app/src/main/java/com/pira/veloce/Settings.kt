@@ -395,7 +395,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 "Veloce " + BuildConfig.VERSION_NAME,
                 "Android · " + BuildConfig.APPLICATION_ID,
             )
-            TwoLines("sing-box " + ui.core, "Embedded Go core")
+            TwoLines("Hiddify core " + ui.core, "Embedded VPN core")
             TwoLines(
                 tr(LocalLang.current, "CPU architecture"),
                 android.os.Build.SUPPORTED_ABIS.joinToString(" · "),

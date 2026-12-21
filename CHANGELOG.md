@@ -14,6 +14,15 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.8] - 2026-12-22
+
+### Changed
+- **Hiddify core**: Veloce now embeds the Hiddify core library
+  (hiddify-core v6.1.1, GPL-3.0) instead of building its own sing-box
+  core. Profile parsing, DNS, routing and the tunnel run on the same
+  engine as Hiddify; the app UI, languages, settings and per-app proxy
+  stay as they were. Iran routing uses the core's region rules.
+
 ## [1.0.7] - 2026-12-22
 
 ### Fixed

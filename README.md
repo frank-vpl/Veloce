@@ -10,7 +10,7 @@
 
 # Veloce
 
-**A fast, modern VPN client for Android, powered by sing-box.**
+**A fast, modern VPN client for Android, powered by the Hiddify core.**
 
 [![Latest release](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,7 +26,7 @@
 ## Overview
 
 Veloce is a native Android VPN client built with Kotlin and Jetpack Compose,
-with the [sing-box](https://github.com/SagerNet/sing-box) core embedded
+with the [Hiddify core](https://github.com/hiddify/hiddify-core) embedded
 directly in the app. No separate core download, no external dependencies —
 install the APK and connect.
 
@@ -36,7 +36,7 @@ with bundled geoip/geosite rule sets.
 
 ## Features
 
-- **Embedded sing-box core** — the full core ships inside the APK as a native library
+- **Embedded Hiddify core** — the full core ships inside the APK as a native library
 - **Subscriptions & share links** — import profiles from URLs or pasted links
 - **Real-delay testing** — measures actual HTTPS response time through each server
 - **Smart routing** — Iran direct/proxy modes with bundled rule sets
@@ -69,8 +69,8 @@ export ANDROID_HOME=/path/to/android-sdk
 bash build.sh
 ```
 
-This downloads the sing-box core, builds it with gomobile into
-`app/libs/veloce.aar`, runs the Go and Kotlin tests, and assembles the APK.
+This downloads the pinned Hiddify core library into
+`app/libs/hiddify-core.aar`, runs the Kotlin tests, and assembles the APK.
 
 CI builds, tests, signs and publishes releases through GitHub Actions —
 see `.github/workflows/android.yml`.
@@ -80,7 +80,7 @@ see `.github/workflows/android.yml`.
 | Layer | Technology |
 | --- | --- |
 | UI | Kotlin · Jetpack Compose · Material 3 |
-| Core | Go · sing-box (libbox) · gomobile |
+| Core | Hiddify core (sing-box based) · gRPC |
 | Networking | OkHttp · coroutines |
 | Build | Gradle · GitHub Actions |
 
