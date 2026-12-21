@@ -43,7 +43,7 @@ func TestNetworkOverrides(t *testing.T) {
 		t.Fatal("mux")
 	}
 	dns := obj(doc["dns"])
-	if len(list(dns["servers"])) != 3 || head(dns["rules"])["server"] != "fake" {
+	if len(list(dns["servers"])) != 4 || head(dns["rules"])["server"] != "fake" {
 		t.Fatal("fake DNS")
 	}
 	in := list(doc["inbounds"])
