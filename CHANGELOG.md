@@ -14,6 +14,15 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.10] - 2026-12-22
+
+### Fixed
+- **Connect never waits for Real Delay**: tapping connect stops any running
+  delay test automatically and connects immediately.
+- **Real Delay is real, like Hiddify**: the Hiddify core itself URL-tests
+  every server through its proxy (background core, TUN off when
+  disconnected) instead of a plain TCP connect.
+
 ## [1.0.9] - 2026-12-22
 
 ### Fixed

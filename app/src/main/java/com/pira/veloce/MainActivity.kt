@@ -143,10 +143,7 @@ fun Veloce(vm: VeloceModel) {
         }
     fun connect() {
         if (permissionPending || ui.busy) return
-        if (ui.testing) {
-            vm.message("Stop Real Delay before connecting.")
-            return
-        }
+        if (ui.testing) vm.stopTesting()
         permissionPending = true
         if (
             Build.VERSION.SDK_INT >= 33 &&

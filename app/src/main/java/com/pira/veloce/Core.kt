@@ -24,8 +24,6 @@ import com.hiddify.core.start as coreStart
 import com.hiddify.core.stop as coreStop
 import com.squareup.wire.GrpcClient
 import java.io.File
-import java.net.InetSocketAddress
-import java.net.Socket
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
@@ -218,43 +216,115 @@ object Core {
             .getOrNull()
     }
 
-    fun realDelay(rawNode: String, rawPolicy: String): String {
-        coreUrlTestDelay()?.let { delay ->
-            return JSONObject()
-                .put("median", delay)
-                .put("success", 1)
-                .put("min", delay)
-                .put("max", delay)
-                .toString()
-        }
-        val out = JSONObject(rawNode)
-        val inner = out.optJSONObject("_out") ?: out.optJSONObject("_endpoint") ?: out
-        val host = inner.optString("server")
-        val port = inner.optInt("server_port")
-        if (host.isBlank() || port !in 1..65535)
-            return JSONObject().put("reason", "No address").toString()
-        val timeout = Policy.read(JSONObject(rawPolicy)).probeTimeout * 1000
-        val samples = mutableListOf<Long>()
-        repeat(3) {
-            runCatching {
-                val started = System.nanoTime()
-                Socket().use { it.connect(InetSocketAddress(host, port), timeout) }
-                samples += (System.nanoTime() - started) / 1_000_000
-            }
-        }
-        if (samples.isEmpty()) return JSONObject().put("reason", "Unreachable").toString()
-        samples.sort()
-        return JSONObject()
-            .put("median", samples[samples.size / 2].toInt())
-            .put("success", samples.size)
-            .put("min", samples.first().toInt())
-            .put("max", samples.last().toInt())
-            .toString()
+    @Volatile private var testRunning = false
+    @Volatile private var testCancelled = false
+
+    // Connecting must never wait for a delay test: stop the test core now.
+    fun stopDelayTest() {
+        testCancelled = true
+        if (testRunning) runCatching { coreStop() }
     }
 
-    fun settingsJson(p: Policy): String =
+    private fun delayJson(delay: Int) =
         JSONObject()
-            .put("enable-tun", true)
+            .put("median", delay)
+            .put("success", 1)
+            .put("min", delay)
+            .put("max", delay)
+            .toString()
+
+    // Real delay exactly like Hiddify: the core itself URL-tests every
+    // outbound (connection-test-url through each proxy) and reports
+    // url_test_delay. Disconnected, the core runs in background mode with
+    // TUN off, holding all tested nodes in one selector group.
+    fun realDelays(c: Context, nodes: List<Node>, p: Policy): Map<String, String> {
+        if (nodes.isEmpty()) return emptyMap()
+        if (bgReady) {
+            val delay = coreUrlTestDelay() ?: return nodes.associate { it.id to
+                JSONObject().put("reason", "Failed").toString() }
+            return nodes.associate { it.id to delayJson(delay) }
+        }
+        synchronized(this) {
+            if (bgReady) return realDelays(c, nodes, p)
+            testCancelled = false
+            val outbounds = JSONArray()
+            val endpoints = JSONArray()
+            val tags = JSONArray()
+            for (node in nodes) {
+                val wrapped = JSONObject(node.outbound)
+                val ep = wrapped.optJSONObject("_endpoint")
+                if (ep != null) endpoints.put(JSONObject(ep.toString()).put("tag", node.id))
+                else {
+                    val out = wrapped.optJSONObject("_out") ?: wrapped
+                    outbounds.put(JSONObject(out.toString()).put("tag", node.id))
+                }
+                tags.put(node.id)
+            }
+            outbounds.put(
+                JSONObject()
+                    .put("type", "selector")
+                    .put("tag", "select")
+                    .put("outbounds", tags)
+                    .put("default", nodes.first().id)
+            )
+            val config = JSONObject().put("outbounds", outbounds)
+            if (endpoints.length() > 0) config.put("endpoints", endpoints)
+            val delays = mutableMapOf<String, Int>()
+            try {
+                setup(options(c, 4, BG_PORT))
+                val reply =
+                    client(BG_PORT)
+                        .ChangeHiddifySettings()
+                        .executeBlocking(
+                            ChangeHiddifySettingsRequest(
+                                hiddify_settings_json = settingsJson(p, tun = false)
+                            )
+                        )
+                check(reply.message.isBlank()) { reply.message }
+                coreStart("", config.toString())
+                testRunning = true
+                val client = client(BG_PORT)
+                client.UrlTest().executeBlocking(UrlTestRequest(tag = "select"))
+                val wanted = nodes.map { it.id }.toSet()
+                kotlinx.coroutines.runBlocking {
+                    val (send, receive) = client.MainOutboundsInfo().execute()
+                    send.trySend(Empty())
+                    val deadline =
+                        System.currentTimeMillis() + (p.probeTimeout + 7) * 1000L
+                    while (!testCancelled &&
+                        delays.keys.containsAll(wanted).not() &&
+                        System.currentTimeMillis() < deadline) {
+                        val message =
+                            kotlinx.coroutines.withTimeoutOrNull(500) {
+                                runCatching { receive.receive() }.getOrNull()
+                            } ?: continue
+                        for (item in message.items.flatMap { it.items }) {
+                            if (item.tag in wanted && item.url_test_delay != 0)
+                                delays[item.tag] = item.url_test_delay
+                        }
+                    }
+                    runCatching { send.close() }
+                    runCatching { receive.cancel() }
+                }
+            } catch (_: Exception) {
+                // Fall through: untested nodes report Failed below.
+            } finally {
+                testRunning = false
+                runCatching { coreStop() }
+                runCatching { coreClose(4) }
+            }
+            return nodes.associate { node ->
+                val delay = delays[node.id]
+                node.id to
+                    if (delay != null && delay > 0) delayJson(delay)
+                    else JSONObject().put("reason", "Failed").toString()
+            }
+        }
+    }
+
+    fun settingsJson(p: Policy, tun: Boolean = true): String =
+        JSONObject()
+            .put("enable-tun", tun)
             .put("log-level", p.logLevel)
             .put("remote-dns-address", p.dns)
             .put("remote-dns-domain-strategy", "")
@@ -262,7 +332,7 @@ object Core {
             .put("direct-dns-domain-strategy", "")
             .put("enable-fake-dns", p.fakeDns)
             .put("independent-dns-cache", !p.noCache)
-            .put("enable-mixed-port", true)
+            .put("enable-mixed-port", tun)
             .put("mixed-port", 12334)
             .put("enable-ntp", true)
             .put("find-process", true)

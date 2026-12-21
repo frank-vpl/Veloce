@@ -120,10 +120,7 @@ Core.coreVersion(app)
     ) {
         val old = state.value
         if (old.locked || old.loading || old.busy) return
-        if (old.testing) {
-            message("Wait for the delay test or stop it first.")
-            return
-        }
+        if (old.testing) stopTesting()
         if (!allowConnected && Tunnel.live.value.phase != Phase.OFF) {
             message("Disconnect before changing this setting.")
             return
@@ -453,8 +450,8 @@ Core.coreVersion(app)
     }
 
     fun stopTesting() {
+        Core.stopDelayTest()
         testJob?.cancel()
-        
     }
 
     fun measure(nodes: List<Node>) {
@@ -471,24 +468,22 @@ Core.coreVersion(app)
         testJob =
             viewModelScope.launch {
                 try {
-                    coroutineScope {
-                        val queue = java.util.concurrent.ConcurrentLinkedQueue(todo)
-                        repeat(minOf(3, todo.size)) {
-                            launch(Dispatchers.IO) {
-                                while (isActive) {
-                                    val node = queue.poll() ?: break
-                                    val result =
-                                        slots.withPermit {
+                    val results =
+                        withContext(Dispatchers.IO) {
+                            runCatching { Core.realDelays(app, todo, p) }
+                                .getOrDefault(emptyMap())
+                        }
+                    ensureActive()
+                    state.update { s ->
+                        s.copy(
+                            ping =
+                                s.ping +
+                                    todo.associate { node ->
+                                        node.id to
                                             try {
-                                                val j =
-                                                    JSONObject(
-                                                        Core.realDelay(
-                                                            node.outbound,
-                                                            p.json().toString(),
-                                                        )
-                                                    )
-                                                if (j.has("reason"))
-                                                    Delay(problem = j.getString("reason"))
+                                                val j = JSONObject(results[node.id] ?: "{}")
+                                                if (j.has("reason") || !j.has("median"))
+                                                    Delay(problem = j.optString("reason", "Failed"))
                                                 else
                                                     Delay(
                                                         j.getInt("median"),
@@ -499,17 +494,11 @@ Core.coreVersion(app)
                                                             j.getInt("max") +
                                                             " ms",
                                                     )
-                                            } catch (_: LinkageError) {
-                                                Delay(problem = "Unavailable")
                                             } catch (_: Exception) {
                                                 Delay(problem = "Failed")
                                             }
-                                        }
-                                    ensureActive()
-                                    state.update { it.copy(ping = it.ping + (node.id to result)) }
-                                }
-                            }
-                        }
+                                    }
+                        )
                     }
                 } finally {
                     state.update { s ->
