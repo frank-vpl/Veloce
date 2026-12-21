@@ -6,6 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
+        First check the [documentation](https://github.com/frank-vpl/Veloce/tree/main/docs) - your answer may already be there.
         Thanks for reporting! Fill in what you can — the more detail, the faster the fix.
         ⚠️ Never paste server links, subscription URLs, UUIDs or passwords.
   - type: dropdown
