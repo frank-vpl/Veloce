@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Telegram support
+    url: https://t.me/h3dev
+    about: Quick questions and support on Telegram.
+  - name: 📖 Documentation
+    url: https://github.com/frank-vpl/Veloce#readme
+    about: Read the README first — your answer may already be there.

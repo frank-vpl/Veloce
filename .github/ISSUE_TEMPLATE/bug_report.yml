@@ -1,0 +1,65 @@
+name: 🐛 Bug report
+description: Something does not work as expected
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Fill in what you can — the more detail, the faster the fix.
+        ⚠️ Never paste server links, subscription URLs, UUIDs or passwords.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what went wrong?
+      placeholder: Connected to my server, then Telegram would not load…
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: All apps load through the tunnel.
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Protocol
+      options:
+        - VLESS
+        - VMess
+        - Trojan
+        - Shadowsocks
+        - Hysteria / Hysteria2
+        - TUIC
+        - WireGuard
+        - Other / subscription
+        - Not sure
+  - type: input
+    id: version
+    attributes:
+      label: Veloce version
+      placeholder: "1.0.3"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: "Galaxy S24 · Android 15"
+    validations:
+      required: true
+  - type: dropdown
+    id: iran
+    attributes:
+      label: Iran routing
+      options:
+        - "Off"
+        - "Automatic"
+        - "Custom"
+        - Not sure
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Attach screenshots if they help. Remove anything private first.

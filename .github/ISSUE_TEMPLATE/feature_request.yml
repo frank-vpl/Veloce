@@ -1,0 +1,22 @@
+name: ✨ Feature request
+description: Suggest an idea or improvement
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      placeholder: Describe the feature in a sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      placeholder: What problem does it solve for you?
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: How do other clients do it, or how should it look?
