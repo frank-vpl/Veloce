@@ -408,7 +408,6 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
         properties =
             DialogProperties(
                 usePlatformDefaultWidth = false,
-                securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn,
             ),
     ) {
         Column(
@@ -505,6 +504,8 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                             LocalTextStyle.current.copy(
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 13.sp,
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Left,
                             ),
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     )

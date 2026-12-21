@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -35,7 +34,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,11 +96,6 @@ fun Veloce(vm: VeloceModel) {
             manual = false
             editing = null
         }
-    }
-    DisposableEffect(importing, manual) {
-        val window = (c as? ComponentActivity)?.window
-        if (importing || manual) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
     var showApps by rememberSaveable { mutableStateOf(false) }
     var plainDialog by remember { mutableStateOf(false) }
@@ -220,6 +217,17 @@ fun Veloce(vm: VeloceModel) {
             LocalContentColor provides Ice,
             LocalLayoutDirection provides directionOf(ui.profile.policy.language),
             LocalLang provides ui.profile.policy.language,
+            // Paragraph direction follows the app language, so Persian/Arabic
+            // helper texts stay right-aligned even when they start with a
+            // Latin word (HTTP, sing-box, ...). Technical fields opt out
+            // with an explicit LTR text style.
+            LocalTextStyle provides
+                LocalTextStyle.current.copy(
+                    textDirection =
+                        if (langOf(ui.profile.policy.language).rtl) TextDirection.Rtl
+                        else TextDirection.Ltr,
+                    textAlign = TextAlign.Start,
+                ),
         ) {
             Box(
                 Modifier.fillMaxSize()

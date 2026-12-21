@@ -135,6 +135,11 @@ fun ImportDialog(
                         ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
+                    textStyle =
+                        LocalTextStyle.current.copy(
+                            textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Left,
+                        ),
                 )
                 TextButton(
                     onClick = {

@@ -14,6 +14,16 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.11] - 2026-12-22
+
+### Fixed
+- **RTL texts are right-aligned everywhere**: paragraph direction now
+  follows the app language, so Persian/Arabic helper texts in Add server
+  and Add manually stay right-aligned even when they start with a Latin
+  word. Technical fields (subscription URL, JSON) stay left-to-right.
+- **Screenshots allowed everywhere**: the secure-window flag was removed
+  from the whole app, including Add server and Add manually.
+
 ## [1.0.10] - 2026-12-22
 
 ### Fixed
