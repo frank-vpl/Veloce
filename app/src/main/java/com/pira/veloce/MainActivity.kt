@@ -415,13 +415,13 @@ fun Title(text: String, description: String, trailing: @Composable () -> Unit = 
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                text,
+                tr(LocalLang.current, text),
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-1).sp,
             )
-            Text(description, color = Mist, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(tr(LocalLang.current, description), color = Mist, fontSize = 13.sp, lineHeight = 18.sp)
         }
         trailing()
     }
@@ -444,7 +444,7 @@ fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
 @Composable
 fun Label(name: String) {
     Text(
-        name.uppercase(),
+        tr(LocalLang.current, name).uppercase(),
         color = tint,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
@@ -475,7 +475,7 @@ fun TwoLines(name: String, detail: String, modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            detail,
+            tr(LocalLang.current, detail),
             fontSize = 12.sp,
             lineHeight = 17.sp,
             color = Mist,

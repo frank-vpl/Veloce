@@ -37,7 +37,7 @@ fun Input(value: String, onChange: (String) -> Unit, label: String) {
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        label = { Text(label) },
+        label = { Text(tr(LocalLang.current, label)) },
     )
 }
 
@@ -81,9 +81,9 @@ private fun Toggle(name: String, detail: String, enabled: Boolean, set: (Boolean
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(name, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text(tr(LocalLang.current, name), fontWeight = FontWeight.Medium, fontSize = 15.sp)
             if (detail.isNotBlank())
-                Text(detail, fontSize = 12.sp, lineHeight = 17.sp, color = Mist)
+                Text(tr(LocalLang.current, detail), fontSize = 12.sp, lineHeight = 17.sp, color = Mist)
         }
         Switch(enabled, onCheckedChange = null)
     }
