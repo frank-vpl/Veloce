@@ -212,6 +212,22 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
             },
         )
 
+    fun editSource(src: Source, name: String, url: String) =
+        change(
+            "Could not edit the subscription.",
+            { p ->
+                p.copy(
+                    sources =
+                        p.sources.map {
+                            if (it.id == src.id)
+                                it.copy(name = name.ifBlank { it.name }, url = url.trim())
+                            else it
+                        }
+                ) to "Subscription updated"
+            },
+            allowConnected = true,
+        )
+
     fun remove(src: Source) =
         change(
             "Could not remove the source.",

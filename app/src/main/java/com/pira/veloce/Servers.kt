@@ -217,6 +217,7 @@ fun Servers(
     var copying by remember { mutableStateOf<Source?>(null) }
     val context = LocalContext.current
     var deleting by remember { mutableStateOf<Source?>(null) }
+    var editing by remember { mutableStateOf<Source?>(null) }
     val filtered =
         remember(p, source, search, onlyFav) {
             (p.sources.find { it.id == source }?.nodes ?: p.nodes).filter {
@@ -308,6 +309,10 @@ fun Servers(
                             if (s.manual)
                                 IconButton(onClick = { onEdit(s) }, enabled = !ui.busy) {
                                     Icon(Icons.Outlined.Edit, "Edit server", tint = tint)
+                                }
+                            if (!s.manual)
+                                IconButton(onClick = { editing = s }, enabled = !ui.busy) {
+                                    Icon(Icons.Outlined.Edit, "Edit subscription", tint = tint)
                                 }
                             if (s.url.isNotEmpty())
                                 IconButton(onClick = { copying = s }) {
@@ -460,6 +465,42 @@ fun Servers(
                 }
             },
             dismissButton = { TextButton(onClick = { copying = null }) { Text(tr(LocalLang.current, "Cancel")) } },
+        )
+    }
+    editing?.let { s ->
+        var name by remember(s.id) { mutableStateOf(s.name) }
+        var url by remember(s.id) { mutableStateOf(s.url) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(tr(LocalLang.current, "Edit subscription")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Input(name, { name = it }, tr(LocalLang.current, "Name"))
+                    Input(url, { url = it }, tr(LocalLang.current, "Subscription URL"))
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            "Changing the URL keeps saved servers until the next refresh.",
+                        ),
+                        color = Mist,
+                        fontSize = 13.sp,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.editSource(s, name, url)
+                        editing = null
+                    },
+                    enabled = url.isNotBlank(),
+                ) {
+                    Text(tr(LocalLang.current, "Save"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = null }) { Text(tr(LocalLang.current, "Cancel")) }
+            },
         )
     }
     deleting?.let { s ->
