@@ -343,7 +343,7 @@ object Core {
             .put("bypass-lan", p.bypassLan)
             .put("block-quic", true)
             .put("resolve-destination", true)
-            .put("region", if (p.iran == "off") "other" else "ir")
+            .put("region", if (p.iran == "off") "other" else p.region)
             .put("connection-test-url", p.probeUrl)
             .put(
                 "mux",

@@ -147,7 +147,54 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
     ) {
         Title("Routing", "Choose what passes through the VPN")
         CardBox {
-            Label(tr(LocalLang.current, "Iran routing"))
+            Label(tr(LocalLang.current, "Routing region"))
+            val regions =
+                listOf(
+                    "ir" to "🇮🇷 Iran",
+                    "cn" to "🇨🇳 China",
+                    "ru" to "🇷🇺 Russia",
+                    "af" to "🇦🇫 Afghanistan",
+                    "id" to "🇮🇩 Indonesia",
+                    "tr" to "🇹🇷 Turkey",
+                    "br" to "🇧🇷 Brazil",
+                    "other" to "🌍 Other",
+                )
+            regions.chunked(2).forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    row.forEach { (code, name) ->
+                        val selected = d.region == code
+                        Box(
+                            Modifier.weight(1f)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(if (selected) tint.copy(.16f) else Ink.copy(.85f))
+                                .border(
+                                    1.dp,
+                                    if (selected) tint else Line,
+                                    RoundedCornerShape(13.dp),
+                                )
+                                .clickable(role = Role.RadioButton) {
+                                    d = d.copy(region = code)
+                                }
+                                .heightIn(min = 44.dp)
+                                .padding(vertical = 4.dp, horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                name.substringBefore(" ") +
+                                    " " +
+                                    tr(LocalLang.current, name.substringAfter(" ")),
+                                fontSize = 13.sp,
+                                color = if (selected) tint else Mist,
+                                fontWeight =
+                                    if (selected) FontWeight.Bold else FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
             val modes = listOf("off", "auto", "custom")
             Choices(listOf("Disabled", "Automatic", "Custom"), modes.indexOf(d.iran)) {
                 d = d.copy(iran = modes[it])
@@ -156,11 +203,11 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 tr(
                     LocalLang.current,
                     when (d.iran) {
-                        "off" -> "Iranian sites and IPs follow the normal VPN route."
+                        "off" -> "Regional sites and IPs follow the normal VPN route."
                         "auto" ->
-                            "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN."
+                            "Regional domains and IP ranges connect directly. All other public traffic stays on the VPN."
                         else ->
-                            "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران."
+                            "Only enabled lists go directly through your provider."
                     },
                 ),
                 color = Mist,
@@ -168,8 +215,8 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 lineHeight = 20.sp,
             )
             if (d.iran == "custom") {
-                Toggle("GeoSite", "Iranian domain names", d.geoSite) { d = d.copy(geoSite = it) }
-                Toggle("GeoIP", "Iranian IPv4 and IPv6 ranges", d.geoIp) { d = d.copy(geoIp = it) }
+                Toggle("GeoSite", "Regional domain names", d.geoSite) { d = d.copy(geoSite = it) }
+                Toggle("GeoIP", "Regional IPv4 and IPv6 ranges", d.geoIp) { d = d.copy(geoIp = it) }
             }
             if (d.iran != "off")
                 Text(

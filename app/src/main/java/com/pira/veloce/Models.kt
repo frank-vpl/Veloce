@@ -96,6 +96,7 @@ data class Policy(
     val stack: String = "mixed",
     val bypassLan: Boolean = false,
     val iran: String = "off",
+    val region: String = "ir",
     val geoIp: Boolean = true,
     val geoSite: Boolean = true,
     val mode: String = "all",
@@ -130,6 +131,7 @@ data class Policy(
             .put("Stack", stack)
             .put("BypassLAN", bypassLan)
             .put("Iran", iran)
+            .put("Region", region)
             .put("GeoIP", geoIp)
             .put("GeoSite", geoSite)
             .put("mode", mode)
@@ -161,6 +163,32 @@ data class Policy(
                 else -> "All apps"
             }
 
+    val regionName
+        get() =
+            when (region) {
+                "cn" -> "China"
+                "ru" -> "Russia"
+                "af" -> "Afghanistan"
+                "id" -> "Indonesia"
+                "tr" -> "Turkey"
+                "br" -> "Brazil"
+                "other" -> "Other"
+                else -> "Iran"
+            }
+
+    val regionFlag
+        get() =
+            when (region) {
+                "cn" -> "🇨🇳"
+                "ru" -> "🇷🇺"
+                "af" -> "🇦🇫"
+                "id" -> "🇮🇩"
+                "tr" -> "🇹🇷"
+                "br" -> "🇧🇷"
+                "other" -> "🌍"
+                else -> "🇮🇷"
+            }
+
     val iranSummary
         get() =
             when (iran) {
@@ -185,6 +213,10 @@ data class Policy(
                 j.getString("Stack"),
                 j.getBoolean("BypassLAN"),
                 j.getString("Iran"),
+                j.optString(
+                    "Region",
+                    if (j.getString("Iran") == "off") "ir" else "ir",
+                ),
                 j.getBoolean("GeoIP"),
                 j.getBoolean("GeoSite"),
                 j.getString("mode"),

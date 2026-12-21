@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org).
 ### Fixed
 - **Connect never waits for Real Delay**: tapping connect stops any running
   delay test automatically and connects immediately.
+- **Routing regions like Hiddify**: Iran, China, Russia, Afghanistan,
+  Indonesia, Turkey, Brazil and Other, with flags in the Routing page.
 - **Complete translations**: every UI string, helper text and toast in
   all 6 languages (339 strings each).
 - **Real Delay is real, like Hiddify**: the Hiddify core itself URL-tests

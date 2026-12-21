@@ -246,13 +246,13 @@ fun Home(
                         modifier = Modifier.size(17.dp),
                     )
                     Text(
-                        tr(lang, "Iran routing"),
+                        tr(lang, "Routing region"),
                         color = Mist,
                         fontSize = 13.sp,
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
                     )
                     Text(
-                        trMessage(lang, p.policy.iranSummary),
+                        if (p.policy.iran == "off") trMessage(lang, p.policy.iranSummary) else p.policy.regionFlag + " " + tr(lang, p.policy.regionName) + " · " + trMessage(lang, p.policy.iranSummary),
                         color = if (p.policy.iran != "off") tint else Mist,
                         fontSize = 13.sp,
                     )
