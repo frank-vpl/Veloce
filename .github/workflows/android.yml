@@ -192,4 +192,4 @@ jobs:
           sha256sum -c *.apk.sha256
           gh release create "v$VERSION" *.apk *.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Veloce $VERSION" --generate-notes --latest
+            --title "Veloce $VERSION" --latest             --notes "Full changelog: https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md"

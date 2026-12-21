@@ -14,14 +14,21 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.6] — 2026-12-22
+
+### Fixed
+- **Server domain resolution**: the server hostname now resolves through
+  the phone's local DNS like Hiddify, instead of a direct foreign
+  resolver that is filtered in Iran — this was breaking connections.
+- **No DoH**: remote DNS is plain UDP (8.8.8.8) through the tunnel with
+  FakeDNS on and MTU 9000, the Hiddify-style combination.
+
 ## [1.0.5] — 2026-12-22
 
 ### Fixed
 - **Persian and Arabic titles** no longer break apart; letter spacing is
   disabled for right-to-left languages.
-- **Connection reliability** like PattNG: plain UDP DNS by default
-  instead of DoH, FakeDNS off by default, MTU 1400 for mobile networks,
-  and IPv6 preferred so IPv6 servers show their IPv6 address.
+- **IPv6 preferred** by default, so IPv6 servers show their IPv6 address.
 
 ### Added
 - **CPU architecture** shown in Settings; the update button downloads
