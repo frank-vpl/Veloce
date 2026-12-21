@@ -158,8 +158,7 @@ fun Veloce(vm: VeloceModel) {
         else afterNotification()
     }
     fun add() {
-        if (session.phase == Phase.OFF) importing = true
-        else vm.message("Disconnect before importing.")
+        importing = true
     }
     LaunchedEffect(ui.message) {
         ui.message?.let {
@@ -258,10 +257,8 @@ fun Veloce(vm: VeloceModel) {
                                         onImport = { add() },
                                         onChosen = { tab = 0 },
                                         onEdit = { src ->
-                                            if (session.phase == Phase.OFF) {
-                                                editing = src
-                                                manual = true
-                                            } else vm.message("Disconnect to edit a profile.")
+                                            editing = src
+                                            manual = true
                                         },
                                     )
                                 2 ->

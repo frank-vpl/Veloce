@@ -295,10 +295,12 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                 ) to info
             },
             { state.update { it.copy(imports = it.imports + 1) } },
+            allowConnected = true,
         )
     }
 
     fun saveManual(title: String, raw: String, kind: String, previous: Source?) {
+        val wasConnected = Tunnel.live.value.phase == Phase.ON
         change(
             "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable.",
             { p ->
@@ -323,7 +325,11 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                     favorites = stars,
                 ) to "Profile saved"
             },
-            { state.update { it.copy(imports = it.imports + 1) } },
+            {
+                state.update { it.copy(imports = it.imports + 1) }
+                if (wasConnected) Tunnel.reconnect(app)
+            },
+            allowConnected = true,
         )
     }
 
@@ -347,6 +353,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                 p.copy(sources = list) to
                     ("Updated " + (sources.size - failures) + " feeds · " + failures + " failed")
             },
+            allowConnected = true,
         )
     }
 
