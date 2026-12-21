@@ -8,16 +8,10 @@ The project ships test code. This document describes the test plan, not complete
 
 | Suite | Coverage |
 | --- | --- |
-| Go feed tests | URI and JSON input, Base64, Clash, WireGuard, safety boundaries, duplicate handling, DNS and route generation |
-| Go bridge tests | Native configuration validation and local TLS tests with cold connections, warm reuse and a non-204 response |
 | Kotlin JVM tests | Duration and byte accounting, links, version ordering, settings serialization and schema references |
-| Build workflow | Android AAR generation, JVM tests and debug APK assembly |
+| Build workflow | Hiddify core download, JVM tests and APK assembly |
 
 ~~~bash
-cd core
-go test -mod=mod ./internal/feed
-go test -mod=mod ./internal/feed -run '^$' -fuzz FuzzRead -fuzztime 20s
-cd ..
 bash build.sh
 ~~~
 

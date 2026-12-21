@@ -11,7 +11,7 @@
    your architecture.
 2. Open the APK and allow installation from your browser or file manager
    when Android asks.
-3. Veloce requires **Android 6.0 (API 23)** or newer. The sing-box core is
+3. Veloce requires **Android 6.0 (API 23)** or newer. The Hiddify core is
    embedded in the APK — there is nothing else to download.
 
 ## Add your first server

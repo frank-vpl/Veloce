@@ -62,7 +62,7 @@ Requires Android 6.0 (API 23) or newer.
 
 ## Build from source
 
-Requirements: JDK 17, Go 1.26, Android SDK platform 37, NDK r28c.
+Requirements: JDK 17, Android SDK platform 37.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk

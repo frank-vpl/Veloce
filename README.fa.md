@@ -64,27 +64,26 @@ x86_64 و x86) منتشر می‌شوند. نیازمند اندروید ۶٫۰ 
 
 ## ساخت از سورس
 
-پیش‌نیازها: JDK 17، ‏Go 1.26، ‏Android SDK platform 37 و NDK r28c.
+پیش‌نیازها: JDK 17 و Android SDK platform 37.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 bash build.sh
 ```
 
-این اسکریپت هسته sing-box را دانلود می‌کند، با gomobile به
-`app/libs/veloce.aar` تبدیلش می‌کند، تست‌های Go و Kotlin را اجرا می‌کند و
+این اسکریپت کتابخانه هسته Hiddify را در
+`app/libs/hiddify-core.aar` دانلود می‌کند، تست‌های Kotlin را اجرا می‌کند و
 APK را می‌سازد.
 
 بیلد، تست، ساین و انتشار ریلیز در CI با GitHub Actions انجام می‌شود؛
-`.github/workflows/android.yml` را ببین. توضیح هسته هم در
-[core/README.md](core/README.md) هست.
+`.github/workflows/android.yml` را ببین.
 
 ## تکنولوژی‌ها
 
 | لایه | تکنولوژی |
 | --- | --- |
 | رابط کاربری | Kotlin · Jetpack Compose · Material 3 |
-| هسته | Go · sing-box (libbox) · gomobile |
+| هسته | Hiddify core (بر پایه sing-box) · gRPC |
 | شبکه | OkHttp · coroutines |
 | بیلد | Gradle · GitHub Actions |
 

@@ -61,26 +61,25 @@ armeabi-v7a、x86_64 和 x86）。需要 Android 6.0（API 23）或更高版本�
 
 ## 从源码构建
 
-要求：JDK 17、Go 1.26、Android SDK platform 37 和 NDK r28c。
+要求：JDK 17、Android SDK platform 37。
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 bash build.sh
 ```
 
-该脚本会下载 sing-box 内核，使用 gomobile 将其转换为
-`app/libs/veloce.aar`，运行 Go 和 Kotlin 测试，并构建 APK。
+该脚本会将 Hiddify 内核库下载到
+`app/libs/hiddify-core.aar`，运行 Kotlin 测试，并构建 APK。
 
 构建、测试、签名和发布在 GitHub Actions CI 中完成；见
-`.github/workflows/android.yml`。内核说明见
-[core/README.md](core/README.md)。
+`.github/workflows/android.yml`。
 
 ## 技术栈
 
 | 层 | 技术 |
 | --- | --- |
 | 界面 | Kotlin · Jetpack Compose · Material 3 |
-| 内核 | Go · sing-box (libbox) · gomobile |
+| 内核 | Hiddify core (sing-box) · gRPC |
 | 网络 | OkHttp · coroutines |
 | 构建 | Gradle · GitHub Actions |
 

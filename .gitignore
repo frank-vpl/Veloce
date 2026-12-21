@@ -1,5 +1,4 @@
 local.properties
-core/.bin/
 .gradle/
 .idea/
 .kotlin/

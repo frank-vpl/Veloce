@@ -8,7 +8,6 @@
 | AndroidX / Jetpack Compose | Apache-2.0 | Apache-2.0-AndroidX-Compose.txt |
 | Kotlin | Apache-2.0 | Apache-2.0-Kotlin.txt |
 | OkHttp | Apache-2.0 | Apache-2.0-OkHttp.txt |
-| Go / gomobile | BSD-3-Clause | BSD-3-Clause-Go-gomobile.txt |
 
 Veloce itself is GPL-3.0 — see [../LICENSE](../LICENSE).
 

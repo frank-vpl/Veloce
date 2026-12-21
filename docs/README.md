@@ -13,7 +13,7 @@
 ---
 
 This folder contains the full documentation for Veloce, the Android VPN
-client powered by the embedded sing-box core. Start with
+client powered by the embedded Hiddify core. Start with
 [Getting Started](Getting-Started.md) if you just installed the app, or
 jump straight to the guide you need.
 
@@ -33,7 +33,6 @@ jump straight to the guide you need.
 | Guide | What it covers |
 | --- | --- |
 | [Building](Building.md) | Build from source, requirements, CI core cache, signing and releases |
-| [Veloce Core](../core/README.md) | Go core architecture, mechanism, DNS and routing internals |
 | [Testing](Testing.md) | Automated checks, device matrix and the release checklist |
 | [Contributing](../CONTRIBUTING.md) | Code style, tests and pull request rules |
 

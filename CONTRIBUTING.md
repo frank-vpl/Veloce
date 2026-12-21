@@ -10,17 +10,16 @@ Thanks for helping improve Veloce.
 
 ## Development setup
 
-Requirements: JDK 17, Go 1.26, Android SDK platform 37, NDK r28c.
+Requirements: JDK 17, Android SDK platform 37.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
-bash build.sh          # core + tests + APK
-bash build.sh --native-only   # Go core only
+bash build.sh          # Hiddify core + tests + APK
+bash build.sh --native-only   # Hiddify core library only
 ```
 
 ## Code style
 
-- **Go**: `gofmt` formatting, English comments, small focused functions.
 - **Kotlin**: ktfmt (kotlinlang style), English comments, Compose UI in
   `app/src/main/java/com/pira/veloce/`.
 - Every source file starts with a one-line English header comment that
@@ -30,11 +29,10 @@ bash build.sh --native-only   # Go core only
 ## Tests
 
 ```bash
-go test ./core/internal/feed
 gradle :app:testDebugUnitTest
 ```
 
-CI runs the Go tests, Kotlin tests, builds, signs and (on request)
+CI runs the Kotlin tests, builds, signs and (on request)
 publishes split + universal APKs.
 
 ## Pull requests

@@ -1,15 +1,13 @@
 # Building Veloce
 
-[Documentation](README.md) · [Back to Veloce](../README.md) · [Veloce Core](../core/README.md)
+[Documentation](README.md) · [Back to Veloce](../README.md)
 
 ## Requirements
 
 | Tool | Version |
 | --- | --- |
 | JDK | 17 |
-| Go | 1.26 |
 | Android SDK | platform 37, build tools 36 |
-| Android NDK | r28c (`28.2.13676358`) |
 
 ## Build from source
 
@@ -31,7 +29,6 @@ bash build.sh --native-only   # core library only, no APK
 ## Tests
 
 ```bash
-go test ./core/internal/feed
 gradle :app:testDebugUnitTest
 ```
 
@@ -40,13 +37,12 @@ See [Testing](Testing.md) for the full checklist and device matrix.
 ## CI and the core cache
 
 GitHub Actions (`.github/workflows/android.yml`) builds, tests, signs
-and — on request — publishes releases. The native core is the slow part,
-so CI caches `hiddify-core.aar` with a key based on the pinned
+and — on request — publishes releases. CI caches `hiddify-core.aar` with a key based on the pinned
 Hiddify core version:
 
 - Core unchanged → the cached AAR is reused and only the app builds.
 - A new pinned Hiddify core version → the cache is invalidated
-  and the core is rebuilt and retested.
+  and the new core library is downloaded.
 
 ## Signing and releases
 

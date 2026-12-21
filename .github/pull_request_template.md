@@ -8,7 +8,6 @@
 
 ## How I tested
 
-- [ ] Go tests pass (`go test ./core/internal/feed`)
 - [ ] Kotlin tests pass (`gradle :app:testDebugUnitTest`)
 - [ ] Tested on a real device
 

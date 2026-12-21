@@ -66,26 +66,25 @@ Android 6.0 (API 23) или новее.
 
 ## Сборка из исходников
 
-Требования: JDK 17, Go 1.26, Android SDK platform 37 и NDK r28c.
+Требования: JDK 17, Android SDK platform 37.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 bash build.sh
 ```
 
-Скрипт скачивает ядро sing-box, превращает его через gomobile в
-`app/libs/veloce.aar`, запускает тесты Go и Kotlin и собирает APK.
+Скрипт скачивает библиотеку ядра Hiddify в
+`app/libs/hiddify-core.aar`, запускает тесты Kotlin и собирает APK.
 
 Сборка, тесты, подпись и публикация релизов выполняются в CI на
-GitHub Actions; см. `.github/workflows/android.yml`. Описание ядра —
-в [core/README.md](core/README.md).
+GitHub Actions; см. `.github/workflows/android.yml`.
 
 ## Технологии
 
 | Слой | Технологии |
 | --- | --- |
 | Интерфейс | Kotlin · Jetpack Compose · Material 3 |
-| Ядро | Go · sing-box (libbox) · gomobile |
+| Ядро | Hiddify core (sing-box) · gRPC |
 | Сеть | OkHttp · coroutines |
 | Сборка | Gradle · GitHub Actions |
 
