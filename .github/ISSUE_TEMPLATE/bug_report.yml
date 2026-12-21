@@ -8,12 +8,41 @@ body:
       value: |
         Thanks for reporting! Fill in what you can — the more detail, the faster the fix.
         ⚠️ Never paste server links, subscription URLs, UUIDs or passwords.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Connection / tunnel
+        - Some apps or sites do not load
+        - DNS
+        - Importing servers or subscription
+        - Switching servers
+        - Per-app proxy
+        - Iran routing
+        - User interface / translation
+        - Update check
+        - Crash / app closes
+        - Other
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
       label: What happened?
       description: What did you do, and what went wrong?
       placeholder: Connected to my server, then Telegram would not load…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Number the steps so we can repeat the problem.
+      placeholder: |
+        1. Open Veloce
+        2. Connect to a VLESS server
+        3. Open Chrome
     validations:
       required: true
   - type: textarea
@@ -32,16 +61,60 @@ body:
         - Shadowsocks
         - Hysteria / Hysteria2
         - TUIC
+        - AnyTLS
+        - ShadowTLS
         - WireGuard
+        - OpenVPN / OpenConnect / IKEv2 / SSTP
         - Other / subscription
         - Not sure
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport and security
+      options:
+        - TCP + TLS
+        - WebSocket + TLS
+        - gRPC + TLS
+        - REALITY
+        - QUIC / Hysteria
+        - Plain / none
+        - Not sure
+  - type: dropdown
+    id: network
+    attributes:
+      label: Your network
+      options:
+        - Mobile data (Iran)
+        - Wi-Fi (Iran)
+        - Mobile data (outside Iran)
+        - Wi-Fi (outside Iran)
+        - Other
+  - type: dropdown
+    id: other-clients
+    attributes:
+      label: Does the same server work in other clients?
+      options:
+        - Yes, works in Hiddify / PattNG / sing-box
+        - No, fails everywhere
+        - Not tested
   - type: input
     id: version
     attributes:
       label: Veloce version
-      placeholder: "1.0.3"
+      placeholder: "1.0.6"
     validations:
       required: true
+  - type: dropdown
+    id: apk
+    attributes:
+      label: Which APK did you install?
+      options:
+        - universal
+        - arm64-v8a
+        - armeabi-v7a
+        - x86_64
+        - x86
+        - Not sure
   - type: input
     id: device
     attributes:
@@ -49,6 +122,18 @@ body:
       placeholder: "Galaxy S24 · Android 15"
     validations:
       required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: App language
+      options:
+        - English
+        - فارسی
+        - العربية
+        - 中文
+        - Русский
+        - Deutsch
+        - Türkçe
   - type: dropdown
     id: iran
     attributes:
@@ -58,8 +143,39 @@ body:
         - "Automatic"
         - "Custom"
         - Not sure
+  - type: dropdown
+    id: per-app
+    attributes:
+      label: Per-app proxy mode
+      options:
+        - All apps
+        - Exclude selected apps
+        - Only selected apps
+        - Not sure
+  - type: textarea
+    id: settings
+    attributes:
+      label: Changed settings
+      description: DNS, MTU, stack, FakeDNS, IPv6 — anything you changed from the defaults.
+      placeholder: "DNS 8.8.8.8, MTU 9000, FakeDNS on, IPv6 on"
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once
   - type: textarea
     id: logs
     attributes:
       label: Logs or screenshots
       description: Attach screenshots if they help. Remove anything private first.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed server links, subscription URLs, UUIDs and passwords.
+          required: true
+        - label: I tested with the latest Veloce release.
