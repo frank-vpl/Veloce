@@ -131,7 +131,11 @@ class TunnelService : VpnService(), CorePlatform {
         val builder =
             if (Build.VERSION.SDK_INT >= 26) {
                 mgr.createNotificationChannel(
-                    NotificationChannel(id, "VPN connection", NotificationManager.IMPORTANCE_LOW)
+                    NotificationChannel(
+                        id,
+                        tr(policy.language, "VPN connection"),
+                        NotificationManager.IMPORTANCE_LOW,
+                    )
                 )
                 Notification.Builder(this, id)
             } else @Suppress("DEPRECATION") Notification.Builder(this)
@@ -139,15 +143,15 @@ class TunnelService : VpnService(), CorePlatform {
             23,
             builder
                 .setSmallIcon(R.drawable.status)
-                .setContentTitle("Veloce")
-                .setContentText(message)
+                .setContentTitle(tr(policy.language, "Veloce"))
+                .setContentText(trMessage(policy.language, message))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(open)
                 .addAction(
                     Notification.Action.Builder(
                             android.R.drawable.ic_menu_close_clear_cancel,
-                            "Disconnect",
+                            tr(policy.language, "Disconnect"),
                             stop,
                         )
                         .build()
@@ -163,6 +167,7 @@ class TunnelService : VpnService(), CorePlatform {
             return START_NOT_STICKY
         }
         if (ending || running) return START_NOT_STICKY
+        runCatching { policy = Vault.read(this).policy }
         notifyState("Starting tunnel…")
         Tunnel.live.value = Session(Phase.STARTING)
         worker.execute {

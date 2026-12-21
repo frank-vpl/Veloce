@@ -62,7 +62,7 @@ fun Choices(options: List<String>, index: Int, onChoice: (Int) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    name,
+                    tr(LocalLang.current, name),
                     fontSize = 13.sp,
                     lineHeight = 16.sp,
                     textAlign = TextAlign.Center,
@@ -153,13 +153,16 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 d = d.copy(iran = modes[it])
             }
             Text(
-                when (d.iran) {
-                    "off" -> "Iranian sites and IPs follow the normal VPN route."
-                    "auto" ->
-                        "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN."
-                    else ->
-                        "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران."
-                },
+                tr(
+                    LocalLang.current,
+                    when (d.iran) {
+                        "off" -> "Iranian sites and IPs follow the normal VPN route."
+                        "auto" ->
+                            "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN."
+                        else ->
+                            "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران."
+                    },
+                ),
                 color = Mist,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -170,7 +173,10 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
             }
             if (d.iran != "off")
                 Text(
-                    "Direct connections expose your network address to those destinations. Lists are bundled with each build.",
+                    tr(
+                        LocalLang.current,
+                        "Direct connections expose your network address to those destinations. Lists are bundled with each build.",
+                    ),
                     color = Violet,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
@@ -187,10 +193,15 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 Icon(Icons.Outlined.Apps, null, tint = tint)
                 TwoLines(
                     "App selection",
-                    p.appSummary + (if (d != p) " · Saves routing on open" else ""),
+                    trMessage(LocalLang.current, p.appSummary) +
+                        (if (d != p) tr(LocalLang.current, " · Saves routing on open") else ""),
                     Modifier.weight(1f).padding(horizontal = 12.dp),
                 )
-                Icon(Icons.Outlined.ChevronRight, "Configure apps", tint = Mist)
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    tr(LocalLang.current, "Configure apps"),
+                    tint = Mist,
+                )
             }
             HorizontalDivider(color = Line)
             Toggle("Bypass local networks", "Reach private IPs outside the tunnel", d.bypassLan) {
@@ -223,13 +234,16 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                             Icon(
                                 if (reveal) Icons.Outlined.VisibilityOff
                                 else Icons.Outlined.Visibility,
-                                "Show or hide",
+                                tr(LocalLang.current, "Show or hide"),
                             )
                         }
                     },
                 )
                 Text(
-                    "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks.",
+                    tr(
+                        LocalLang.current,
+                        "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks.",
+                    ),
                     color = Coral,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
@@ -261,7 +275,9 @@ fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = close) { Icon(Icons.Outlined.ArrowBack, "Back") }
+            IconButton(onClick = close) {
+                Icon(Icons.Outlined.ArrowBack, tr(LocalLang.current, "Back"))
+            }
             Text(tr(LocalLang.current, "App selection"), fontSize = 22.sp, modifier = Modifier.weight(1f))
             TextButton(
                 onClick = { vm.save(p.copy(mode = mode, packages = picked), close) },
@@ -272,12 +288,15 @@ fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
         }
         Choices(listOf("All", "Exclude", "Only"), modes.indexOf(mode)) { mode = modes[it] }
         Text(
-            when (mode) {
-                "except" -> "Selected apps bypass the VPN. Other apps use the tunnel."
-                "only" -> "Only selected apps use the VPN. All others connect directly."
-                else ->
-                    "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider."
-            },
+            tr(
+                LocalLang.current,
+                when (mode) {
+                    "except" -> "Selected apps bypass the VPN. Other apps use the tunnel."
+                    "only" -> "Only selected apps use the VPN. All others connect directly."
+                    else ->
+                        "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider."
+                },
+            ),
             color = Mist,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -286,7 +305,7 @@ fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
             Input(query, { query = it }, "Find an app or package")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    picked.size.toString() + " selected",
+                    picked.size.toString() + tr(LocalLang.current, " selected"),
                     color = tint,
                     modifier = Modifier.weight(1f),
                 )
@@ -343,7 +362,7 @@ private fun Numeric(value: Int, title: String, onValue: (Int) -> Unit) {
 
 @Composable
 private fun Options(title: String, options: List<String>, value: String, onPick: (String) -> Unit) {
-    Text(title, color = Mist, fontSize = 13.sp)
+    Text(tr(LocalLang.current, title), color = Mist, fontSize = 13.sp)
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -354,11 +373,14 @@ private fun Options(title: String, options: List<String>, value: String, onPick:
                 onClick = { onPick(v) },
                 label = {
                     Text(
-                        when (v) {
-                            "warn" -> "Warning"
-                            "off" -> "Off"
-                            else -> v.replaceFirstChar { it.uppercase() }
-                        }
+                        tr(
+                            LocalLang.current,
+                            when (v) {
+                                "warn" -> "Warning"
+                                "off" -> "Off"
+                                else -> v.replaceFirstChar { it.uppercase() }
+                            },
+                        )
                     )
                 },
             )
@@ -392,16 +414,24 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
         CardBox {
             Label(tr(LocalLang.current, "Veloce"))
             TwoLines(
-                "Veloce " + BuildConfig.VERSION_NAME,
-                "Android · " + BuildConfig.APPLICATION_ID,
+                tr(LocalLang.current, "Veloce ") + BuildConfig.VERSION_NAME,
+                tr(LocalLang.current, "Android · ") + BuildConfig.APPLICATION_ID,
             )
-            TwoLines("Hiddify core " + ui.core, "Embedded VPN core")
+            TwoLines(
+                tr(LocalLang.current, "Hiddify core ") +
+                    trMessage(LocalLang.current, ui.core),
+                "Embedded VPN core",
+            )
             TwoLines(
                 tr(LocalLang.current, "CPU architecture"),
                 android.os.Build.SUPPORTED_ABIS.joinToString(" · "),
             )
             HorizontalDivider(color = Line)
-            Text(ui.update.note, color = if (ui.update.available) tint else Mist, fontSize = 14.sp)
+            Text(
+                trMessage(LocalLang.current, ui.update.note),
+                color = if (ui.update.available) tint else Mist,
+                fontSize = 14.sp,
+            )
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -425,7 +455,12 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                             .onFailure { vm.message("No browser available.") }
                     }
                 ) {
-                    Text(if (ui.update.available) "Get update" else "Releases")
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            if (ui.update.available) "Get update" else "Releases",
+                        )
+                    )
                 }
             }
             Toggle(
@@ -446,20 +481,26 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                     FilterChip(
                         selected = d.dns == address,
                         onClick = { d = d.copy(dns = address) },
-                        label = { Text(name) },
+                        label = { Text(tr(LocalLang.current, name)) },
                     )
                 }
             }
             Input(d.dns, { d = d.copy(dns = it.trim()) }, "Resolver address")
             Text(
-                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver.",
+                tr(
+                    LocalLang.current,
+                    "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver.",
+                ),
                 color = Mist,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
             )
             Input(d.bootstrap, { d = d.copy(bootstrap = it.trim()) }, "Bootstrap DNS IP")
             Text(
-                "Infrastructure names such as your server hostname can use direct UDP queries to this IP.",
+                tr(
+                    LocalLang.current,
+                    "Infrastructure names such as your server hostname can use direct UDP queries to this IP.",
+                ),
                 color = Mist,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -537,7 +578,10 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                     d = d.copy(fragmentDelay = it)
                 }
             Text(
-                "Off keeps any settings on the profile. Overrides apply to compatible managed servers.",
+                tr(
+                    LocalLang.current,
+                    "Off keeps any settings on the profile. Overrides apply to compatible managed servers.",
+                ),
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = Mist,
@@ -550,7 +594,10 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 d = d.copy(logLevel = it)
             }
             Text(
-                "Detailed logs can contain destinations. Warning is the default.",
+                tr(
+                    LocalLang.current,
+                    "Detailed logs can contain destinations. Warning is the default.",
+                ),
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 color = Mist,
@@ -570,16 +617,22 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 d = d.copy(warmDelay = it == 1)
             }
             Text(
-                if (d.warmDelay)
-                    "Warm tests measure three requests on a reused connection after warm-up."
-                else
-                    "Cold tests include the HTTPS connection to the test target. Three samples per server.",
+                tr(
+                    LocalLang.current,
+                    if (d.warmDelay)
+                        "Warm tests measure three requests on a reused connection after warm-up."
+                    else
+                        "Cold tests include the HTTPS connection to the test target. Three samples per server.",
+                ),
                 color = Mist,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
             )
             Text(
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A.",
+                tr(
+                    LocalLang.current,
+                    "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A.",
+                ),
                 color = Mist,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -608,7 +661,9 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                         Modifier.size(48.dp)
                             .clip(CircleShape)
                             .background(color)
-                            .semantics { contentDescription = name }
+                            .semantics {
+                                contentDescription = tr(LocalLang.current, name)
+                            }
                             .clickable { d = d.copy(accent = i) },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -620,7 +675,10 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
         }
         Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent) }
         Text(
-            "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks.",
+            tr(
+                LocalLang.current,
+                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks.",
+            ),
             color = Mist,
             fontSize = 12.sp,
             lineHeight = 17.sp,

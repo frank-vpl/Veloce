@@ -33,8 +33,17 @@ private fun Pick(label: String, value: String, options: List<String>, select: (S
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(15.dp),
         ) {
-            Text(label, modifier = Modifier.weight(1f), color = Mist, fontSize = 13.sp)
-            Text(value.ifBlank { "Default" }, maxLines = 1, fontSize = 14.sp)
+            Text(
+                trLabel(LocalLang.current, label),
+                modifier = Modifier.weight(1f),
+                color = Mist,
+                fontSize = 13.sp,
+            )
+            Text(
+                tr(LocalLang.current, value.ifBlank { "Default" }),
+                maxLines = 1,
+                fontSize = 14.sp,
+            )
             Icon(Icons.Outlined.ArrowDropDown, null)
         }
         DropdownMenu(
@@ -44,7 +53,12 @@ private fun Pick(label: String, value: String, options: List<String>, select: (S
         ) {
             options.forEach { v ->
                 DropdownMenuItem(
-                    text = { Text(v.ifBlank { "Default" }, color = if (v == value) tint else Ice) },
+                    text = {
+                        Text(
+                            tr(LocalLang.current, v.ifBlank { "Default" }),
+                            color = if (v == value) tint else Ice,
+                        )
+                    },
                     onClick = {
                         open = false
                         select(v)
@@ -78,7 +92,11 @@ private fun Group(
                 null,
                 tint = tint,
             )
-            Text(title, modifier = Modifier.weight(1f).padding(start = 4.dp), fontSize = 14.sp)
+            Text(
+                trLabel(LocalLang.current, title),
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                fontSize = 14.sp,
+            )
             if (present)
                 TextButton(
                     onClick = {
@@ -206,7 +224,11 @@ private fun Field(
                                     edit(if (list.length() == 0) null else list)
                                 }
                             ) {
-                                Icon(Icons.Outlined.DeleteOutline, "Remove item", tint = Coral)
+                                Icon(
+                                    Icons.Outlined.DeleteOutline,
+                                    tr(LocalLang.current, "Remove item"),
+                                    tint = Coral,
+                                )
                             }
                         }
                         SchemaFields(
@@ -296,11 +318,13 @@ private fun Field(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(label) },
+                label = { Text(trLabel(LocalLang.current, label)) },
                 singleLine = !multiline,
                 minLines = if (multiline) 2 else 1,
                 maxLines = if (multiline) 6 else 1,
-                placeholder = { if (example.isNotBlank()) Text(example) },
+                placeholder = {
+                    if (example.isNotBlank()) Text(tr(LocalLang.current, example))
+                },
                 shape = RoundedCornerShape(14.dp),
                 keyboardOptions =
                     KeyboardOptions(
@@ -323,7 +347,7 @@ private fun Field(
                                 Icon(
                                     if (show) Icons.Outlined.VisibilityOff
                                     else Icons.Outlined.Visibility,
-                                    "Show or hide field",
+                                    tr(LocalLang.current, "Show or hide field"),
                                 )
                             }
                         }
@@ -399,10 +423,13 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = dismiss, enabled = !busy) {
-                    Icon(Icons.Outlined.Close, "Close")
+                    Icon(Icons.Outlined.Close, tr(LocalLang.current, "Close"))
                 }
                 Text(
-                    if (previous == null) "Add manually" else "Edit profile",
+                    tr(
+                        LocalLang.current,
+                        if (previous == null) "Add manually" else "Edit profile",
+                    ),
                     fontSize = 22.sp,
                     modifier = Modifier.weight(1f),
                 )
@@ -424,7 +451,10 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                 if (!loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (loaded && cat == null)
                     Text(
-                        "The form schema could not load. Enter a sing-box JSON object.",
+                        tr(
+                            LocalLang.current,
+                            "The form schema could not load. Enter a sing-box JSON object.",
+                        ),
                         color = Violet,
                     )
                 if (kind != "config" && cat != null) {
@@ -452,7 +482,10 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                 }
                 if (kind == "config")
                     Text(
-                        "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in.",
+                        tr(
+                            LocalLang.current,
+                            "Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in.",
+                        ),
                         color = Violet,
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
@@ -488,7 +521,10 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                     }
                 } else if (loaded && cat != null && schema != null) {
                     Text(
-                        "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport.",
+                        tr(
+                            LocalLang.current,
+                            "Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport.",
+                        ),
                         color = Mist,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
@@ -503,7 +539,13 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                         onClick = { showAll = !showAll },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(if (showAll) "Hide optional fields" else "Show all optional fields")
+                        Text(
+                            tr(
+                                LocalLang.current,
+                                if (showAll) "Hide optional fields"
+                                else "Show all optional fields",
+                            )
+                        )
                     }
                 }
                 if (protocol == "ssh")
@@ -512,7 +554,13 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                     Text(tr(LocalLang.current, "NaiveProxy requires a Cronet-enabled build."), color = Violet)
             }
             if (error.isNotBlank() || invalid.isNotEmpty())
-                Text(error.ifBlank { invalid.values.firstOrNull().orEmpty() }, color = Coral)
+                Text(
+                    trMessage(
+                        LocalLang.current,
+                        error.ifBlank { invalid.values.firstOrNull().orEmpty() },
+                    ),
+                    color = Coral,
+                )
             Button(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(52.dp),
                 enabled = loaded && !busy && invalid.isEmpty(),
@@ -526,7 +574,9 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                     }
                 },
             ) {
-                Text(if (busy) "Checking…" else "Validate and save")
+                Text(
+                    tr(LocalLang.current, if (busy) "Checking…" else "Validate and save")
+                )
             }
         }
     }

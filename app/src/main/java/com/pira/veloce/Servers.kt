@@ -69,12 +69,15 @@ fun ImportDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr(LocalLang.current, "Add servers"), fontSize = 24.sp, modifier = Modifier.weight(1f))
                 IconButton(onClick = dismiss, enabled = !busy) {
-                    Icon(Icons.Outlined.Close, "Close")
+                    Icon(Icons.Outlined.Close, tr(LocalLang.current, "Close"))
                 }
             }
             if (link != null)
                 Text(
-                    "Review the link before importing. Nothing is downloaded until you confirm.",
+                    tr(
+                        LocalLang.current,
+                        "Review the link before importing. Nothing is downloaded until you confirm.",
+                    ),
                     color = tint,
                 )
             Choices(listOf("URL", "Text", "File"), mode) {
@@ -101,7 +104,12 @@ fun ImportDialog(
                 ) {
                     Icon(Icons.Outlined.FolderOpen, null)
                     Spacer(Modifier.width(10.dp))
-                    Text(if (uri == null) "Choose file" else "File selected · Change")
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            if (uri == null) "Choose file" else "File selected · Change",
+                        )
+                    )
                 }
             } else {
                 OutlinedTextField(
@@ -109,8 +117,11 @@ fun ImportDialog(
                     { value = it },
                     label = {
                         Text(
-                            if (mode == 0) "HTTP or HTTPS · hostname or IP"
-                            else "Paste configuration"
+                            tr(
+                                LocalLang.current,
+                                if (mode == 0) "HTTP or HTTPS · hostname or IP"
+                                else "Paste configuration",
+                            )
                         )
                     },
                     singleLine = mode == 0,
@@ -163,7 +174,10 @@ fun ImportDialog(
                 Text(tr(LocalLang.current, "Provider  ·  ") + remote.host + "  ·  " + remote.port, color = tint)
                 if (!remote.isHttps) {
                     Text(
-                        "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP.",
+                        tr(
+                            LocalLang.current,
+                            "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP.",
+                        ),
                         color = Coral,
                         fontSize = 13.sp,
                     )
@@ -177,7 +191,10 @@ fun ImportDialog(
                 }
             }
             Text(
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration.",
+                tr(
+                    LocalLang.current,
+                    "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration.",
+                ),
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
                 color = Mist,
@@ -194,7 +211,9 @@ fun ImportDialog(
                 onClick = { vm.add(name, value, if (mode == 2) uri else null, mode == 0, consent) },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
-                Text(if (busy) "Importing…" else "Import servers")
+                Text(
+                    tr(LocalLang.current, if (busy) "Importing…" else "Import servers")
+                )
             }
         }
     }
@@ -239,7 +258,7 @@ fun Servers(
                 IconButton(onClick = { fastFirst = !fastFirst }) {
                     Icon(
                         Icons.Outlined.Sort,
-                        "Sort by Real Delay",
+                        tr(LocalLang.current, "Sort by Real Delay"),
                         tint = if (fastFirst) tint else Mist,
                     )
                 }
@@ -248,7 +267,9 @@ fun Servers(
                         if (ui.testing) vm.stopTesting() else vm.measure(filtered.toList())
                     }
                 ) {
-                    Text(if (ui.testing) "Stop" else "Real Delay")
+                    Text(
+                        tr(LocalLang.current, if (ui.testing) "Stop" else "Real Delay")
+                    )
                 }
             }
         }
@@ -287,12 +308,19 @@ fun Servers(
                             )
                         TwoLines(
                             s.name,
-                            (when {
-                                s.manual -> "Manual"
-                                s.url.isEmpty() -> "Local"
-                                s.url.startsWith("http:") -> "HTTP"
-                                else -> "HTTPS"
-                            }) + " · " + s.nodes.size + " servers · " + age,
+                            tr(
+                                LocalLang.current,
+                                when {
+                                    s.manual -> "Manual"
+                                    s.url.isEmpty() -> "Local"
+                                    s.url.startsWith("http:") -> "HTTP"
+                                    else -> "HTTPS"
+                                },
+                            ) +
+                                " · " +
+                                s.nodes.size +
+                                tr(LocalLang.current, " servers · ") +
+                                age,
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(
@@ -308,25 +336,45 @@ fun Servers(
                             Spacer(Modifier.weight(1f))
                             if (s.manual)
                                 IconButton(onClick = { onEdit(s) }, enabled = !ui.busy) {
-                                    Icon(Icons.Outlined.Edit, "Edit server", tint = tint)
+                                    Icon(
+                                        Icons.Outlined.Edit,
+                                        tr(LocalLang.current, "Edit server"),
+                                        tint = tint,
+                                    )
                                 }
                             if (!s.manual)
                                 IconButton(onClick = { editing = s }, enabled = !ui.busy) {
-                                    Icon(Icons.Outlined.Edit, "Edit subscription", tint = tint)
+                                    Icon(
+                                        Icons.Outlined.Edit,
+                                        tr(LocalLang.current, "Edit subscription"),
+                                        tint = tint,
+                                    )
                                 }
                             if (s.url.isNotEmpty())
                                 IconButton(onClick = { copying = s }) {
-                                    Icon(Icons.Outlined.Link, "Copy deep link", tint = tint)
+                                    Icon(
+                                        Icons.Outlined.Link,
+                                        tr(LocalLang.current, "Copy deep link"),
+                                        tint = tint,
+                                    )
                                 }
                             if (s.url.isNotEmpty())
                                 IconButton(
                                     onClick = { vm.refresh(listOf(s)) },
                                     enabled = !ui.busy,
                                 ) {
-                                    Icon(Icons.Outlined.Refresh, "Refresh " + s.name, tint = tint)
+                                    Icon(
+                                        Icons.Outlined.Refresh,
+                                        tr(LocalLang.current, "Refresh ") + s.name,
+                                        tint = tint,
+                                    )
                                 }
                             IconButton(onClick = { deleting = s }, enabled = !ui.busy) {
-                                Icon(Icons.Outlined.DeleteOutline, "Remove source", tint = Coral)
+                                Icon(
+                                    Icons.Outlined.DeleteOutline,
+                                    tr(LocalLang.current, "Remove source"),
+                                    tint = Coral,
+                                )
                             }
                         }
                     }
@@ -345,7 +393,7 @@ fun Servers(
                     IconButton(onClick = { onlyFav = !onlyFav }) {
                         Icon(
                             if (onlyFav) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                            "Favorites filter",
+                            tr(LocalLang.current, "Favorites filter"),
                             tint = if (onlyFav) tint else Mist,
                         )
                     }
@@ -404,13 +452,16 @@ fun Servers(
                             n.name,
                             n.displayKind +
                                 (if (n.port > 0) " · " + n.port else "") +
-                                (if (n.plain && n.kind != "native") " · Plain" else "") +
+                                (if (n.plain && n.kind != "native")
+                                    tr(LocalLang.current, " · Plain")
+                                else "") +
                                 results,
                             Modifier.weight(1f).padding(horizontal = 10.dp),
                         )
                         TextButton(onClick = { vm.measure(listOf(n)) }, enabled = !ui.testing) {
                             Text(
-                                ms?.label ?: "Test",
+                                ms?.label?.let { trMessage(LocalLang.current, it) }
+                                    ?: tr(LocalLang.current, "Test"),
                                 fontSize = 12.sp,
                                 color =
                                     when {
@@ -423,7 +474,10 @@ fun Servers(
                         IconButton(onClick = { vm.favorite(n.id) }) {
                             Icon(
                                 if (fav) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                                if (fav) "Unfavorite" else "Favorite",
+                                tr(
+                                    LocalLang.current,
+                                    if (fav) "Unfavorite" else "Favorite",
+                                ),
                                 tint = if (fav) tint else Mist,
                             )
                         }
@@ -438,7 +492,10 @@ fun Servers(
             title = { Text(tr(LocalLang.current, "Copy private link?")) },
             text = {
                 Text(
-                    "The link includes the subscription URL and any token it contains. Other apps may read the clipboard."
+                    tr(
+                        LocalLang.current,
+                        "The link includes the subscription URL and any token it contains. Other apps may read the clipboard.",
+                    )
                 )
             },
             confirmButton = {

@@ -40,6 +40,7 @@ fun Home(
     onRouting: () -> Unit,
     onPower: () -> Unit,
 ) {
+    val lang = LocalLang.current
     val node = p.current
     val phase = session.phase
     val active = phase == Phase.ON
@@ -112,10 +113,10 @@ fun Home(
                     )
                 }
                 Text(
-                    "Veloce",
+                    tr(lang, "Veloce"),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = (-.8).sp,
+                    letterSpacing = if (langOf(lang).rtl) 0.sp else (-.8).sp,
                     modifier = Modifier.padding(start = 9.dp).weight(1f),
                 )
                 RoundIcon(Icons.Outlined.Add, "Import subscription", onAdd)
@@ -127,11 +128,11 @@ fun Home(
                 ) {
                     Box(Modifier.size(7.dp).background(if (active) tint else Mist, CircleShape))
                     Text(
-                        status.uppercase(),
+                        tr(lang, status).uppercase(),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (active) tint else Mist,
-                        letterSpacing = 2.sp,
+                        letterSpacing = if (langOf(lang).rtl) 0.sp else 2.sp,
                     )
                 }
                 Text(
@@ -153,7 +154,7 @@ fun Home(
                             .clip(CircleShape)
                             .clickable(
                                 enabled = !busy && phase != Phase.STOPPING,
-                                onClickLabel = action,
+                                onClickLabel = tr(lang, action),
                                 role = Role.Button,
                                 onClick = onPower,
                             ),
@@ -161,21 +162,21 @@ fun Home(
                     ) {
                         Icon(
                             Icons.Outlined.PowerSettingsNew,
-                            action,
+                            tr(lang, action),
                             tint = if (active) Ink else tint,
                             modifier = Modifier.fillMaxSize(.46f),
                         )
                     }
                 }
                 Text(
-                    action,
+                    tr(lang, action),
                     color = if (active) tint else Ice,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                 )
                 if (session.problem != null)
                     Text(
-                        session.problem,
+                        trMessage(lang, session.problem),
                         color = Coral,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
@@ -219,11 +220,17 @@ fun Home(
                     TwoLines(
                         node?.name
                             ?: if (p.nodes.isEmpty()) "Add subscription" else "Select a server",
-                        node?.let { it.displayKind + "  ·  " + p.policy.appSummary }
+                        node?.let {
+                            it.displayKind + "  ·  " + trMessage(lang, p.policy.appSummary)
+                        }
                             ?: "Link, clipboard or file",
                         Modifier.weight(1f),
                     )
-                    Icon(Icons.Outlined.ChevronRight, "Open servers", tint = Mist)
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        tr(lang, "Open servers"),
+                        tint = Mist,
+                    )
                 }
                 Row(
                     Modifier.fillMaxWidth()
@@ -239,13 +246,13 @@ fun Home(
                         modifier = Modifier.size(17.dp),
                     )
                     Text(
-                        "Iran routing",
+                        tr(lang, "Iran routing"),
                         color = Mist,
                         fontSize = 13.sp,
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
                     )
                     Text(
-                        p.policy.iranSummary,
+                        trMessage(lang, p.policy.iranSummary),
                         color = if (p.policy.iran != "off") tint else Mist,
                         fontSize = 13.sp,
                     )
@@ -379,7 +386,7 @@ private fun Counter(icon: ImageVector, label: String, amount: String, col: Color
     ) {
         Icon(icon, null, tint = col, modifier = Modifier.size(18.dp))
         Column {
-            Text(label, color = Mist, fontSize = 12.sp)
+            Text(tr(LocalLang.current, label), color = Mist, fontSize = 12.sp)
             Text(amount, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
     }

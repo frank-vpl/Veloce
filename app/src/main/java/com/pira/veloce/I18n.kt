@@ -352,6 +352,83 @@ private val Strings: Map<String, Map<String, String>> =
                 "smux" to "smux",
                 "yamux" to "yamux",
                 "h2mux" to "h2mux",
+                "Reset to default" to "بازگشت به پیش‌فرض",
+                "Reset to default?" to "به پیش‌فرض برگردد؟",
+                "All settings return to their defaults. Your servers stay untouched." to
+                    "همه تنظیمات به حالت پیش‌فرض برمی‌گردند. سرورهایت دست‌نخورده می‌مانند.",
+                "Reset" to "بازنشانی",
+                "Edit subscription" to "ویرایش سابسکریپشن",
+                "Name" to "نام",
+                "Subscription URL" to "آدرس سابسکریپشن",
+                "IPv6" to "IPv6",
+                "Route IPv6 traffic through the tunnel when the server supports it" to
+                    "ترافیک IPv6 را وقتی سرور پشتیبانی می‌کند از تونل عبور بده",
+                "Hiddify core " to "هسته Hiddify ",
+                "Embedded VPN core" to "هسته داخلی VPN",
+                "Only " to "فقط ",
+                " excluded" to " حذف‌شده",
+                "All apps" to "همه برنامه‌ها",
+                "None selected" to "هیچ‌کدام انتخاب نشده",
+                "Failed" to "ناموفق",
+                "Testing…" to "در حال تست…",
+                "Stopped" to "متوقف شد",
+                "Loading…" to "در حال بارگذاری…",
+                "Unavailable" to "در دسترس نیست",
+                "Invalid subscription link. Use HTTP or HTTPS." to
+                    "لینک سابسکریپشن معتبر نیست. از HTTP یا HTTPS استفاده کن.",
+                "Could not open encrypted profiles. Your data was left untouched." to
+                    "پروفایل‌های رمزگذاری‌شده باز نشدند. داده‌هایت دست‌نخورده ماندند.",
+                "Disconnect before changing this setting." to
+                    "قبل از تغییر این تنظیم اتصال را قطع کن.",
+                "The native library is missing for this CPU." to
+                    "کتابخانه بومی برای این پردازنده وجود ندارد.",
+                "LAN sharing needs a port from 1024 to 65535 and a password of 12–128 characters." to
+                    "اشتراک‌گذاری LAN به پورتی بین ۱۰۲۴ تا ۶۵۵۳۵ و رمز عبوری ۱۲ تا ۱۲۸ نویسه‌ای نیاز دارد.",
+                "Check DNS, MTU, Mux, fragment delay, test URL and app selection." to
+                    "DNS، ‏MTU، ‏Mux، تأخیر قطعه‌بندی، آدرس تست و انتخاب برنامه‌ها را بررسی کن.",
+                "Settings saved" to "تنظیمات ذخیره شد",
+                "Could not save your selection." to "انتخابت ذخیره نشد.",
+                "Could not update favorites." to "علاقه‌مندی‌ها به‌روز نشدند.",
+                "Could not edit the subscription." to "سابسکریپشن ویرایش نشد.",
+                "Subscription updated" to "سابسکریپشن به‌روز شد",
+                "Could not remove the source." to "منبع حذف نشد.",
+                "Source removed" to "منبع حذف شد",
+                " skipped · " to " رد شد · ",
+                " duplicates" to " تکراری",
+                "Import failed. Check the URL, server format and size (4 MiB per feed, 3,000 total servers)." to
+                    "وارد کردن ناموفق بود. آدرس، قالب سرور و اندازه را بررسی کن (هر فید ۴ مگابایت، در مجموع ۳٬۰۰۰ سرور).",
+                "Local import " to "وارد کردن محلی ",
+                "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable." to
+                    "پیکربندی معتبر نیست. فیلدهای لازم، نوع‌ها و ارجاع‌ها را بررسی کن. فایل‌های محلی، شنونده‌های اضافی و سرویس‌ها در دسترس نیستند.",
+                "Profile saved" to "پروفایل ذخیره شد",
+                "Refresh failed. Your saved servers are unchanged." to
+                    "به‌روزرسانی ناموفق بود. سرورهای ذخیره‌شده‌ات تغییری نکردند.",
+                "Updated " to "به‌روز شد: ",
+                " feeds · " to " فید · ",
+                " failed" to " ناموفق",
+                "Checking GitHub…" to "در حال بررسی GitHub…",
+                "No public release found. The repository may be private." to
+                    "نسخه عمومی‌ای پیدا نشد. شاید مخزن خصوصی باشد.",
+                "GitHub denied access or reached its request limit." to
+                    "GitHub دسترسی را رد کرد یا به سقف درخواست‌هایش رسید.",
+                "GitHub returned HTTP " to "GitHub کد HTTP برگرداند: ",
+                ". Try again later." to ". بعداً دوباره تلاش کن.",
+                "Unrecognized release tag. See GitHub for details." to
+                    "برچسب نسخه شناخته نشد. برای جزئیات GitHub را ببین.",
+                "Could not reach GitHub or read its response." to
+                    "به GitHub دسترسی پیدا نشد یا پاسخش خوانده نشد.",
+                "Android could not start the VPN service." to
+                    "اندروید نتوانست سرویس VPN را شروع کند.",
+                "VPN connection" to "اتصال VPN",
+                "Starting tunnel…" to "در حال شروع تونل…",
+                "Core stopped: " to "هسته متوقف شد: ",
+                "VPN tunnel active" to "تونل VPN فعال است",
+                "Could not start. Check the server, VPN permission, selected apps and DNS." to
+                    "شروع نشد. سرور، اجازه VPN، برنامه‌های انتخاب‌شده و DNS را بررسی کن.",
+                "Android revoked VPN access." to "اندروید دسترسی VPN را لغو کرد.",
+                "CPU architecture" to "معماری پردازنده",
+                "Changing the URL keeps saved servers until the next refresh." to
+                    "تغییر آدرس، سرورهای ذخیره‌شده را تا به‌روزرسانی بعدی نگه می‌دارد.",
             ),
         "ar" to
             mapOf(
@@ -671,6 +748,81 @@ private val Strings: Map<String, Map<String, String>> =
                 "smux" to "smux",
                 "yamux" to "yamux",
                 "h2mux" to "h2mux",
+                "Reset to default" to "إعادة تعيين إلى الافتراضي",
+                "Reset to default?" to "إعادة تعيين إلى الافتراضي؟",
+                "All settings return to their defaults. Your servers stay untouched." to
+                    "ستعود كل الإعدادات إلى قيمها الافتراضية. ستبقى خوادمك كما هي.",
+                "Reset" to "إعادة تعيين",
+                "Edit subscription" to "تعديل الاشتراك",
+                "Name" to "الاسم",
+                "Subscription URL" to "رابط الاشتراك",
+                "IPv6" to "IPv6",
+                "Route IPv6 traffic through the tunnel when the server supports it" to
+                    "مرّر حركة IPv6 عبر النفق عندما يدعمها الخادم",
+                "Hiddify core " to "نواة Hiddify ",
+                "Embedded VPN core" to "نواة VPN المضمنة",
+                "Only " to "فقط ",
+                " excluded" to " مستبعد",
+                "All apps" to "كل التطبيقات",
+                "None selected" to "لم يُختر شيء",
+                "Failed" to "فشل",
+                "Testing…" to "جارٍ الاختبار…",
+                "Stopped" to "توقف",
+                "Loading…" to "جارٍ التحميل…",
+                "Unavailable" to "غير متاح",
+                "Invalid subscription link. Use HTTP or HTTPS." to
+                    "رابط الاشتراك غير صالح. استخدم HTTP أو HTTPS.",
+                "Could not open encrypted profiles. Your data was left untouched." to
+                    "تعذر فتح الملفات المشفرة. بقيت بياناتك كما هي.",
+                "Disconnect before changing this setting." to "افصل الاتصال قبل تغيير هذا الإعداد.",
+                "The native library is missing for this CPU." to
+                    "المكتبة الأصلية مفقودة لوحدة المعالجة هذه.",
+                "LAN sharing needs a port from 1024 to 65535 and a password of 12–128 characters." to
+                    "تحتاج مشاركة LAN إلى منفذ بين 1024 و65535 وكلمة مرور من 12 إلى 128 حرفًا.",
+                "Check DNS, MTU, Mux, fragment delay, test URL and app selection." to
+                    "تحقق من DNS وMTU وMux وتأخير التجزئة ورابط الاختبار واختيار التطبيقات.",
+                "Settings saved" to "حُفظت الإعدادات",
+                "Could not save your selection." to "تعذر حفظ اختيارك.",
+                "Could not update favorites." to "تعذر تحديث المفضلة.",
+                "Could not edit the subscription." to "تعذر تعديل الاشتراك.",
+                "Subscription updated" to "حُدّث الاشتراك",
+                "Could not remove the source." to "تعذرت إزالة المصدر.",
+                "Source removed" to "أُزيل المصدر",
+                " skipped · " to " تم تخطيه · ",
+                " duplicates" to " مكرر",
+                "Import failed. Check the URL, server format and size (4 MiB per feed, 3,000 total servers)." to
+                    "فشل الاستيراد. تحقق من الرابط وتنسيق الخادم والحجم (4 MiB لكل خلاصة، و3000 خادم إجمالًا).",
+                "Local import " to "استيراد محلي ",
+                "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable." to
+                    "تكوين غير صالح. تحقق من الحقول المطلوبة والأنواع والمراجع. الملفات المحلية والمستمعون الإضافيون والخدمات غير متاحة.",
+                "Profile saved" to "حُفظ الملف",
+                "Refresh failed. Your saved servers are unchanged." to
+                    "فشل التحديث. خوادمك المحفوظة لم تتغير.",
+                "Updated " to "تم تحديث ",
+                " feeds · " to " خلاصات · ",
+                " failed" to " فشل",
+                "Checking GitHub…" to "جارٍ التحقق من GitHub…",
+                "No public release found. The repository may be private." to
+                    "لم يُعثر على إصدار عام. قد يكون المستودع خاصًا.",
+                "GitHub denied access or reached its request limit." to
+                    "رفض GitHub الوصول أو وصل إلى حد الطلبات.",
+                "GitHub returned HTTP " to "أعاد GitHub رمز HTTP ",
+                ". Try again later." to ". حاول مرة أخرى لاحقًا.",
+                "Unrecognized release tag. See GitHub for details." to
+                    "وسم إصدار غير معروف. راجع GitHub للتفاصيل.",
+                "Could not reach GitHub or read its response." to
+                    "تعذر الوصول إلى GitHub أو قراءة رده.",
+                "Android could not start the VPN service." to "تعذر على Android بدء خدمة VPN.",
+                "VPN connection" to "اتصال VPN",
+                "Starting tunnel…" to "جارٍ بدء النفق…",
+                "Core stopped: " to "توقفت النواة: ",
+                "VPN tunnel active" to "نفق VPN نشط",
+                "Could not start. Check the server, VPN permission, selected apps and DNS." to
+                    "تعذر البدء. تحقق من الخادم وإذن VPN والتطبيقات المحددة وDNS.",
+                "Android revoked VPN access." to "ألغى Android الوصول إلى VPN.",
+                "CPU architecture" to "بنية وحدة المعالجة",
+                "Changing the URL keeps saved servers until the next refresh." to
+                    "تغيير الرابط يُبقي الخوادم المحفوظة حتى التحديث التالي.",
             ),
         "zh" to
             mapOf(
@@ -984,6 +1136,74 @@ private val Strings: Map<String, Map<String, String>> =
                 "smux" to "smux",
                 "yamux" to "yamux",
                 "h2mux" to "h2mux",
+                "Reset to default" to "恢复默认",
+                "Reset to default?" to "恢复默认？",
+                "All settings return to their defaults. Your servers stay untouched." to
+                    "所有设置将恢复默认。你的服务器不受影响。",
+                "Reset" to "重置",
+                "Edit subscription" to "编辑订阅",
+                "Name" to "名称",
+                "Subscription URL" to "订阅链接",
+                "IPv6" to "IPv6",
+                "Route IPv6 traffic through the tunnel when the server supports it" to
+                    "当服务器支持时，通过隧道传输 IPv6 流量",
+                "Hiddify core " to "Hiddify 核心 ",
+                "Embedded VPN core" to "内置 VPN 核心",
+                "Only " to "仅 ",
+                " excluded" to " 个已排除",
+                "All apps" to "所有应用",
+                "None selected" to "未选择",
+                "Failed" to "失败",
+                "Testing…" to "正在测试…",
+                "Stopped" to "已停止",
+                "Loading…" to "正在加载…",
+                "Unavailable" to "不可用",
+                "Invalid subscription link. Use HTTP or HTTPS." to "订阅链接无效。请使用 HTTP 或 HTTPS。",
+                "Could not open encrypted profiles. Your data was left untouched." to
+                    "无法打开加密的配置文件。你的数据未被更改。",
+                "Disconnect before changing this setting." to "更改此设置前请先断开连接。",
+                "The native library is missing for this CPU." to "此 CPU 缺少原生库。",
+                "LAN sharing needs a port from 1024 to 65535 and a password of 12–128 characters." to
+                    "LAN 共享需要 1024 到 65535 之间的端口和 12–128 个字符的密码。",
+                "Check DNS, MTU, Mux, fragment delay, test URL and app selection." to
+                    "请检查 DNS、MTU、Mux、分片延迟、测试链接和应用选择。",
+                "Settings saved" to "设置已保存",
+                "Could not save your selection." to "无法保存你的选择。",
+                "Could not update favorites." to "无法更新收藏。",
+                "Could not edit the subscription." to "无法编辑订阅。",
+                "Subscription updated" to "订阅已更新",
+                "Could not remove the source." to "无法移除来源。",
+                "Source removed" to "来源已移除",
+                " skipped · " to " 个已跳过 · ",
+                " duplicates" to " 个重复",
+                "Import failed. Check the URL, server format and size (4 MiB per feed, 3,000 total servers)." to
+                    "导入失败。请检查链接、服务器格式和大小（每个订阅源 4 MiB，最多 3,000 台服务器）。",
+                "Local import " to "本地导入 ",
+                "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable." to
+                    "配置无效。请检查必填字段、类型和引用。本地文件、额外监听器和服务不可用。",
+                "Profile saved" to "配置文件已保存",
+                "Refresh failed. Your saved servers are unchanged." to "刷新失败。你保存的服务器未更改。",
+                "Updated " to "已更新 ",
+                " feeds · " to " 个订阅源 · ",
+                " failed" to " 个失败",
+                "Checking GitHub…" to "正在检查 GitHub…",
+                "No public release found. The repository may be private." to "未找到公开版本。仓库可能是私有的。",
+                "GitHub denied access or reached its request limit." to "GitHub 拒绝访问或已达到请求上限。",
+                "GitHub returned HTTP " to "GitHub 返回 HTTP ",
+                ". Try again later." to "。请稍后再试。",
+                "Unrecognized release tag. See GitHub for details." to "无法识别的版本标签。请查看 GitHub 了解详情。",
+                "Could not reach GitHub or read its response." to "无法连接到 GitHub 或读取其响应。",
+                "Android could not start the VPN service." to "Android 无法启动 VPN 服务。",
+                "VPN connection" to "VPN 连接",
+                "Starting tunnel…" to "正在启动隧道…",
+                "Core stopped: " to "核心已停止：",
+                "VPN tunnel active" to "VPN 隧道已激活",
+                "Could not start. Check the server, VPN permission, selected apps and DNS." to
+                    "无法启动。请检查服务器、VPN 权限、所选应用和 DNS。",
+                "Android revoked VPN access." to "Android 已撤销 VPN 访问权限。",
+                "CPU architecture" to "CPU 架构",
+                "Changing the URL keeps saved servers until the next refresh." to
+                    "更改链接后，已保存的服务器会保留到下次刷新。",
             ),
         "ru" to
             mapOf(
@@ -1305,6 +1525,83 @@ private val Strings: Map<String, Map<String, String>> =
                 "smux" to "smux",
                 "yamux" to "yamux",
                 "h2mux" to "h2mux",
+                "Reset to default" to "Сбросить к значениям по умолчанию",
+                "Reset to default?" to "Сбросить к значениям по умолчанию?",
+                "All settings return to their defaults. Your servers stay untouched." to
+                    "Все настройки вернутся к значениям по умолчанию. Серверы останутся без изменений.",
+                "Reset" to "Сбросить",
+                "Edit subscription" to "Изменить подписку",
+                "Name" to "Название",
+                "Subscription URL" to "URL подписки",
+                "IPv6" to "IPv6",
+                "Route IPv6 traffic through the tunnel when the server supports it" to
+                    "Направлять трафик IPv6 через туннель, если сервер его поддерживает",
+                "Hiddify core " to "Ядро Hiddify ",
+                "Embedded VPN core" to "Встроенное ядро VPN",
+                "Only " to "Только ",
+                " excluded" to " исключено",
+                "All apps" to "Все приложения",
+                "None selected" to "Ничего не выбрано",
+                "Failed" to "Ошибка",
+                "Testing…" to "Тестирование…",
+                "Stopped" to "Остановлено",
+                "Loading…" to "Загрузка…",
+                "Unavailable" to "Недоступно",
+                "Invalid subscription link. Use HTTP or HTTPS." to
+                    "Недействительная ссылка подписки. Используйте HTTP или HTTPS.",
+                "Could not open encrypted profiles. Your data was left untouched." to
+                    "Не удалось открыть зашифрованные профили. Данные остались без изменений.",
+                "Disconnect before changing this setting." to
+                    "Отключитесь перед изменением этой настройки.",
+                "The native library is missing for this CPU." to
+                    "Отсутствует нативная библиотека для этого процессора.",
+                "LAN sharing needs a port from 1024 to 65535 and a password of 12–128 characters." to
+                    "Для общего доступа по LAN нужен порт от 1024 до 65535 и пароль длиной 12–128 символов.",
+                "Check DNS, MTU, Mux, fragment delay, test URL and app selection." to
+                    "Проверьте DNS, MTU, Mux, задержку фрагментации, тестовый URL и выбор приложений.",
+                "Settings saved" to "Настройки сохранены",
+                "Could not save your selection." to "Не удалось сохранить выбор.",
+                "Could not update favorites." to "Не удалось обновить избранное.",
+                "Could not edit the subscription." to "Не удалось изменить подписку.",
+                "Subscription updated" to "Подписка обновлена",
+                "Could not remove the source." to "Не удалось удалить источник.",
+                "Source removed" to "Источник удалён",
+                " skipped · " to " пропущено · ",
+                " duplicates" to " дубликатов",
+                "Import failed. Check the URL, server format and size (4 MiB per feed, 3,000 total servers)." to
+                    "Импорт не удался. Проверьте URL, формат сервера и размер (4 МиБ на источник, всего 3 000 серверов).",
+                "Local import " to "Локальный импорт ",
+                "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable." to
+                    "Недействительная конфигурация. Проверьте обязательные поля, типы и ссылки. Локальные файлы, дополнительные слушатели и службы недоступны.",
+                "Profile saved" to "Профиль сохранён",
+                "Refresh failed. Your saved servers are unchanged." to
+                    "Обновление не удалось. Сохранённые серверы не изменились.",
+                "Updated " to "Обновлено ",
+                " feeds · " to " источников · ",
+                " failed" to " с ошибкой",
+                "Checking GitHub…" to "Проверка GitHub…",
+                "No public release found. The repository may be private." to
+                    "Публичный релиз не найден. Возможно, репозиторий приватный.",
+                "GitHub denied access or reached its request limit." to
+                    "GitHub отклонил доступ или достиг лимита запросов.",
+                "GitHub returned HTTP " to "GitHub вернул HTTP ",
+                ". Try again later." to ". Попробуйте позже.",
+                "Unrecognized release tag. See GitHub for details." to
+                    "Нераспознанный тег релиза. Подробности см. на GitHub.",
+                "Could not reach GitHub or read its response." to
+                    "Не удалось связаться с GitHub или прочитать ответ.",
+                "Android could not start the VPN service." to
+                    "Android не смог запустить службу VPN.",
+                "VPN connection" to "VPN-подключение",
+                "Starting tunnel…" to "Запуск туннеля…",
+                "Core stopped: " to "Ядро остановлено: ",
+                "VPN tunnel active" to "VPN-туннель активен",
+                "Could not start. Check the server, VPN permission, selected apps and DNS." to
+                    "Не удалось запустить. Проверьте сервер, разрешение VPN, выбранные приложения и DNS.",
+                "Android revoked VPN access." to "Android отозвал доступ к VPN.",
+                "CPU architecture" to "Архитектура процессора",
+                "Changing the URL keeps saved servers until the next refresh." to
+                    "Изменение URL сохраняет серверы до следующего обновления.",
             ),
         "de" to
             mapOf(
@@ -1629,6 +1926,85 @@ private val Strings: Map<String, Map<String, String>> =
                 "smux" to "smux",
                 "yamux" to "yamux",
                 "h2mux" to "h2mux",
+                "Reset to default" to "Auf Standard zurücksetzen",
+                "Reset to default?" to "Auf Standard zurücksetzen?",
+                "All settings return to their defaults. Your servers stay untouched." to
+                    "Alle Einstellungen werden auf die Standardwerte zurückgesetzt. Deine Server bleiben unverändert.",
+                "Reset" to "Zurücksetzen",
+                "Edit subscription" to "Abonnement bearbeiten",
+                "Name" to "Name",
+                "Subscription URL" to "Abonnement-URL",
+                "IPv6" to "IPv6",
+                "Route IPv6 traffic through the tunnel when the server supports it" to
+                    "IPv6-Verkehr durch den Tunnel leiten, wenn der Server ihn unterstützt",
+                "Hiddify core " to "Hiddify-Kern ",
+                "Embedded VPN core" to "Eingebetteter VPN-Kern",
+                "Only " to "Nur ",
+                " excluded" to " ausgeschlossen",
+                "All apps" to "Alle Apps",
+                "None selected" to "Nichts ausgewählt",
+                "Failed" to "Fehlgeschlagen",
+                "Testing…" to "Teste…",
+                "Stopped" to "Gestoppt",
+                "Loading…" to "Lädt…",
+                "Unavailable" to "Nicht verfügbar",
+                "Invalid subscription link. Use HTTP or HTTPS." to
+                    "Ungültiger Abonnement-Link. Verwende HTTP oder HTTPS.",
+                "Could not open encrypted profiles. Your data was left untouched." to
+                    "Verschlüsselte Profile konnten nicht geöffnet werden. Deine Daten blieben unverändert.",
+                "Disconnect before changing this setting." to
+                    "Trenne die Verbindung, bevor du diese Einstellung änderst.",
+                "The native library is missing for this CPU." to
+                    "Die native Bibliothek für diese CPU fehlt.",
+                "LAN sharing needs a port from 1024 to 65535 and a password of 12–128 characters." to
+                    "LAN-Freigabe braucht einen Port von 1024 bis 65535 und ein Passwort mit 12–128 Zeichen.",
+                "Check DNS, MTU, Mux, fragment delay, test URL and app selection." to
+                    "Prüfe DNS, MTU, Mux, Fragment-Verzögerung, Test-URL und App-Auswahl.",
+                "Settings saved" to "Einstellungen gespeichert",
+                "Could not save your selection." to
+                    "Deine Auswahl konnte nicht gespeichert werden.",
+                "Could not update favorites." to "Favoriten konnten nicht aktualisiert werden.",
+                "Could not edit the subscription." to
+                    "Das Abonnement konnte nicht bearbeitet werden.",
+                "Subscription updated" to "Abonnement aktualisiert",
+                "Could not remove the source." to "Die Quelle konnte nicht entfernt werden.",
+                "Source removed" to "Quelle entfernt",
+                " skipped · " to " übersprungen · ",
+                " duplicates" to " Duplikate",
+                "Import failed. Check the URL, server format and size (4 MiB per feed, 3,000 total servers)." to
+                    "Import fehlgeschlagen. Prüfe URL, Serverformat und Größe (4 MiB pro Feed, insgesamt 3.000 Server).",
+                "Local import " to "Lokaler Import ",
+                "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable." to
+                    "Ungültige Konfiguration. Prüfe Pflichtfelder, Typen und Referenzen. Lokale Dateien, zusätzliche Listener und Dienste sind nicht verfügbar.",
+                "Profile saved" to "Profil gespeichert",
+                "Refresh failed. Your saved servers are unchanged." to
+                    "Aktualisierung fehlgeschlagen. Deine gespeicherten Server sind unverändert.",
+                "Updated " to "Aktualisiert: ",
+                " feeds · " to " Feeds · ",
+                " failed" to " fehlgeschlagen",
+                "Checking GitHub…" to "Prüfe GitHub…",
+                "No public release found. The repository may be private." to
+                    "Kein öffentliches Release gefunden. Das Repository ist möglicherweise privat.",
+                "GitHub denied access or reached its request limit." to
+                    "GitHub hat den Zugriff verweigert oder sein Anfrage-Limit erreicht.",
+                "GitHub returned HTTP " to "GitHub antwortete mit HTTP ",
+                ". Try again later." to ". Versuche es später erneut.",
+                "Unrecognized release tag. See GitHub for details." to
+                    "Unbekanntes Release-Tag. Siehe GitHub für Details.",
+                "Could not reach GitHub or read its response." to
+                    "GitHub war nicht erreichbar oder die Antwort konnte nicht gelesen werden.",
+                "Android could not start the VPN service." to
+                    "Android konnte den VPN-Dienst nicht starten.",
+                "VPN connection" to "VPN-Verbindung",
+                "Starting tunnel…" to "Tunnel wird gestartet…",
+                "Core stopped: " to "Kern gestoppt: ",
+                "VPN tunnel active" to "VPN-Tunnel aktiv",
+                "Could not start. Check the server, VPN permission, selected apps and DNS." to
+                    "Start fehlgeschlagen. Prüfe Server, VPN-Berechtigung, ausgewählte Apps und DNS.",
+                "Android revoked VPN access." to "Android hat den VPN-Zugriff widerrufen.",
+                "CPU architecture" to "CPU-Architektur",
+                "Changing the URL keeps saved servers until the next refresh." to
+                    "Das Ändern der URL behält gespeicherte Server bis zur nächsten Aktualisierung.",
             ),
         "tr" to
             mapOf(
@@ -1950,7 +2326,131 @@ private val Strings: Map<String, Map<String, String>> =
                 "smux" to "smux",
                 "yamux" to "yamux",
                 "h2mux" to "h2mux",
+                "Reset to default" to "Varsayılana sıfırla",
+                "Reset to default?" to "Varsayılana sıfırlansın mı?",
+                "All settings return to their defaults. Your servers stay untouched." to
+                    "Tüm ayarlar varsayılanlara döner. Sunucuların değişmeden kalır.",
+                "Reset" to "Sıfırla",
+                "Edit subscription" to "Aboneliği düzenle",
+                "Name" to "Ad",
+                "Subscription URL" to "Abonelik URL'si",
+                "IPv6" to "IPv6",
+                "Route IPv6 traffic through the tunnel when the server supports it" to
+                    "Sunucu desteklediğinde IPv6 trafiğini tünelden geçir",
+                "Hiddify core " to "Hiddify çekirdeği ",
+                "Embedded VPN core" to "Gömülü VPN çekirdeği",
+                "Only " to "Yalnızca ",
+                " excluded" to " hariç tutuldu",
+                "All apps" to "Tüm uygulamalar",
+                "None selected" to "Hiçbiri seçilmedi",
+                "Failed" to "Başarısız",
+                "Testing…" to "Test ediliyor…",
+                "Stopped" to "Durduruldu",
+                "Loading…" to "Yükleniyor…",
+                "Unavailable" to "Kullanılamıyor",
+                "Invalid subscription link. Use HTTP or HTTPS." to
+                    "Geçersiz abonelik bağlantısı. HTTP veya HTTPS kullan.",
+                "Could not open encrypted profiles. Your data was left untouched." to
+                    "Şifreli profiller açılamadı. Verilerin değişmeden kaldı.",
+                "Disconnect before changing this setting." to
+                    "Bu ayarı değiştirmeden önce bağlantıyı kes.",
+                "The native library is missing for this CPU." to
+                    "Bu CPU için yerel kitaplık eksik.",
+                "LAN sharing needs a port from 1024 to 65535 and a password of 12–128 characters." to
+                    "LAN paylaşımı için 1024–65535 arasında bir bağlantı noktası ve 12–128 karakterlik bir parola gerekir.",
+                "Check DNS, MTU, Mux, fragment delay, test URL and app selection." to
+                    "DNS, MTU, Mux, parçalama gecikmesi, test URL'si ve uygulama seçimini kontrol et.",
+                "Settings saved" to "Ayarlar kaydedildi",
+                "Could not save your selection." to "Seçimin kaydedilemedi.",
+                "Could not update favorites." to "Favoriler güncellenemedi.",
+                "Could not edit the subscription." to "Abonelik düzenlenemedi.",
+                "Subscription updated" to "Abonelik güncellendi",
+                "Could not remove the source." to "Kaynak kaldırılamadı.",
+                "Source removed" to "Kaynak kaldırıldı",
+                " skipped · " to " atlandı · ",
+                " duplicates" to " yinelenen",
+                "Import failed. Check the URL, server format and size (4 MiB per feed, 3,000 total servers)." to
+                    "İçe aktarma başarısız. URL'yi, sunucu biçimini ve boyutu kontrol et (kaynak başına 4 MiB, toplam 3.000 sunucu).",
+                "Local import " to "Yerel içe aktarma ",
+                "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable." to
+                    "Geçersiz yapılandırma. Gerekli alanları, türleri ve referansları kontrol et. Yerel dosyalar, ek dinleyiciler ve hizmetler kullanılamaz.",
+                "Profile saved" to "Profil kaydedildi",
+                "Refresh failed. Your saved servers are unchanged." to
+                    "Yenileme başarısız. Kayıtlı sunucuların değişmedi.",
+                "Updated " to "Güncellendi: ",
+                " feeds · " to " kaynak · ",
+                " failed" to " başarısız",
+                "Checking GitHub…" to "GitHub denetleniyor…",
+                "No public release found. The repository may be private." to
+                    "Herkese açık sürüm bulunamadı. Depo gizli olabilir.",
+                "GitHub denied access or reached its request limit." to
+                    "GitHub erişimi reddetti veya istek sınırına ulaştı.",
+                "GitHub returned HTTP " to "GitHub HTTP döndürdü: ",
+                ". Try again later." to ". Daha sonra tekrar dene.",
+                "Unrecognized release tag. See GitHub for details." to
+                    "Tanınmayan sürüm etiketi. Ayrıntılar için GitHub'a bak.",
+                "Could not reach GitHub or read its response." to
+                    "GitHub'a ulaşılamadı veya yanıtı okunamadı.",
+                "Android could not start the VPN service." to "Android VPN hizmetini başlatamadı.",
+                "VPN connection" to "VPN bağlantısı",
+                "Starting tunnel…" to "Tünel başlatılıyor…",
+                "Core stopped: " to "Çekirdek durdu: ",
+                "VPN tunnel active" to "VPN tüneli etkin",
+                "Could not start. Check the server, VPN permission, selected apps and DNS." to
+                    "Başlatılamadı. Sunucuyu, VPN iznini, seçili uygulamaları ve DNS'i kontrol et.",
+                "Android revoked VPN access." to "Android VPN erişimini iptal etti.",
+                "CPU architecture" to "CPU mimarisi",
+                "Changing the URL keeps saved servers until the next refresh." to
+                    "URL'yi değiştirmek, kayıtlı sunucuları sonraki yenilemeye kadar korur.",
             ),
     )
 
 fun tr(lang: String, text: String): String = Strings[lang]?.get(text) ?: text
+
+// Field labels may carry a trailing " *" marking schema requirements.
+fun trLabel(lang: String, text: String): String =
+    if (text.endsWith(" *")) tr(lang, text.dropLast(2)) + " *" else tr(lang, text)
+
+// Messages built in the view model or service, with counts or names embedded.
+// Exact strings translate whole; known templates translate around the values.
+fun trMessage(lang: String, text: String): String {
+    val exact = tr(lang, text)
+    if (exact != text) return exact
+    fun parts(pattern: String) = Regex(pattern).matchEntire(text)?.groupValues
+    parts("""(\d+) servers · (\d+) skipped · (\d+) duplicates""")?.let {
+        return it[1] +
+            tr(lang, " servers · ") +
+            it[2] +
+            tr(lang, " skipped · ") +
+            it[3] +
+            tr(lang, " duplicates")
+    }
+    parts("""Updated (\d+) feeds · (\d+) failed""")?.let {
+        return tr(lang, "Updated ") + it[1] + tr(lang, " feeds · ") + it[2] + tr(lang, " failed")
+    }
+    parts("""GitHub returned HTTP (\d+)\. Try again later\.""")?.let {
+        return tr(lang, "GitHub returned HTTP ") + it[1] + tr(lang, ". Try again later.")
+    }
+    parts("""Version (.+) is available""")?.let {
+        return tr(lang, "Version ") + it[1] + tr(lang, " is available")
+    }
+    parts("""Up to date · Latest release (.+)""")?.let {
+        return tr(lang, "Up to date · Latest release ") + it[1]
+    }
+    parts("""Only (\d+) selected""")?.let {
+        return tr(lang, "Only ") + it[1] + tr(lang, " selected")
+    }
+    parts("""(\d+) excluded""")?.let { return it[1] + tr(lang, " excluded") }
+    parts("""(\d+) selected""")?.let { return it[1] + tr(lang, " selected") }
+    parts("""Local import (\d+)""")?.let { return tr(lang, "Local import ") + it[1] }
+    parts("""(\d+) servers in (\d+) sources""")?.let {
+        return it[1] + tr(lang, " servers in ") + it[2] + tr(lang, " sources")
+    }
+    parts("""Core stopped: (.+)""")?.let { return tr(lang, "Core stopped: ") + it[1] }
+    parts("""Check (.+)""")?.let { return tr(lang, "Check ") + trLabel(lang, it[1]) }
+    var out = text
+    if (" · Plain" in out) out = out.replace(" · Plain", tr(lang, " · Plain"))
+    if (" · Saves routing on open" in out)
+        out = out.replace(" · Saves routing on open", tr(lang, " · Saves routing on open"))
+    return out
+}

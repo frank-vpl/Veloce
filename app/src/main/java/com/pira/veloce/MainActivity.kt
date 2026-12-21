@@ -158,7 +158,8 @@ fun Veloce(vm: VeloceModel) {
     }
     LaunchedEffect(ui.message) {
         ui.message?.let {
-            Toast.makeText(c, it, Toast.LENGTH_LONG).show()
+            Toast.makeText(c, trMessage(ui.profile.policy.language, it), Toast.LENGTH_LONG)
+                .show()
             vm.message(null)
         }
     }
@@ -232,7 +233,10 @@ fun Veloce(vm: VeloceModel) {
                 }
                 if (ui.locked) {
                     Text(
-                        "Unable to unlock your profiles. Check the device lock and restart Veloce.",
+                        tr(
+                            LocalLang.current,
+                            "Unable to unlock your profiles. Check the device lock and restart Veloce.",
+                        ),
                         Modifier.align(Alignment.Center).padding(28.dp),
                     )
                     return@Box
@@ -327,16 +331,22 @@ fun Veloce(vm: VeloceModel) {
                     onDismissRequest = { plainDialog = false },
                     title = {
                         Text(
-                            if (chosen?.kind == "native") "Use native routing?"
-                            else "Unencrypted server link"
+                            tr(
+                                LocalLang.current,
+                                if (chosen?.kind == "native") "Use native routing?"
+                                else "Unencrypted server link",
+                            )
                         )
                     },
                     text = {
                         Text(
-                            if (chosen?.kind == "native")
-                                "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it."
-                            else
-                                "This server link does not encrypt its transport. Use only a trusted provider."
+                            tr(
+                                LocalLang.current,
+                                if (chosen?.kind == "native")
+                                    "This profile can override Veloce routing and DNS and send traffic directly. Only continue if you reviewed it."
+                                else
+                                    "This server link does not encrypt its transport. Use only a trusted provider.",
+                            )
                         )
                     },
                     confirmButton = {
@@ -419,7 +429,12 @@ fun Title(text: String, description: String, trailing: @Composable () -> Unit = 
                 letterSpacing = if (langOf(LocalLang.current).rtl) 0.sp else (-1).sp,
                 maxLines = 1,
             )
-            Text(tr(LocalLang.current, description), color = Mist, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(
+                trMessage(LocalLang.current, description),
+                color = Mist,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
         }
         trailing()
     }
@@ -458,7 +473,7 @@ fun RoundIcon(image: ImageVector, description: String, onClick: () -> Unit) {
         modifier =
             Modifier.size(48.dp).clip(CircleShape).background(Panel).border(1.dp, Line, CircleShape),
     ) {
-        Icon(image, description, tint = Ice)
+        Icon(image, tr(LocalLang.current, description), tint = Ice)
     }
 }
 
@@ -466,14 +481,14 @@ fun RoundIcon(image: ImageVector, description: String, onClick: () -> Unit) {
 fun TwoLines(name: String, detail: String, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(
-            name,
+            trMessage(LocalLang.current, name),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            tr(LocalLang.current, detail),
+            trMessage(LocalLang.current, detail),
             fontSize = 12.sp,
             lineHeight = 17.sp,
             color = Mist,
