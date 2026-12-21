@@ -24,6 +24,10 @@ Versions follow [Semantic Versioning](https://semver.org).
   replaces the tunnel platform interface. Defaults now match Hiddify:
   IPv4-only, FakeDNS off, sing15 TUN stack, automatic DNS domain
   strategy, mixed port and NTP on.
+- **Smaller APKs**: native libraries are stored compressed like
+  Hiddify (legacy packaging) and release builds are minified.
+- **Ping like Hiddify**: while connected, delay is measured by the
+  core URL test through the tunnel.
 
 ## [1.0.8] - 2026-12-22
 

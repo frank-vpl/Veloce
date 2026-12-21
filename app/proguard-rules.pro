@@ -1,0 +1,2 @@
+-keep class com.hiddify.core.** { *; }
+-keep interface com.hiddify.core.** { *; }

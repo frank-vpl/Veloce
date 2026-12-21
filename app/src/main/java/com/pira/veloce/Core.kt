@@ -6,7 +6,11 @@ import android.content.Context
 import android.os.Build
 import com.hiddify.core.PlatformInterface
 import com.hiddify.core.SetupOptions
+import com.hiddify.core.api.v2.hcommon.Empty
 import com.hiddify.core.api.v2.hcommon.ResponseCode
+import com.hiddify.core.api.v2.hcore.OutboundGroupList
+import com.hiddify.core.api.v2.hcore.UrlTestRequest
+import com.squareup.wire.GrpcStreamingCall
 import com.hiddify.core.api.v2.hcore.ChangeHiddifySettingsRequest
 import com.hiddify.core.api.v2.hcore.CoreClient
 import com.hiddify.core.api.v2.hcore.ParseRequest
@@ -183,7 +187,58 @@ object Core {
         require(p.probeTimeout in 1..60) { "probe timeout out of range" }
     }
 
+    // Hiddify-style ping: ask the running core to URL-test the active
+    // outbound through the tunnel and read its measured delay.
+    private fun coreUrlTestDelay(): Int? {
+        if (!bgReady) return null
+        return runCatching {
+                val c = client(BG_PORT)
+                c.UrlTest().executeBlocking(UrlTestRequest(tag = "select"))
+                val latch = java.util.concurrent.CountDownLatch(1)
+                var delay: Int? = null
+                val call = c.MainOutboundsInfo()
+                call.execute(
+                    object : GrpcStreamingCall.Callback<Empty, OutboundGroupList> {
+                        override fun onMessage(message: OutboundGroupList) {
+                            val found =
+                                message.items
+                                    .flatMap { it.items }
+                                    .firstOrNull { it.is_selected && it.url_test_delay > 0 }
+                                    ?: message.items
+                                        .flatMap { it.items }
+                                        .firstOrNull { it.url_test_delay > 0 }
+                            if (found != null) {
+                                delay = found.url_test_delay
+                                latch.countDown()
+                            }
+                        }
+
+                        override fun onFailure(e: java.io.IOException) {
+                            latch.countDown()
+                        }
+
+                        override fun onClosed() {
+                            latch.countDown()
+                        }
+                    },
+                    Empty(),
+                )
+                latch.await(10, TimeUnit.SECONDS)
+                runCatching { call.cancel() }
+                delay
+            }
+            .getOrNull()
+    }
+
     fun realDelay(rawNode: String, rawPolicy: String): String {
+        coreUrlTestDelay()?.let { delay ->
+            return JSONObject()
+                .put("median", delay)
+                .put("success", 1)
+                .put("min", delay)
+                .put("max", delay)
+                .toString()
+        }
         val out = JSONObject(rawNode)
         val inner = out.optJSONObject("_out") ?: out.optJSONObject("_endpoint") ?: out
         val host = inner.optString("server")

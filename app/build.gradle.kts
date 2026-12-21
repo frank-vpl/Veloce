@@ -40,7 +40,23 @@ android {
             isUniversalApk = true
         }
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    packaging {
+        jniLibs {
+            // Like hiddify-app: store the Go core compressed in the APK;
+            // Android extracts it at install. Much smaller download.
+            useLegacyPackaging = true
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
 }
 dependencies {
     implementation(files("libs/hiddify-core.aar"))
