@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -179,6 +178,15 @@ fun Veloce(vm: VeloceModel) {
     }
     BackHandler(enabled = tab != 0 || showApps) { if (showApps) showApps = false else tab = 0 }
     MaterialTheme(
+        typography =
+            if (langOf(ui.profile.policy.language).rtl)
+                Typography(
+                    bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = Vazirmatn),
+                    bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = Vazirmatn),
+                    titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = Vazirmatn),
+                    labelLarge = MaterialTheme.typography.labelLarge.copy(fontFamily = Vazirmatn),
+                )
+            else Typography(),
         colorScheme =
             darkColorScheme(
                 primary = accent,
@@ -192,11 +200,12 @@ fun Veloce(vm: VeloceModel) {
                 onSurfaceVariant = Mist,
                 outline = Line,
                 error = Coral,
-            )
+            ),
     ) {
         CompositionLocalProvider(
             LocalContentColor provides Ice,
-            LocalLayoutDirection provides LayoutDirection.Ltr,
+            LocalLayoutDirection provides directionOf(ui.profile.policy.language),
+            LocalLang provides ui.profile.policy.language,
         ) {
             Box(
                 Modifier.fillMaxSize()
@@ -337,6 +346,7 @@ fun Veloce(vm: VeloceModel) {
 
 @Composable
 private fun Navigation(tab: Int, change: (Int) -> Unit) {
+    val lang = LocalLang.current
     val items =
         listOf(
             "Home" to Icons.Outlined.PowerSettingsNew,
@@ -368,7 +378,7 @@ private fun Navigation(tab: Int, change: (Int) -> Unit) {
                 Icon(item.second, null, tint = color, modifier = Modifier.size(21.dp))
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    item.first,
+                    tr(lang, item.first),
                     color = color,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,

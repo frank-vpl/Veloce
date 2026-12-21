@@ -534,6 +534,20 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             )
         }
         CardBox {
+            Label(tr(LocalLang.current, "Language"))
+            Languages.forEach { lang ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { vm.save(p.copy(language = lang.code)) {} }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(lang.label, Modifier.weight(1f))
+                    if (p.language == lang.code) Icon(Icons.Outlined.Check, null, tint = tint)
+                }
+            }
+        }
+        CardBox {
             Label("Appearance")
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 swatches.forEachIndexed { i, color ->

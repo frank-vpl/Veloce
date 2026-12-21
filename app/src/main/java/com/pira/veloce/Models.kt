@@ -117,6 +117,7 @@ data class Policy(
     val shareLan: Boolean = false,
     val lanPort: Int = 2080,
     val lanPassword: String = "",
+    val language: String = "en",
 ) {
     fun json() =
         JSONObject()
@@ -150,6 +151,7 @@ data class Policy(
             .put("ShareLAN", shareLan)
             .put("LANPort", lanPort)
             .put("LANPassword", lanPassword)
+            .put("language", language)
 
     val appSummary
         get() =
@@ -204,6 +206,7 @@ data class Policy(
                 j.optBoolean("ShareLAN", false),
                 j.optInt("LANPort", 2080),
                 j.optString("LANPassword", ""),
+                j.optString("language", "en"),
             )
         }
     }
