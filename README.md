@@ -11,7 +11,7 @@
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](LICENSE)
 
-[Download](https://github.com/frank-vpl/Veloce/releases/latest) · [Features](#features) · [Protocols](#protocols) · [Build](#build-from-source) · [Developer](#developer)
+[Download](https://github.com/frank-vpl/Veloce/releases/latest) · [Changelog](CHANGELOG.md) · [Features](#features) · [Protocols](#protocols) · [Build](#build-from-source) · [Developer](#developer)
 
 </div>
 
@@ -86,3 +86,8 @@ see `.github/workflows/android.yml`.
 
 Veloce is free software licensed under the
 [GNU General Public License v3.0](LICENSE).
+
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in every version.
