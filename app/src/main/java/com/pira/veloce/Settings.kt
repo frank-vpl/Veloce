@@ -432,6 +432,13 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Toggle("Disable DNS cache", "Resolve each request again", d.noCache) {
                 d = d.copy(noCache = it)
             }
+            Toggle(
+                "IPv6",
+                "Route IPv6 traffic through the tunnel when the server supports it",
+                d.strategy != "ipv4_only",
+            ) {
+                d = d.copy(strategy = if (it) "prefer_ipv6" else "ipv4_only")
+            }
             val opts = listOf("prefer_ipv4", "prefer_ipv6", "ipv4_only", "ipv6_only")
             Choices(
                 listOf("Prefer v4", "Prefer v6", "IPv4 only", "IPv6 only"),
