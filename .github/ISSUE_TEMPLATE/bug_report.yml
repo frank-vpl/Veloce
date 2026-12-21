@@ -84,11 +84,14 @@ body:
     attributes:
       label: Your network
       options:
-        - Mobile data (Iran)
-        - Wi-Fi (Iran)
-        - Mobile data (outside Iran)
-        - Wi-Fi (outside Iran)
+        - Mobile data
+        - Wi-Fi
         - Other
+  - type: input
+    id: country
+    attributes:
+      label: Country and provider
+      placeholder: Iran - Irancell
   - type: dropdown
     id: other-clients
     attributes:
