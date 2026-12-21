@@ -1,11 +1,31 @@
-# Iran Routing
+# Region Routing
 
 [Documentation](README.md) · [Back to Veloce](../README.md)
 
-Iran routing keeps Iranian websites and services on your direct
+Region routing keeps your region's websites and services on your direct
 connection while everything else goes through the tunnel. Domestic sites
 load faster, banking and government services that block foreign IPs keep
 working, and your server bandwidth is saved for traffic that needs it.
+
+Like Hiddify, Veloce supports these routing regions, picked in
+**Routing → Region** with their flags:
+
+| Region | Direct traffic |
+| --- | --- |
+| 🇮🇷 Iran | `.ir` domains, GeoSite-IR and GeoIP-IR lists |
+| 🇨🇳 China | Chinese domains and IP ranges |
+| 🇷🇺 Russia | Russian domains and IP ranges |
+| 🇦🇫 Afghanistan | Afghan domains and IP ranges |
+| 🇮🇩 Indonesia | Indonesian domains and IP ranges |
+| 🇹🇷 Turkey | Turkish domains and IP ranges |
+| 🇧🇷 Brazil | Brazilian domains and IP ranges |
+| 🌍 Other | No region lists; everything follows the default route |
+
+The region is sent to the Hiddify core, which applies the matching
+GeoSite/GeoIP rule sets. Iran is described in detail below; the other
+regions work the same way with their own lists.
+
+## Iran routing
 
 Open **Routing → Iran routing** and pick a mode:
 

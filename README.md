@@ -31,7 +31,9 @@ directly in the app. No separate core download, no external dependencies —
 install the APK and connect.
 
 It imports subscriptions and share links, measures real delay through the
-proxy, and routes traffic with smart rules, including dedicated Iran routing
+proxy, and routes traffic with smart rules, including dedicated routing
+regions — Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil
+and Other, like Hiddify
 with bundled geoip/geosite rule sets.
 
 ## Features
@@ -39,7 +41,9 @@ with bundled geoip/geosite rule sets.
 - **Embedded Hiddify core** — the full core ships inside the APK as a native library
 - **Subscriptions & share links** — import profiles from URLs or pasted links
 - **Real-delay testing** — measures actual HTTPS response time through each server
-- **Smart routing** — Iran direct/proxy modes with bundled rule sets
+- **Smart routing** — region routing (Iran, China, Russia, Afghanistan,
+  Indonesia, Turkey, Brazil, Other) with direct/proxy modes and bundled
+  rule sets
 - **Per-app proxy** — choose which apps go through the tunnel
 - **Modern Material 3 UI** — clean, fast, dark-first design
 - **Secure storage** — profiles kept in an encrypted vault

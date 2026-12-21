@@ -6,7 +6,7 @@
 
 This is usually DNS or routing, not the server. Check in order:
 
-1. **Iran routing** — if it is on, Iranian domains resolve with local
+1. **Region routing** — if it is on (Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil or Other), regional domains resolve with local
    DNS and connect directly. If a domestic site still fails, try
    **Off** to compare, then **Automatic** again.
 2. **Old saved settings** — defaults improved over versions (mixed TUN

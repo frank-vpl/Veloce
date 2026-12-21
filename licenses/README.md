@@ -36,7 +36,7 @@ by SagerNet, also GPL-3.0 — its license text is included below as well.
 | :--- | :---: | :---: | :--- | :---: |
 | 🚀 [Hiddify core](https://github.com/hiddify/hiddify-core) | v6.1.1 | GPL-3.0 | The tunneling engine: protocols, DNS, routing, TUN | [📄](GPL-3.0-hiddify-core.txt) |
 | 🧩 [sing-box](https://github.com/SagerNet/sing-box) | inside Hiddify core | GPL-3.0 | The proxy platform Hiddify core is built on | [📄](GPL-3.0-sing-box.txt) |
-| 🇮🇷 [Iran sing-box rules](https://github.com/Chocolate4U/Iran-sing-box-rules) | bundled in core | GPL-3.0 | GeoIP/GeoSite rule sets behind Iran routing | [📄](GPL-3.0-Iran-sing-box-rules.txt) |
+| 🇮🇷 [Iran sing-box rules](https://github.com/Chocolate4U/Iran-sing-box-rules) | bundled in core | GPL-3.0 | GeoIP/GeoSite rule sets behind region routing (Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil, Other) | [📄](GPL-3.0-Iran-sing-box-rules.txt) |
 | 🏳️ [Noto Emoji flags](https://github.com/hiddify-com/noto-emoji) | bundled | Apache-2.0 | All country flags in the routing region picker, from Hiddify | [📄](Apache-2.0-Noto-Emoji.txt) |
 | 🔌 [Wire](https://github.com/square/wire) | 6.4.7 | Apache-2.0 | gRPC client that talks to Hiddify core | [📄](Apache-2.0-Wire.txt) |
 | 🎨 [Jetpack Compose / AndroidX](https://developer.android.com/jetpack/compose) | BOM 2025.10.00 | Apache-2.0 | The entire user interface | [📄](Apache-2.0-AndroidX-Compose.txt) |

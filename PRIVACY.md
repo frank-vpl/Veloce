@@ -18,8 +18,9 @@ track you.
 - Subscription updates and delay tests contact only the URLs and servers
   in your own profiles.
 - DNS queries go to the resolver in your settings (default Cloudflare
-  `1.1.1.1` over HTTPS, through the tunnel). Iranian domains use your
-  system DNS directly when Iran routing is enabled.
+  `1.1.1.1` over HTTPS, through the tunnel). Regional domains (Iran,
+  China, Russia, Afghanistan, Indonesia, Turkey, Brazil, Other) use your
+  system DNS directly when region routing is enabled.
 - The app checks GitHub for new releases only when you use the update
   check.
 

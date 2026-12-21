@@ -23,7 +23,7 @@ must be resolved before the tunnel exists. The bootstrap resolver
 
 Enabled by default. Apps receive fake IP addresses, and the core maps
 each fake IP back to its domain when routing. This keeps domain-based
-rules (including [Iran routing](Iran-Routing.md)) accurate even for
+rules (including [region routing](Iran-Routing.md)) accurate even for
 apps that only connect by IP, and avoids leaking real lookups.
 
 ## Direct DNS
