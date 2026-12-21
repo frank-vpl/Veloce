@@ -703,13 +703,13 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Label(tr(LocalLang.current, "Appearance"))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 swatches.forEachIndexed { i, color ->
-                    val name = listOf("Lagoon", "Glacier", "Rose")[i]
+                    val name = tr(LocalLang.current, listOf("Lagoon", "Glacier", "Rose")[i])
                     Box(
                         Modifier.size(48.dp)
                             .clip(CircleShape)
                             .background(color)
                             .semantics {
-                                contentDescription = tr(LocalLang.current, name)
+                                contentDescription = name
                             }
                             .clickable { d = d.copy(accent = i) },
                         contentAlignment = Alignment.Center,
