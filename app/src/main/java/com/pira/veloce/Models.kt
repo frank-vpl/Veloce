@@ -87,7 +87,7 @@ data class Source(
 fun JSONArray.objects() = List(length()) { getJSONObject(it) }
 
 data class Policy(
-    val dns: String = "8.8.8.8",
+    val dns: String = "tcp://8.8.8.8",
     val bootstrap: String = "1.1.1.1",
     val dnsDirect: Boolean = false,
     val noCache: Boolean = false,

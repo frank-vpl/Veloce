@@ -380,9 +380,9 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
     var mtuText by remember(p) { mutableStateOf(p.mtu.toString()) }
     val presets =
         listOf(
-            "Cloudflare" to "1.1.1.1",
-            "Google" to "8.8.8.8",
-            "Quad9" to "9.9.9.9",
+            "Cloudflare" to "tcp://1.1.1.1",
+            "Google" to "tcp://8.8.8.8",
+            "Quad9" to "tcp://9.9.9.9",
         )
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
