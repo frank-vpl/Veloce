@@ -271,7 +271,7 @@ object Core {
             if (endpoints.length() > 0) config.put("endpoints", endpoints)
             val delays = mutableMapOf<String, Int>()
             try {
-                setup(options(c, 4, BG_PORT))
+                setupWithPlatform(options(c, 4, BG_PORT), TestPlatform(c.applicationContext))
                 val reply =
                     client(BG_PORT)
                         .ChangeHiddifySettings()
@@ -372,12 +372,24 @@ object Core {
         val wrapped = JSONObject(node.outbound)
         wrapped.optJSONObject("_config")?.let { return it.toString() }
         val config = JSONObject()
+        // Hiddify's profile config always has the "select" selector group;
+        // UrlTest("select") and MainOutboundsInfo report through it.
+        val select =
+            JSONObject()
+                .put("type", "selector")
+                .put("tag", "select")
+                .put("outbounds", JSONArray().put("proxy"))
+                .put("default", "proxy")
         wrapped.optJSONObject("_endpoint")?.let {
             config.put("endpoints", JSONArray().put(it.put("tag", "proxy")))
+            config.put("outbounds", JSONArray().put(select))
         }
             ?: run {
                 val out = wrapped.optJSONObject("_out") ?: wrapped
-                config.put("outbounds", JSONArray().put(out.put("tag", "proxy")))
+                config.put(
+                    "outbounds",
+                    JSONArray().put(out.put("tag", "proxy")).put(select),
+                )
             }
         return config.toString()
     }
@@ -420,4 +432,20 @@ object Core {
             bgReady = false
         }
     }
+}
+
+
+// Platform for the disconnected delay-test core: no TUN, but the core gets
+// the local DNS transport and interface monitor, exactly like hiddify-app's
+// background core. Without it, server domains resolve through filtered
+// foreign DNS and every URL test fails with -1.
+private class TestPlatform(override val appContext: Context) : CorePlatform {
+    override fun autoDetectInterfaceControl(fd: Int) {}
+
+    override fun sendNotification(notification: com.hiddify.core.Notification) {}
+
+    override fun cancelNotification(identifier: String, typeID: Int) {}
+
+    override fun openTun(options: com.hiddify.core.TunOptions): Int =
+        error("delay test core has no TUN")
 }

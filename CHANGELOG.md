@@ -21,6 +21,10 @@ Versions follow [Semantic Versioning](https://semver.org).
   follows the app language, so Persian/Arabic helper texts in Add server
   and Add manually stay right-aligned even when they start with a Latin
   word. Technical fields (subscription URL, JSON) stay left-to-right.
+- **Real Delay fixed**: the tunnel config now has Hiddify's `select`
+  selector group and the disconnected test core runs with the platform
+  interface (local DNS), like hiddify-app's background core; servers no
+  longer all report -1. Default test URL is Hiddify's.
 - **Screenshots allowed everywhere**: the secure-window flag was removed
   from the whole app, including Add server and Add manually.
 

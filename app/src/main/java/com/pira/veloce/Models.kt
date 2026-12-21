@@ -111,7 +111,7 @@ data class Policy(
     val fragment: String = "off",
     val fragmentDelay: Int = 500,
     val logLevel: String = "warn",
-    val probeUrl: String = "https://www.gstatic.com/generate_204",
+    val probeUrl: String = "http://captive.apple.com/hotspot-detect.html",
     val warmDelay: Boolean = false,
     val probeTimeout: Int = 8,
     val autoUpdate: Boolean = false,
