@@ -1,6 +1,6 @@
 <div align="center">
 
-[English](README.md) · [فارسی](README.fa.md)
+[English](README.md) · [فارسی](README.fa.md) · [中文](README.zh.md) · [Русский](README.ru.md)
 
 </div>
 
