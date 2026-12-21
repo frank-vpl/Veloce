@@ -45,14 +45,12 @@ jobs:
         with:
           go-version: '1.26.x'
           cache: false
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'
       - name: Install Android platform, build tools and NDK
-        run: sdkmanager "platforms;android-37" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$NDK_VERSION"
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$NDK_VERSION"
       - name: Build native core and test
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
