@@ -1,0 +1,77 @@
+<div align="center">
+
+# Changelog
+
+**Every Veloce release and what changed in it.**
+
+[![Latest release](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
+
+</div>
+
+All notable changes to Veloce are documented here, newest first.
+Versions follow [Semantic Versioning](https://semver.org).
+
+---
+
+## [1.0.2] — 2026-12-21
+
+### Fixed
+- **Partial connectivity** — some sites and apps did not load while other
+  clients worked. Defaults are now the proven sing-box combination:
+  `mixed` TUN stack, FakeDNS on, MTU 9000 and `strict_route`.
+- **Iran routing DNS** — Iranian domains were routed direct but resolved
+  through the proxy, so they received foreign CDN answers. `.ir` domains
+  and the `geosite-ir` list now resolve with the local system DNS, the
+  same approach as Hiddify.
+
+### Added
+- **Switch server while connected** — picking another server reconnects
+  automatically; no more "disconnect first".
+- **Import and edit while connected** — add subscriptions, import links,
+  create or edit servers and refresh feeds without disconnecting.
+- **Split APKs** — releases now ship the universal APK plus per-ABI
+  builds (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`), each signed with
+  its own SHA-256 checksum.
+- **App icons** in the per-app selection list for Exclude and Only modes.
+- **Six languages** — Persian, Arabic, Chinese, Russian, German and
+  Turkish beside English, with full UI translation (280 strings),
+  right-to-left layout for Persian and Arabic, and the Vazirmatn font
+  (SIL OFL 1.1, license included).
+- **Documentation** — modern README, Persian README (`README.fa.md`),
+  Veloce Core README, privacy policy and contributing guide.
+- **Third-party licenses** collected in `licenses/`.
+- **CI core cache** — the native sing-box core is cached in GitHub
+  Actions and only rebuilt when `core/` or `build.sh` changes.
+
+### Changed
+- Clean code pass: gofmt for Go, ktfmt for Kotlin, English header
+  comments on every source file.
+- Repository description refreshed.
+
+## [1.0.1] — 2026-12-21
+
+### Added
+- **Modern signed release pipeline** — GitHub Actions builds the Go core,
+  runs Go and Kotlin tests, signs the APK (v1+v2+v3, 16 KB page aligned)
+  and publishes a GitHub release on demand.
+- **Keystore generator workflow** — create a signing keystore from a form
+  (alias, company, name, city, country, validity) and download JKS,
+  PKCS12 and base64 outputs.
+- **GPL-3.0 license** and a modern README with badges, feature list and
+  protocol table.
+
+### Fixed
+- CI Android SDK setup: platform 37 package name, NDK path resolution.
+
+## [1.0.0] — 2026-12-21
+
+### Added
+- **First public release.** Native Android VPN client built with Kotlin
+  and Jetpack Compose, with the sing-box core embedded in the APK.
+- Protocols: VLESS, VMess, Trojan, Shadowsocks, Hysteria, Hysteria2,
+  TUIC, ShadowTLS, AnyTLS, Snell, SSH, Naive, SOCKS, HTTP; endpoints:
+  WireGuard, Tailscale, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE.
+- Subscriptions and share-link import, real-delay measurement through
+  the proxy, Iran routing with built-in geoip/geosite rule sets,
+  per-app proxy selection, encrypted profile vault.
