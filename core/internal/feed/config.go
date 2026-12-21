@@ -145,19 +145,26 @@ func Build(out M, p Policy, home string) (string, error) {
 	if server := str(o["server"]); server != "" && net.ParseIP(server) == nil && o["domain_resolver"] == nil {
 		o["domain_resolver"] = "bootstrap"
 	}
-	dns := M{"servers": []M{boot, remote}, "final": "resolver", "reverse_mapping": true, "disable_cache": p.NoCache}
+	directDNS := M{"type": "local", "tag": "direct-dns"}
+	dns := M{"servers": []M{boot, remote, directDNS}, "final": "resolver", "reverse_mapping": true, "disable_cache": p.NoCache}
 	if p.IPStrategy != "" {
 		dns["strategy"] = p.IPStrategy
 	}
 	if p.FakeDNS {
 		fake := M{"type": "fakeip", "tag": "fake", "inet4_range": "198.18.0.0/15", "inet6_range": "2001:2::/48"}
-		dns["servers"] = []M{boot, remote, fake}
+		dns["servers"] = []M{boot, remote, directDNS, fake}
 		var filters []M
 		if p.Iran == "auto" || p.Iran == "custom" && p.GeoSite {
 			filters = append(filters, M{"rule_set": []string{"geosite-ir"}, "action": "route", "server": "resolver"},
 				M{"domain_suffix": []string{".ir", ".xn--mgba3a4f16a"}, "action": "route", "server": "resolver"})
 		}
 		dns["rules"] = append(filters, M{"inbound": []string{"vpn-in"}, "query_type": []string{"A", "AAAA"}, "action": "route", "server": "fake"})
+	}
+	if !p.FakeDNS && (p.Iran == "auto" || p.Iran == "custom" && p.GeoSite) {
+		dns["rules"] = []M{
+			{"rule_set": []string{"geosite-ir"}, "action": "route", "server": "direct-dns"},
+			{"domain_suffix": []string{".ir", ".xn--mgba3a4f16a"}, "action": "route", "server": "direct-dns"},
+		}
 	}
 	rules := []M{{"port": 53, "action": "hijack-dns"}, {"action": "sniff", "timeout": "300ms"}, {"protocol": "dns", "action": "hijack-dns"}}
 	var sets []M
