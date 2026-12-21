@@ -419,7 +419,8 @@ fun Title(text: String, description: String, trailing: @Composable () -> Unit = 
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-1).sp,
+                letterSpacing = if (langOf(LocalLang.current).rtl) 0.sp else (-1).sp,
+                maxLines = 1,
             )
             Text(tr(LocalLang.current, description), color = Mist, fontSize = 13.sp, lineHeight = 18.sp)
         }
@@ -448,7 +449,7 @@ fun Label(name: String) {
         color = tint,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 1.6.sp,
+        letterSpacing = if (langOf(LocalLang.current).rtl) 0.sp else 1.6.sp,
         modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
     )
 }
