@@ -333,11 +333,11 @@ fun Veloce(vm: VeloceModel) {
                                 connect()
                             }
                         ) {
-                            Text("Continue")
+                            Text(tr(LocalLang.current, "Continue"))
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { plainDialog = false }) { Text("Cancel") }
+                        TextButton(onClick = { plainDialog = false }) { Text(tr(LocalLang.current, "Cancel")) }
                     },
                 )
         }

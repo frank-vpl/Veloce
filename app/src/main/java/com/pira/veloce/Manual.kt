@@ -87,7 +87,7 @@ private fun Group(
                         opened = false
                     }
                 ) {
-                    Text("Clear")
+                    Text(tr(LocalLang.current, "Clear"))
                 }
         }
         if (opened) {
@@ -195,7 +195,7 @@ private fun Field(
                     key(index) {
                         HorizontalDivider(color = Line)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Item " + (index + 1), modifier = Modifier.weight(1f))
+                            Text(tr(LocalLang.current, "Item ") + (index + 1), modifier = Modifier.weight(1f))
                             IconButton(
                                 onClick = {
                                     val list = JSONArray(items.toString())
@@ -224,7 +224,7 @@ private fun Field(
                     }
                 }
                 OutlinedButton(onClick = { edit(JSONArray(items.toString()).put(JSONObject())) }) {
-                    Text("Add item")
+                    Text(tr(LocalLang.current, "Add item"))
                 }
             }
         type == "boolean" ->
@@ -465,7 +465,7 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                             raw = it
                             error = ""
                         },
-                        label = { Text("sing-box JSON") },
+                        label = { Text(tr(LocalLang.current, "sing-box JSON")) },
                         minLines = 12,
                         maxLines = 22,
                         modifier = Modifier.fillMaxWidth(),
@@ -485,7 +485,7 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                                 .onFailure { error = "Invalid JSON object." }
                         }
                     ) {
-                        Text("Format JSON")
+                        Text(tr(LocalLang.current, "Format JSON"))
                     }
                 } else if (loaded && cat != null && schema != null) {
                     Text(
@@ -508,9 +508,9 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                     }
                 }
                 if (protocol == "ssh")
-                    Text("Pin the host key to verify the server identity.", color = Violet)
+                    Text(tr(LocalLang.current, "Pin the host key to verify the server identity."), color = Violet)
                 if (protocol == "naive")
-                    Text("NaiveProxy requires a Cronet-enabled build.", color = Violet)
+                    Text(tr(LocalLang.current, "NaiveProxy requires a Cronet-enabled build."), color = Violet)
             }
             if (error.isNotBlank() || invalid.isNotEmpty())
                 Text(error.ifBlank { invalid.values.firstOrNull().orEmpty() }, color = Coral)

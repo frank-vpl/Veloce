@@ -112,7 +112,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
     ) {
         Title("Routing", "Choose what passes through the VPN")
         CardBox {
-            Label("Iran routing")
+            Label(tr(LocalLang.current, "Iran routing"))
             val modes = listOf("off", "auto", "custom")
             Choices(listOf("Disabled", "Automatic", "Custom"), modes.indexOf(d.iran)) {
                 d = d.copy(iran = modes[it])
@@ -142,7 +142,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 )
         }
         CardBox {
-            Label("Split tunneling")
+            Label(tr(LocalLang.current, "Split tunneling"))
             Row(
                 Modifier.fillMaxWidth()
                     .clickable { if (d != p) vm.save(d, openApps) else openApps() }
@@ -163,7 +163,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
             }
         }
         CardBox {
-            Label("LAN sharing")
+            Label(tr(LocalLang.current, "LAN sharing"))
             Toggle(
                 "Share proxy on LAN",
                 "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address",
@@ -179,7 +179,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                     d.lanPassword,
                     { d = d.copy(lanPassword = it.take(128)) },
                     singleLine = true,
-                    label = { Text("Password · 12–128 characters") },
+                    label = { Text(tr(LocalLang.current, "Password · 12–128 characters")) },
                     modifier = Modifier.fillMaxWidth(),
                     visualTransformation =
                         if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
@@ -227,12 +227,12 @@ fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close) { Icon(Icons.Outlined.ArrowBack, "Back") }
-            Text("App selection", fontSize = 22.sp, modifier = Modifier.weight(1f))
+            Text(tr(LocalLang.current, "App selection"), fontSize = 22.sp, modifier = Modifier.weight(1f))
             TextButton(
                 onClick = { vm.save(p.copy(mode = mode, packages = picked), close) },
                 enabled = !ui.busy && (mode != "only" || picked.isNotEmpty()),
             ) {
-                Text("Save")
+                Text(tr(LocalLang.current, "Save"))
             }
         }
         Choices(listOf("All", "Exclude", "Only"), modes.indexOf(mode)) { mode = modes[it] }
@@ -255,7 +255,7 @@ fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
                     color = tint,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { picked = emptySet() }) { Text("Clear") }
+                TextButton(onClick = { picked = emptySet() }) { Text(tr(LocalLang.current, "Clear")) }
             }
             if (ui.apps == null) LinearProgressIndicator(Modifier.fillMaxWidth())
             else
@@ -349,7 +349,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
     ) {
         Title("Settings", "VPN, DNS and app preferences")
         CardBox {
-            Label("Veloce")
+            Label(tr(LocalLang.current, "Veloce"))
             TwoLines(
                 "Veloce " + BuildConfig.VERSION_NAME,
                 "Android · " + BuildConfig.APPLICATION_ID,
@@ -362,7 +362,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(onClick = vm::checkUpdates, enabled = !ui.update.checking) {
-                    Text("Check updates")
+                    Text(tr(LocalLang.current, "Check updates"))
                 }
                 TextButton(
                     onClick = {
@@ -392,7 +392,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             }
         }
         CardBox {
-            Label("DNS resolver")
+            Label(tr(LocalLang.current, "DNS resolver"))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -441,7 +441,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             }
         }
         CardBox {
-            Label("Tunnel")
+            Label(tr(LocalLang.current, "Tunnel"))
             Input(
                 mtuText,
                 { v ->
@@ -463,7 +463,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             }
         }
         CardBox {
-            Label("Transport")
+            Label(tr(LocalLang.current, "Transport"))
             Options(
                 "Mux · compatible protocols only",
                 listOf("off", "smux", "yamux", "h2mux"),
@@ -505,7 +505,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             )
         }
         CardBox {
-            Label("Real Delay")
+            Label(tr(LocalLang.current, "Real Delay"))
             Input(
                 d.probeUrl,
                 { d = d.copy(probeUrl = it.trim()) },
@@ -548,7 +548,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             }
         }
         CardBox {
-            Label("Appearance")
+            Label(tr(LocalLang.current, "Appearance"))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 swatches.forEachIndexed { i, color ->
                     val name = listOf("Lagoon", "Glacier", "Rose")[i]

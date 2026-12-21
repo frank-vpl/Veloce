@@ -67,7 +67,7 @@ fun ImportDialog(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Add servers", fontSize = 24.sp, modifier = Modifier.weight(1f))
+                Text(tr(LocalLang.current, "Add servers"), fontSize = 24.sp, modifier = Modifier.weight(1f))
                 IconButton(onClick = dismiss, enabled = !busy) {
                     Icon(Icons.Outlined.Close, "Close")
                 }
@@ -91,7 +91,7 @@ fun ImportDialog(
                 ) {
                     Icon(Icons.Outlined.Edit, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Add manually")
+                    Text(tr(LocalLang.current, "Add manually"))
                 }
             Input(name, { name = it.take(60) }, "Name (optional)")
             if (mode == 2) {
@@ -156,11 +156,11 @@ fun ImportDialog(
                 ) {
                     Icon(Icons.Outlined.ContentPaste, null)
                     Spacer(Modifier.width(7.dp))
-                    Text("Paste from clipboard")
+                    Text(tr(LocalLang.current, "Paste from clipboard"))
                 }
             }
             if (mode == 0 && remote != null) {
-                Text("Provider  ·  " + remote.host + "  ·  " + remote.port, color = tint)
+                Text(tr(LocalLang.current, "Provider  ·  ") + remote.host + "  ·  " + remote.port, color = tint)
                 if (!remote.isHttps) {
                     Text(
                         "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP.",
@@ -172,7 +172,7 @@ fun ImportDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(consent, { consent = it })
-                        Text("Allow HTTP for this subscription")
+                        Text(tr(LocalLang.current, "Allow HTTP for this subscription"))
                     }
                 }
             }
@@ -232,7 +232,7 @@ fun Servers(
         }
         Choices(listOf("Servers", "Sources"), if (manage) 1 else 0) { manage = it == 1 }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onEdit(null) }) { Text("Add manually") }
+            TextButton(onClick = { onEdit(null) }) { Text(tr(LocalLang.current, "Add manually")) }
             Spacer(Modifier.weight(1f))
             if (!manage && filtered.isNotEmpty()) {
                 IconButton(onClick = { fastFirst = !fastFirst }) {
@@ -260,9 +260,9 @@ fun Servers(
                     tint = tint,
                     modifier = Modifier.size(34.dp),
                 )
-                Text("Bring your own server", fontSize = 20.sp)
-                Text("Add a subscription or a configuration file from your provider.", color = Mist)
-                Button(onClick = onImport) { Text("Add subscription") }
+                Text(tr(LocalLang.current, "Bring your own server"), fontSize = 20.sp)
+                Text(tr(LocalLang.current, "Add a subscription or a configuration file from your provider."), color = Mist)
+                Button(onClick = onImport) { Text(tr(LocalLang.current, "Add subscription")) }
             }
         } else if (manage) {
             val remote = p.sources.filter { it.url.isNotEmpty() }
@@ -273,7 +273,7 @@ fun Servers(
                 if (remote.isNotEmpty())
                     item {
                         TextButton(onClick = { vm.refresh(remote) }, enabled = !ui.busy) {
-                            Text("Refresh all subscriptions")
+                            Text(tr(LocalLang.current, "Refresh all subscriptions"))
                         }
                     }
                 items(p.sources, key = { it.id }) { s ->
@@ -302,7 +302,7 @@ fun Servers(
                                     manage = false
                                 }
                             ) {
-                                Text("View servers")
+                                Text(tr(LocalLang.current, "View servers"))
                             }
                             Spacer(Modifier.weight(1f))
                             if (s.manual)
@@ -334,7 +334,7 @@ fun Servers(
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search servers") },
+                placeholder = { Text(tr(LocalLang.current, "Search servers")) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = {
                     IconButton(onClick = { onlyFav = !onlyFav }) {
@@ -353,7 +353,7 @@ fun Servers(
                 FilterChip(
                     selected = source == "",
                     onClick = { source = "" },
-                    label = { Text("All") },
+                    label = { Text(tr(LocalLang.current, "All")) },
                 )
                 p.sources.forEach { s ->
                     FilterChip(
@@ -368,7 +368,7 @@ fun Servers(
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 if (filtered.isEmpty())
-                    item { Text("No matches. Try a different filter.", color = Mist) }
+                    item { Text(tr(LocalLang.current, "No matches. Try a different filter."), color = Mist) }
                 items(
                     if (fastFirst) filtered.sortedBy { ui.ping[it.id]?.median ?: Int.MAX_VALUE }
                     else filtered,
@@ -430,7 +430,7 @@ fun Servers(
     copying?.let { s ->
         AlertDialog(
             onDismissRequest = { copying = null },
-            title = { Text("Copy private link?") },
+            title = { Text(tr(LocalLang.current, "Copy private link?")) },
             text = {
                 Text(
                     "The link includes the subscription URL and any token it contains. Other apps may read the clipboard."
@@ -456,17 +456,17 @@ fun Servers(
                         copying = null
                     }
                 ) {
-                    Text("Copy link")
+                    Text(tr(LocalLang.current, "Copy link"))
                 }
             },
-            dismissButton = { TextButton(onClick = { copying = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { copying = null }) { Text(tr(LocalLang.current, "Cancel")) } },
         )
     }
     deleting?.let { s ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Remove " + s.name + "?") },
-            text = { Text("This removes the source and its saved servers from this device.") },
+            title = { Text(tr(LocalLang.current, "Remove ") + s.name + "?") },
+            text = { Text(tr(LocalLang.current, "This removes the source and its saved servers from this device.")) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -475,10 +475,10 @@ fun Servers(
                         source = ""
                     }
                 ) {
-                    Text("Remove", color = Coral)
+                    Text(tr(LocalLang.current, "Remove"), color = Coral)
                 }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr(LocalLang.current, "Cancel")) } },
         )
     }
 }
