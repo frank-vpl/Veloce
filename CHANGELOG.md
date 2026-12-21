@@ -14,6 +14,37 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.4] — 2026-12-22
+
+### Fixed
+- **Chrome and some apps not loading** on VLESS WebSocket configs while
+  YouTube and Instagram worked: QUIC is now rejected so browsers fall
+  back to TCP, sniffing overrides the destination, and the default IP
+  strategy is IPv4 only — the same combination Hiddify uses.
+- **Full translation** — titles, toggles, inputs and labels now go
+  through translation everywhere, so no English remains in the UI.
+
+### Added
+- **IPv6 toggle** in DNS settings, beside the exact IP strategy picker.
+- **Edit subscription** — change a subscription's name and URL from the
+  servers page, even while connected.
+- **Auto-save** — settings and routing save themselves; the Save button
+  became **Reset to default** with a confirmation dialog.
+- **Documentation** — complete `docs/` set linked from every README,
+  Chinese and Russian READMEs, issue forms, PR template, security policy.
+
+## [1.0.3] — 2026-12-22
+
+### Added
+- **Six languages** — Persian, Arabic, Chinese, Russian, German and
+  Turkish with full UI translation, RTL layout and the Vazirmatn font
+  loaded from assets like CCloud-Android so every Android version
+  renders it.
+- **App icons** in the per-app Exclude/Only selection list.
+- **Split APKs** — universal plus per-ABI signed builds with checksums.
+- **CI core cache** — the native core rebuilds only when it changes.
+- **Third-party licenses** and this changelog.
+
 ## [1.0.2] — 2026-12-21
 
 ### Fixed
