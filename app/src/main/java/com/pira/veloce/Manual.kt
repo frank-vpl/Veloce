@@ -1,0 +1,275 @@
+package com.pira.veloce
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.pira.veloce.bridge.Bridge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+@Composable
+private fun Pick(label: String,value: String,options: List<String>,select: (String)->Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(15.dp)){
+            Text(label,modifier=Modifier.weight(1f),color=Mist,fontSize=13.sp)
+            Text(value.ifBlank{"Default"},maxLines=1,fontSize=14.sp)
+            Icon(Icons.Outlined.ArrowDropDown,null)
+        }
+        DropdownMenu(expanded=open,onDismissRequest={open=false},modifier=Modifier.heightIn(max=360.dp)){
+            options.forEach { v ->
+                DropdownMenuItem(text={Text(v.ifBlank{"Default"},color=if(v==value)tint else Ice)},
+                    onClick={open=false;select(v)})
+            }
+        }
+    }
+}
+
+@Composable
+private fun Group(title: String,present: Boolean,onClear: ()->Unit,content: @Composable ()->Unit) {
+    var opened by remember {mutableStateOf(false)}
+    Column(Modifier.fillMaxWidth().border(1.dp,Line,RoundedCornerShape(15.dp)).padding(horizontal=11.dp),
+        verticalArrangement=Arrangement.spacedBy(9.dp)) {
+        Row(Modifier.fillMaxWidth().clickable { opened=!opened }.heightIn(min=47.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Icon(if(opened) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,null,tint=tint)
+            Text(title,modifier=Modifier.weight(1f).padding(start=4.dp),fontSize=14.sp)
+            if(present) TextButton(onClick={onClear();opened=false}){Text("Clear")}
+        }
+        if(opened) {content();Spacer(Modifier.height(2.dp))}
+    }
+}
+
+@Composable
+private fun SchemaFields(cat: Catalog,schema: JSONObject,value: JSONObject,depth: Int,
+                         showAll: Boolean,errors: MutableMap<String,String>,path: String,change: (JSONObject)->Unit) {
+    val props=schema.optJSONObject("properties")?:return
+    val required=cat.required(schema)
+    val fields=cat.propertyNames(schema).filter { name->
+        name!="type" && !(depth==0 && name=="tag") &&
+            (depth!=0 || showAll || name in Catalog.common || name in required || value.has(name))
+    }
+    fields.forEach {name->
+        key(path,name) {
+            val node=props.optJSONObject(name)
+            if(node!=null) Field(cat,name,node,value.opt(name),depth,name in required,errors,"$path/$name") {
+                change(value.changed(name,it))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Field(cat: Catalog,name: String,source: JSONObject,current: Any?,depth: Int,
+                  required: Boolean,errors: MutableMap<String,String>,path: String,edit: (Any?)->Unit) {
+    val base=cat.resolve(source)
+    val options=cat.alternatives(base)
+    val typed=options.filter {cat.typeOf(it).isNotBlank()}
+    val obj=current as? JSONObject
+    val variant=obj?.optString("type").orEmpty()
+    val schema=typed.find {cat.typeOf(it)==variant}?:base
+    val type=cat.primitive(base,current)
+    val label=name.friendly()+(if(required)" *" else "")
+    val enums=cat.enums(schema)
+    val arr=base.optJSONObject("items")?.let {cat.resolve(it)}
+    fun clear(){
+        errors.keys.toList().filter {it==path||it.startsWith("$path/")}.forEach {errors.remove(it)}
+        edit(null)
+    }
+    when {
+        depth<5 && typed.isNotEmpty() -> Group(label,current!=null,{clear()}) {
+            Pick("Type",variant,typed.map(cat::typeOf)) {newType->
+                clear()
+                edit(JSONObject().put("type",newType))
+            }
+            if(obj!=null && variant.isNotBlank()) key(variant) {
+                SchemaFields(cat,schema,obj,depth+1,true,errors,path){edit(it)}
+            }
+        }
+        depth<5 && schema.optJSONObject("properties")!=null -> Group(label,current!=null,{clear()}) {
+            val nested=obj?:JSONObject()
+            SchemaFields(cat,schema,nested,depth+1,true,errors,path) { next->
+                if(next.length()==0) clear() else edit(next)
+            }
+        }
+        depth<4 && type=="array" && arr?.optJSONObject("properties")!=null -> Group(label,current!=null,{clear()}) {
+            val items=current as? JSONArray?:JSONArray()
+            repeat(items.length()){index->
+                key(index) {
+                    HorizontalDivider(color=Line)
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("Item "+(index+1),modifier=Modifier.weight(1f))
+                        IconButton(onClick={
+                            val list=JSONArray(items.toString())
+                            list.remove(index)
+                            errors.keys.toList().filter {it.startsWith("$path/")}.forEach {errors.remove(it)}
+                            edit(if(list.length()==0)null else list)
+                        }){Icon(Icons.Outlined.DeleteOutline,"Remove item",tint=Coral)}
+                    }
+                    SchemaFields(cat,arr,items.optJSONObject(index)?:JSONObject(),depth+1,true,errors,"$path/$index"){
+                        edit(JSONArray(items.toString()).put(index,it))
+                    }
+                }
+            }
+            OutlinedButton(onClick={edit(JSONArray(items.toString()).put(JSONObject()))}){Text("Add item")}
+        }
+        type=="boolean" -> Pick(label,current?.toString().orEmpty(),listOf("","true","false")){
+            if(it.isEmpty()) clear() else edit(it.toBoolean())
+        }
+        enums.isNotEmpty() -> Pick(label,current?.toString().orEmpty(),listOf("")+enums){
+            when {it.isBlank()->clear();type=="integer"->edit(it.toLongOrNull());else->edit(it)}
+        }
+        else -> {
+            val secret=listOf("password","private_key","pre_shared_key","psk","token","passphrase","auth_str").any{name.contains(it)}
+            var show by remember {mutableStateOf(false)}
+            val multiline=type=="object"||type=="array"||type==""||name.contains("private_key")
+            var text by remember(current?.toString()) {mutableStateOf(current?.toString().orEmpty())}
+            val example=when(type){
+                "object"->"JSON object"
+                "array"->"JSON array"
+                "integer"->listOfNotNull(base.opt("minimum"),base.opt("maximum")).joinToString("–")
+                else->base.optJSONArray("examples")?.opt(0)?.toString().orEmpty()
+            }
+            OutlinedTextField(text,{input->
+                text=input
+                if(input.isEmpty()) clear()
+                else {
+                    val candidate=runCatching {
+                        when(type){
+                            "integer" -> input.toLong().also {
+                                require(it>=base.optLong("minimum",Long.MIN_VALUE) && it<=base.optLong("maximum",Long.MAX_VALUE))
+                            }
+                            "number" -> input.toDouble().also {require(it.isFinite())}
+                            "object" -> JSONObject(input)
+                            "array" -> JSONArray(input)
+                            "" -> if(input.startsWith("{"))JSONObject(input) else if(input.startsWith("["))JSONArray(input) else input
+                            else -> input
+                        }
+                    }
+                    candidate.onSuccess{errors.remove(path);edit(it)}.onFailure{errors[path]="Check "+label}
+                }
+            },modifier=Modifier.fillMaxWidth(),label={Text(label)},singleLine=!multiline,
+                minLines=if(multiline)2 else 1,maxLines=if(multiline)6 else 1,
+                placeholder={if(example.isNotBlank())Text(example)},shape=RoundedCornerShape(14.dp),
+                keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,keyboardType=when{
+                    type=="integer"->KeyboardType.Number
+                    secret->KeyboardType.Password
+                    else->KeyboardType.Text
+                }),isError=path in errors,
+                visualTransformation=if(secret&&!show) PasswordVisualTransformation() else VisualTransformation.None,
+                trailingIcon=if(secret){{IconButton(onClick={show=!show}){
+                    Icon(if(show)Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,"Show or hide field")
+                }}}else null)
+        }
+    }
+}
+
+@Composable
+fun ManualDialog(busy: Boolean,previous: Source?,vm: VeloceModel,dismiss: ()->Unit) {
+    var catalog by remember {mutableStateOf<Catalog?>(null)}
+    var loaded by remember {mutableStateOf(false)}
+    LaunchedEffect(Unit){
+        catalog=withContext(Dispatchers.Default){runCatching{Catalog(JSONObject(Bridge.configSchema()))}.getOrNull()}
+        loaded=true
+    }
+    val old=remember(previous){previous?.nodes?.firstOrNull()?.let { JSONObject(it.outbound) }}
+    val original=remember(old){old?.optJSONObject("_config")?:old?.optJSONObject("_endpoint")?:old?.optJSONObject("_out")}
+    val kinds=listOf("outbound","endpoint","config")
+    var kind by remember {mutableStateOf(when {old?.has("_config")==true->"config";old?.has("_endpoint")==true->"endpoint";else->"outbound"})}
+    var title by remember {mutableStateOf(previous?.name.orEmpty())}
+    var data by remember {mutableStateOf(original?:JSONObject().put("type","vless"))}
+    var raw by remember {mutableStateOf(data.toString(2))}
+    var code by remember {mutableStateOf(kind=="config")}
+    var showAll by remember {mutableStateOf(false)}
+    var error by remember {mutableStateOf("")}
+    val invalid=remember{mutableStateMapOf<String,String>()}
+    val scroll=rememberScrollState()
+    fun reset(k: String, type: String){
+        kind=k;invalid.clear();error=""
+        data=if(k=="config")JSONObject().put("outbounds",JSONArray()) else JSONObject().put("type",type)
+        raw=data.toString(2);code=k=="config"
+    }
+    Dialog(onDismissRequest={if(!busy)dismiss()},properties=DialogProperties(usePlatformDefaultWidth=false,
+        securePolicy=androidx.compose.ui.window.SecureFlagPolicy.SecureOn)) {
+        Column(Modifier.fillMaxSize().background(Ink).safeDrawingPadding().imePadding().padding(horizontal=18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+                IconButton(onClick=dismiss,enabled=!busy){Icon(Icons.Outlined.Close,"Close")}
+                Text(if(previous==null)"Add manually" else "Edit profile",fontSize=22.sp,modifier=Modifier.weight(1f))
+                if(busy) CircularProgressIndicator(Modifier.size(24.dp))
+            }
+            Choices(listOf("Server","Endpoint","Config"),kinds.indexOf(kind)){index->
+                if(kinds[index]!=kind)reset(kinds[index],if(index==0)"vless" else "wireguard")
+            }
+            val cat=catalog
+            val protocol=data.optString("type")
+            val schema=cat?.protocol(kind,protocol)
+            val useJson=code||schema==null||kind=="config"
+            Column(Modifier.weight(1f).verticalScroll(scroll).padding(vertical=15.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                Input(title,{title=it.take(80)},"Display name (optional)")
+                if(!loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if(loaded && cat==null) Text("The form schema could not load. Enter a sing-box JSON object.",color=Violet)
+                if(kind!="config"&&cat!=null) {
+                    Pick("Protocol",protocol.uppercase(),cat.names(kind)) {newType->
+                        if(newType!=protocol)reset(kind,newType)
+                    }
+                    if(schema!=null) Choices(listOf("Form","JSON"),if(code)1 else 0){ destination->
+                        if(destination==1 && !code){
+                            if(invalid.isEmpty()){raw=data.toString(2);code=true;error=""}
+                            else error="Fix the highlighted fields first."
+                        }else if(destination==0 && code){
+                            val v=runCatching{JSONObject(raw)}.getOrNull()
+                            if(v!=null && cat.protocol(kind,v.optString("type"))!=null){
+                                data=v;code=false;invalid.clear();error=""
+                            } else error="Enter a JSON object with a supported type."
+                        }
+                    }
+                }
+                if(kind=="config") Text("Paste a trusted sing-box document with tagged outbounds or endpoints. Its DNS and routes take precedence, including direct routes. Veloce owns the TUN, LAN sharing and logs. Rename TUN rule references to vpn-in.",color=Violet,fontSize=13.sp,lineHeight=19.sp)
+                if(loaded && useJson){
+                    OutlinedTextField(raw,{raw=it;error=""},label={Text("sing-box JSON")},minLines=12,maxLines=22,
+                        modifier=Modifier.fillMaxWidth(),textStyle=LocalTextStyle.current.copy(fontFamily=FontFamily.Monospace,fontSize=13.sp),
+                        keyboardOptions=KeyboardOptions(autoCorrectEnabled=false))
+                    TextButton(onClick={
+                        runCatching {raw=JSONObject(raw).toString(2);error=""}.onFailure {error="Invalid JSON object."}
+                    }){Text("Format JSON")}
+                }else if(loaded && cat!=null && schema!=null){
+                    Text("Blank fields keep the core default. * marks schema requirements. Use JSON for maps, lists or a custom transport.",color=Mist,fontSize=13.sp,lineHeight=18.sp)
+                    key(kind,protocol){
+                        SchemaFields(cat,schema,data,0,showAll,invalid,"root"){data=it;error=""}
+                    }
+                    OutlinedButton(onClick={showAll=!showAll},modifier=Modifier.fillMaxWidth()){
+                        Text(if(showAll)"Hide optional fields" else "Show all optional fields")
+                    }
+                }
+                if(protocol=="ssh")Text("Pin the host key to verify the server identity.",color=Violet)
+                if(protocol=="naive")Text("NaiveProxy requires a Cronet-enabled build.",color=Violet)
+            }
+            if(error.isNotBlank()||invalid.isNotEmpty()) Text(error.ifBlank{invalid.values.firstOrNull().orEmpty()},color=Coral)
+            Button(modifier=Modifier.fillMaxWidth().padding(vertical=10.dp).height(52.dp),enabled=loaded&&!busy&&invalid.isEmpty(),onClick={
+                val doc=if(useJson)runCatching{JSONObject(raw)}.getOrNull() else data
+                when {
+                    doc==null -> error="Check your JSON."
+                    kind!="config" && doc.optString("type").isBlank() -> error="Choose a protocol."
+                    else -> vm.saveManual(title,doc.toString(),kind,previous)
+                }
+            }) {Text(if(busy)"Checking…" else "Validate and save")}
+        }
+    }
+}

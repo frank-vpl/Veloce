@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.Veloce" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#080A14</item>
+        <item name="android:colorAccent">#83F4DA</item>
+        <item name="android:statusBarColor">#080A14</item>
+        <item name="android:navigationBarColor">#080A14</item>
+    </style>
+</resources>

@@ -1,0 +1,233 @@
+package com.pira.veloce
+
+import android.content.ClipboardManager
+import android.net.Uri
+import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+@Composable
+fun ImportDialog(busy: Boolean,vm: VeloceModel,link: Incoming?,onManual: () -> Unit,dismiss: ()->Unit) {
+    var name by remember { mutableStateOf(link?.name.orEmpty()) }
+    var mode by remember { mutableIntStateOf(0) }
+    var value by remember { mutableStateOf(link?.url.orEmpty()) }
+    var consent by remember(value) {mutableStateOf(false)}
+    val remote = remember(value,mode) {
+        if(mode==0) runCatching {Subscriptions.checked(value)}.getOrNull() else null
+    }
+    var uri by remember { mutableStateOf<Uri?>(null) }
+    val ctx=LocalContext.current
+    val chooser=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if(it!=null) uri=it }
+    Dialog(onDismissRequest={ if(!busy) dismiss() },properties=DialogProperties(usePlatformDefaultWidth=false)) {
+        Column(Modifier.widthIn(max=510.dp).fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(28.dp))
+            .background(Panel).verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
+            verticalArrangement=Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("Add servers",fontSize=24.sp,modifier=Modifier.weight(1f))
+                IconButton(onClick=dismiss,enabled=!busy) { Icon(Icons.Outlined.Close,"Close") }
+            }
+            if(link!=null) Text("Review the link before importing. Nothing is downloaded until you confirm.",color=tint)
+            Choices(listOf("URL","Text","File"),mode) { if(mode!=it) { mode=it;value="" } }
+            if(link==null) OutlinedButton(onClick=onManual,modifier=Modifier.fillMaxWidth(),enabled=!busy){
+                Icon(Icons.Outlined.Edit,null);Spacer(Modifier.width(8.dp));Text("Add manually")
+            }
+            Input(name,{name=it.take(60)},"Name (optional)")
+            if(mode==2) {
+                OutlinedButton(onClick={chooser.launch(arrayOf("*/*"))},modifier=Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.FolderOpen,null);Spacer(Modifier.width(10.dp))
+                    Text(if (uri==null) "Choose file" else "File selected · Change")
+                }
+            } else {
+                OutlinedTextField(value,{value=it},label={Text(if(mode==0)"HTTP or HTTPS · hostname or IP" else "Paste configuration")},
+                    singleLine=mode==0,minLines=if(mode==1) 4 else 1,maxLines=if(mode==1) 7 else 1,
+                    keyboardOptions=KeyboardOptions(capitalization=KeyboardCapitalization.None,
+                        autoCorrectEnabled=false,keyboardType=if(mode==0)KeyboardType.Uri else KeyboardType.Text),
+                    modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp))
+                TextButton(onClick={
+                    val clip=ctx.getSystemService(ClipboardManager::class.java)?.primaryClip
+                    val text=if(clip!=null && clip.itemCount>0) clip.getItemAt(0).text?.toString()?.trim().orEmpty() else ""
+                    if(text.isBlank()) vm.message("No text on clipboard.")
+                    else if(text.length > 4194304) vm.message("Clipboard text exceeds 4 MiB.")
+                    else {
+                        val deep=Subscriptions.read(text)
+                        if(deep!=null){name=deep.name;value=deep.url;mode=0}
+                        else {
+                            value=text
+                            mode=if((text.startsWith("http://",true)||text.startsWith("https://",true)) && !text.contains('\n')) 0 else 1
+                        }
+                    }
+                }) {Icon(Icons.Outlined.ContentPaste,null);Spacer(Modifier.width(7.dp));Text("Paste from clipboard")}
+            }
+            if (mode==0 && remote!=null) {
+                Text("Provider  ·  "+remote.host+"  ·  "+remote.port,color=tint)
+                if(!remote.isHttps) {
+                    Text("HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP.",color=Coral,fontSize=13.sp)
+                    Row(Modifier.clickable{consent=!consent},verticalAlignment=Alignment.CenterVertically) {
+                        Checkbox(consent,{consent=it});Text("Allow HTTP for this subscription")
+                    }
+                }
+            }
+            Text("Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration.",
+                fontSize=13.sp,lineHeight=19.sp,color=Mist)
+            if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            Button(enabled=!busy && when(mode){ 0->remote!=null && (remote.isHttps || consent); 2->uri!=null; else->value.isNotBlank() },
+                onClick={vm.add(name,value,if(mode==2) uri else null,mode==0,consent)},
+                modifier=Modifier.fillMaxWidth().height(52.dp)) {Text(if(busy) "Importing…" else "Import servers")}
+        }
+    }
+}
+
+@Composable
+fun Servers(ui: ScreenState,vm: VeloceModel,onImport: () -> Unit,onChosen: () -> Unit,onEdit: (Source?)->Unit) {
+    val p=ui.profile
+    var search by rememberSaveable {mutableStateOf("")}
+    var source by rememberSaveable {mutableStateOf("")}
+    var onlyFav by rememberSaveable {mutableStateOf(false)}
+    var manage by rememberSaveable {mutableStateOf(false)}
+    var fastFirst by rememberSaveable {mutableStateOf(false)}
+    var copying by remember {mutableStateOf<Source?>(null)}
+    val context=LocalContext.current
+    var deleting by remember {mutableStateOf<Source?>(null)}
+    val filtered=remember(p,source,search,onlyFav){
+        (p.sources.find {it.id==source}?.nodes ?: p.nodes).filter {
+            (!onlyFav || it.id in p.favorites) && (it.name.contains(search,true) ||
+                it.kind.contains(search,true) || it.server.contains(search,true))
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal=20.dp)){
+        Title("Servers",p.nodes.size.toString()+" servers in "+p.sources.size+" sources"){
+            RoundIcon(Icons.Outlined.Add,"Add servers",onImport)
+        }
+        Choices(listOf("Servers","Sources"),if(manage)1 else 0) {manage=it==1}
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick={onEdit(null)}) {Text("Add manually")}
+            Spacer(Modifier.weight(1f))
+            if(!manage && filtered.isNotEmpty()){
+                IconButton(onClick={fastFirst=!fastFirst}) {
+                    Icon(Icons.Outlined.Sort,"Sort by Real Delay",tint=if(fastFirst)tint else Mist)
+                }
+                TextButton(onClick={if(ui.testing)vm.stopTesting() else vm.measure(filtered.toList())}) {
+                    Text(if(ui.testing)"Stop" else "Real Delay")
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        if(p.sources.isEmpty()) {
+            CardBox {
+                Icon(Icons.Outlined.CloudDownload,null,tint=tint,modifier=Modifier.size(34.dp))
+                Text("Bring your own server",fontSize=20.sp)
+                Text("Add a subscription or a configuration file from your provider.",color=Mist)
+                Button(onClick=onImport) { Text("Add subscription") }
+            }
+        } else if(manage) {
+            val remote=p.sources.filter { it.url.isNotEmpty() }
+            LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=20.dp)) {
+                if(remote.isNotEmpty()) item {
+                    TextButton(onClick={vm.refresh(remote)},enabled=!ui.busy){Text("Refresh all subscriptions")}
+                }
+                items(p.sources,key={it.id}) { s ->
+                    CardBox {
+                        val age=DateUtils.getRelativeTimeSpanString(s.updated,System.currentTimeMillis(),DateUtils.MINUTE_IN_MILLIS)
+                        TwoLines(s.name,(when {s.manual->"Manual";s.url.isEmpty()->"Local";s.url.startsWith("http:")->"HTTP";else->"HTTPS"})+" · "+s.nodes.size+" servers · "+age)
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            TextButton(onClick={source=s.id;search="";onlyFav=false;manage=false}) {Text("View servers")}
+                            Spacer(Modifier.weight(1f))
+                            if(s.manual) IconButton(onClick={onEdit(s)},enabled=!ui.busy){Icon(Icons.Outlined.Edit,"Edit server",tint=tint)}
+                            if(s.url.isNotEmpty()) IconButton(onClick={copying=s}){Icon(Icons.Outlined.Link,"Copy deep link",tint=tint)}
+                            if(s.url.isNotEmpty()) IconButton(onClick={vm.refresh(listOf(s))},enabled=!ui.busy){
+                                Icon(Icons.Outlined.Refresh,"Refresh "+s.name,tint=tint)
+                            }
+                            IconButton(onClick={deleting=s},enabled=!ui.busy){
+                                Icon(Icons.Outlined.DeleteOutline,"Remove source",tint=Coral)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            OutlinedTextField(search,{search=it},singleLine=true,shape=RoundedCornerShape(18.dp),
+                modifier=Modifier.fillMaxWidth(),placeholder={Text("Search servers")},
+                leadingIcon={Icon(Icons.Outlined.Search,null)},trailingIcon={
+                    IconButton(onClick={onlyFav=!onlyFav}) {
+                        Icon(if(onlyFav) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                            "Favorites filter",tint=if(onlyFav)tint else Mist)
+                    }
+                })
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=6.dp),
+                horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                FilterChip(selected=source=="",onClick={source=""},label={Text("All")})
+                p.sources.forEach { s -> FilterChip(selected=source==s.id,onClick={source=s.id},label={Text(s.name)}) }
+            }
+            LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=24.dp)){
+                if (filtered.isEmpty()) item {Text("No matches. Try a different filter.",color=Mist)}
+                items(if(fastFirst) filtered.sortedBy {ui.ping[it.id]?.median?:Int.MAX_VALUE} else filtered,key={it.id}) { n ->
+                    val chosen=p.selected==n.id
+                    val fav=n.id in p.favorites
+                    val ms=ui.ping[n.id]
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp))
+                        .background(if(chosen)tint.copy(.08f) else Panel)
+                        .border(1.dp,if(chosen)tint.copy(.6f) else Line,RoundedCornerShape(19.dp))
+                        .clickable { vm.select(n.id,onChosen) }.padding(start=13.dp,end=4.dp,top=10.dp,bottom=10.dp),
+                        verticalAlignment=Alignment.CenterVertically){
+                        Box(Modifier.size(10.dp).background(if(chosen)tint else Line,CircleShape))
+                        val results=if(ms?.median!=null) " · "+ms.success+"/3 · "+ms.range else ""
+                        TwoLines(n.name,n.displayKind+(if(n.port>0)" · "+n.port else "")+(if(n.plain && n.kind!="native")" · Plain" else "")+results,
+                            Modifier.weight(1f).padding(horizontal=10.dp))
+                        TextButton(onClick={vm.measure(listOf(n))},enabled=!ui.testing) {
+                            Text(ms?.label?:"Test",fontSize=12.sp,color=when{
+                                ms?.problem!=null -> Coral
+                                ms?.median!=null && ms.median>500 -> Violet
+                                else -> tint
+                            })
+                        }
+                        IconButton(onClick={vm.favorite(n.id)}) {
+                            Icon(if(fav)Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                                if(fav)"Unfavorite" else "Favorite",tint=if(fav)tint else Mist)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    copying?.let { s ->
+        AlertDialog(onDismissRequest={copying=null},title={Text("Copy private link?")},
+            text={Text("The link includes the subscription URL and any token it contains. Other apps may read the clipboard.")},
+            confirmButton={TextButton(onClick={
+                val data=android.content.ClipData.newPlainText("Veloce",Subscriptions.create(s.url,s.name))
+                if(android.os.Build.VERSION.SDK_INT>=33) data.description.extras=android.os.PersistableBundle().apply {
+                    putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE,true)
+                }
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(data)
+                copying=null
+            }){Text("Copy link")}},
+            dismissButton={TextButton(onClick={copying=null}){Text("Cancel")}})
+    }
+    deleting?.let { s ->
+        AlertDialog(onDismissRequest={deleting=null},title={Text("Remove "+s.name+"?")},
+            text={Text("This removes the source and its saved servers from this device.")},
+            confirmButton={TextButton(onClick={vm.remove(s);deleting=null;source=""}){Text("Remove",color=Coral)}},
+            dismissButton={TextButton(onClick={deleting=null}){Text("Cancel")}})
+    }
+}
