@@ -1,7 +1,9 @@
 // Hiddify core adapter: setup, gRPC settings/parse, start/stop, delay probe.
 package com.pira.veloce
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
 import com.hiddify.core.PlatformInterface
 import com.hiddify.core.SetupOptions
 import com.hiddify.core.api.v2.hcommon.ResponseCode
@@ -9,6 +11,10 @@ import com.hiddify.core.api.v2.hcore.ChangeHiddifySettingsRequest
 import com.hiddify.core.api.v2.hcore.CoreClient
 import com.hiddify.core.api.v2.hcore.ParseRequest
 import com.hiddify.core.close as coreClose
+import com.hiddify.core.CoreStoppedListener
+import com.hiddify.core.clearCoreStoppedListener
+import com.hiddify.core.redirectStderr
+import com.hiddify.core.setCoreStoppedListener
 import com.hiddify.core.setup
 import com.hiddify.core.setupWithPlatform
 import com.hiddify.core.start as coreStart
@@ -30,11 +36,16 @@ object Core {
     private const val BG_PORT = 17079
     @Volatile private var frontReady = false
     @Volatile private var bgReady = false
+    @Volatile private var activePlatform: PlatformInterface? = null
+    @Volatile var onCoreStopped: ((String) -> Unit)? = null
 
     private fun options(c: Context, mode: Int, port: Int): SetupOptions {
-        val base = File(c.noBackupFilesDir, "hiddify").apply { mkdirs() }
-        val work = File(base, "working").apply { mkdirs() }
-        val temp = File(c.cacheDir, "hiddify").apply { mkdirs() }
+        // Same directories hiddify-app gives the core.
+        val base = c.filesDir.apply { mkdirs() }
+        val work = (c.getExternalFilesDir(null) ?: File(base, "working")).apply { mkdirs() }
+        val temp = c.cacheDir.apply { mkdirs() }
+        val memory = ActivityManager.MemoryInfo()
+        c.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memory)
         return SetupOptions(
             basePath = base.absolutePath,
             workingDir = work.absolutePath,
@@ -43,9 +54,13 @@ object Core {
             secret = "",
             debug = false,
             mode = mode,
-            fixAndroidStack = false,
-            memoryLimit = 0,
-            lowMemory = false,
+            // hiddify-app Bugs.fixAndroidStack (golang/go#68760).
+            fixAndroidStack =
+                Build.VERSION.SDK_INT in 24..25 || Build.VERSION.SDK_INT >= 28,
+            memoryLimit = memory.totalMem / 4,
+            lowMemory =
+                c.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true ||
+                    memory.totalMem in 1 until (2560L shl 20),
             appVersion = BuildConfig.VERSION_CODE.toString(),
             appMarketingVersion = BuildConfig.VERSION_NAME,
         )
@@ -69,7 +84,11 @@ object Core {
     @Synchronized
     fun ensureFront(c: Context) {
         if (frontReady) return
-        setup(options(c, 3, FRONT_PORT))
+        // The core keeps one platform interface per process; a plain front
+        // setup would replace the tunnel's with null (hiddify-app does this).
+        val platform = activePlatform
+        if (platform != null) setupWithPlatform(options(c, 3, FRONT_PORT), platform)
+        else setup(options(c, 3, FRONT_PORT))
         frontReady = true
     }
 
@@ -195,14 +214,19 @@ object Core {
             .put("enable-tun", true)
             .put("log-level", p.logLevel)
             .put("remote-dns-address", p.dns)
-            .put("remote-dns-domain-strategy", p.strategy)
-            .put("direct-dns-address", if (p.dnsDirect) p.dns else "udp://" + p.bootstrap)
+            .put("remote-dns-domain-strategy", "")
+            .put("direct-dns-address", if (p.dnsDirect) p.dns else p.bootstrap)
+            .put("direct-dns-domain-strategy", "")
             .put("enable-fake-dns", p.fakeDns)
             .put("independent-dns-cache", !p.noCache)
+            .put("enable-mixed-port", true)
+            .put("mixed-port", 12334)
+            .put("enable-ntp", true)
+            .put("find-process", true)
             .put("ipv6-mode", p.strategy)
             .put("mtu", p.mtu)
             .put("strict-route", true)
-            .put("tun-implementation", p.stack)
+            .put("tun-implementation", if (p.stack == "mixed") "sing15" else p.stack)
             .put("bypass-lan", p.bypassLan)
             .put("block-quic", true)
             .put("resolve-destination", true)
@@ -247,10 +271,22 @@ object Core {
 
     @Synchronized
     fun startTunnel(c: Context, platform: PlatformInterface, p: Policy, node: Node) {
-        if (!bgReady) {
-            setupWithPlatform(options(c, 4, BG_PORT), platform)
-            bgReady = true
+        // hiddify-app sets the background core up on every connect.
+        System.setProperty("GODEBUG", "efence=1,stacktraceback=2")
+        System.setProperty("GOGC", "off")
+        activePlatform = platform
+        setupWithPlatform(options(c, 4, BG_PORT), platform)
+        runCatching {
+            redirectStderr(File(c.getExternalFilesDir(null) ?: c.filesDir, "stderr.log").path)
         }
+        setCoreStoppedListener(
+            object : CoreStoppedListener {
+                override fun onCoreStopped(messageType: Int, message: String) {
+                    onCoreStopped?.invoke(message)
+                }
+            }
+        )
+        bgReady = true
         val reply =
             client(BG_PORT)
                 .ChangeHiddifySettings()
@@ -263,6 +299,8 @@ object Core {
 
     @Synchronized
     fun stopTunnel() {
+        activePlatform = null
+        runCatching { clearCoreStoppedListener() }
         runCatching { coreStop() }
         if (bgReady) {
             runCatching { coreClose(4) }

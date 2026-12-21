@@ -14,6 +14,17 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.9] - 2026-12-22
+
+### Fixed
+- **Tunnel brought in line with hiddify-app**: the core is set up exactly
+  as Hiddify sets it up (fixAndroidStack, device memory limit, same
+  base/working/temp directories), the default network is tracked with
+  the best-matching network callback, and the front core no longer
+  replaces the tunnel platform interface. Defaults now match Hiddify:
+  IPv4-only, FakeDNS off, sing15 TUN stack, automatic DNS domain
+  strategy, mixed port and NTP on.
+
 ## [1.0.8] - 2026-12-22
 
 ### Changed

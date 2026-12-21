@@ -47,9 +47,15 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import com.hiddify.core.NetworkInterface as CoreNetworkInterface
 
 object NetMonitor {
+    // Ported from hiddify-app DefaultNetworkListener/DefaultNetworkMonitor:
+    // track THE default network (best-matching / requestNetwork), not any
+    // internet network, on its own handler thread.
     @Volatile var defaultNetwork: Network? = null
     @Volatile private var listener: InterfaceUpdateListenerRef? = null
     @Volatile private var callback: ConnectivityManager.NetworkCallback? = null
+    private val handler by lazy {
+        android.os.Handler(android.os.HandlerThread("DefaultNetworkListener").apply { start() }.looper)
+    }
 
     fun start(c: Context) {
         val cm = c.getSystemService(ConnectivityManager::class.java) ?: return
@@ -62,23 +68,34 @@ object NetMonitor {
                     push(c, network)
                 }
 
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    caps: NetworkCapabilities,
+                ) {
+                    if (defaultNetwork == network) push(c, network)
+                }
+
                 override fun onLost(network: Network) {
                     if (defaultNetwork == network) {
-                        defaultNetwork =
-                            if (Build.VERSION.SDK_INT >= 23) cm.activeNetwork else null
-                        push(c, defaultNetwork)
+                        defaultNetwork = null
+                        push(c, null)
                     }
                 }
             }
         callback = cb
+        val request =
+            NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
+                .build()
         runCatching {
-            cm.registerNetworkCallback(
-                NetworkRequest.Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                    .build(),
-                cb,
-            )
+            when {
+                Build.VERSION.SDK_INT >= 31 ->
+                    cm.registerBestMatchingNetworkCallback(request, cb, handler)
+                Build.VERSION.SDK_INT >= 28 -> cm.requestNetwork(request, cb, handler)
+                Build.VERSION.SDK_INT >= 26 -> cm.registerDefaultNetworkCallback(cb, handler)
+                else -> cm.registerDefaultNetworkCallback(cb)
+            }
         }
     }
 

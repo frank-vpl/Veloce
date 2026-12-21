@@ -175,6 +175,9 @@ class TunnelService : VpnService(), CorePlatform {
                 if (policy.shareLan) checkNotNull(lanAddress(this))
                 NetMonitor.start(this)
                 if (ending) return@execute
+                Core.onCoreStopped = { message ->
+                    if (running) finishSession("Core stopped: $message")
+                }
                 Core.startTunnel(this, this, policy, selected)
                 running = true
                 check(descriptor != null)
