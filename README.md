@@ -17,7 +17,7 @@
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](LICENSE)
 
-[Download](https://github.com/frank-vpl/Veloce/releases/latest) · [Changelog](CHANGELOG.md) · [Features](#features) · [Protocols](#protocols) · [Build](#build-from-source) · [Developer](#developer)
+[Download](https://github.com/frank-vpl/Veloce/releases/latest) · [Changelog](CHANGELOG.md) · [Documentation](docs/README.md) · [Features](#features) · [Protocols](#protocols) · [Build](#build-from-source) · [Developer](#developer)
 
 </div>
 

@@ -92,3 +92,6 @@ bash build.sh
 
 Veloce 是采用
 [GNU General Public License v3.0](LICENSE) 的自由软件。
+
+
+[文档](docs/README.md)

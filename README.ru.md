@@ -97,3 +97,6 @@ GitHub Actions; см. `.github/workflows/android.yml`. Описание ядра
 
 Veloce — свободное программное обеспечение под лицензией
 [GNU General Public License v3.0](LICENSE).
+
+
+[Документация](docs/README.md)

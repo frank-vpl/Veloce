@@ -96,3 +96,6 @@ APK را می‌سازد.
 
 ولوچه نرم‌افزار آزاد با لایسنس
 [GNU General Public License v3.0](LICENSE) است.
+
+
+[مستندات](docs/README.md)
