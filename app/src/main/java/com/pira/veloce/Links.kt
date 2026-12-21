@@ -103,7 +103,7 @@ object Releases {
         val j = JSONObject(json)
         require(!j.optBoolean("draft") && !j.optBoolean("prerelease"))
         val tag = j.getString("tag_name")
-        val abi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "universal"
+        val abi = android.os.Build.SUPPORTED_ABIS?.firstOrNull() ?: "universal"
         val assets = j.optJSONArray("assets")
         var download = URL
         if (assets != null) {
