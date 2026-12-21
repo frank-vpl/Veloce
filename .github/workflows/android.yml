@@ -53,7 +53,17 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$NDK_VERSION" || true
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
+      - name: Cache native core
+        id: core-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/libs/veloce.aar
+            app/src/main/assets/geoip-ir.srs
+            app/src/main/assets/geosite-ir.srs
+          key: veloce-core-${{ hashFiles('core/**', 'build.sh') }}
       - name: Build native core and test
+        if: steps.core-cache.outputs.cache-hit != 'true'
         run: bash build.sh --native-only
       - name: Kotlin unit tests and release APK
         run: gradle --no-daemon --stacktrace -PveloceVersion=${{ inputs.version }} :app:testDebugUnitTest :app:assembleRelease
