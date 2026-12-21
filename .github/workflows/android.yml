@@ -1,36 +1,179 @@
-name: Build Veloce
+name: Build and Sign Veloce for Android
+
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
+    inputs:
+      publish:
+        type: boolean
+        description: Publish a new public GitHub release after signing
+        required: false
+        default: false
+      version:
+        type: string
+        description: Version name (e.g. 1.0.0)
+        required: false
+        default: '1.0.0'
+
 permissions:
   contents: read
+
+env:
+  ANDROID_BUILD_TOOLS: '36.0.0'
+  NDK_VERSION: '28.2.13676358'
+
+concurrency:
+  group: veloce-android-release
+  cancel-in-progress: false
+
 jobs:
-  android:
-    runs-on: ubuntu-latest
+  build:
+    name: Test Go core, Kotlin and build unsigned APK
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-go@v5
+      - name: Set up Go
+        uses: actions/setup-go@v5
         with:
           go-version: '1.26.x'
           cache: false
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'
-      - name: Install Android tools
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0" "ndk;28.2.13676358"
-      - name: Test and assemble
-        run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          bash build.sh
-      - uses: actions/upload-artifact@v4
+      - name: Install Android platform, build tools and NDK
+        run: sdkmanager "platforms;android-37" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$NDK_VERSION"
+      - name: Build native core and test
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+        run: bash build.sh --native-only
+      - name: Kotlin unit tests and release APK
+        run: gradle --no-daemon --stacktrace -PveloceVersion=${{ inputs.version }} :app:testDebugUnitTest :app:assembleRelease
+      - name: Upload unsigned APK
+        uses: actions/upload-artifact@v4
         with:
-          name: Veloce-debug
+          name: unsigned-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
-          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 1
+          compression-level: 0
+
+  sign:
+    name: Sign APK on isolated runner
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.identify.outputs.version }}
+    steps:
+      - name: Download unsigned APK
+        uses: actions/download-artifact@v4
+        with:
+          name: unsigned-apk
+          path: unsigned
+      - name: Prepare signing tools and identify APK
+        id: identify
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          tools="$sdk/build-tools/$ANDROID_BUILD_TOOLS"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" "build-tools;$ANDROID_BUILD_TOOLS"
+          fi
+          echo "SIGNING_TOOLS=$tools" >> "$GITHUB_ENV"
+          info=$("$tools/aapt2" dump badging unsigned/app-release-unsigned.apk)
+          grep -Fq "package: name='com.pira.veloce' " <<< "$info"
+          version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$info")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          "$tools/zipalign" -f -P 16 4 unsigned/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+      - name: Sign APK
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION: ${{ steps.identify.outputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          store=$(mktemp "$RUNNER_TEMP/veloce-XXXXXX.p12")
+          trap 'rm -f -- "$store"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$store"
+          unset KEYSTORE_BASE64
+          mkdir -p signed
+          "$SIGNING_TOOLS/apksigner" sign \
+            --ks "$store" --ks-type PKCS12 \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --v1-signing-enabled true --v2-signing-enabled true \
+            --v3-signing-enabled true --v4-signing-enabled false \
+            --out "signed/Veloce-$VERSION-universal.apk" \
+            "$RUNNER_TEMP/aligned.apk"
+      - name: Verify signature and checksum
+        shell: bash
+        env:
+          VERSION: ${{ steps.identify.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd signed
+          apk="Veloce-$VERSION-universal.apk"
+          "$SIGNING_TOOLS/zipalign" -c -P 16 4 "$apk"
+          "$SIGNING_TOOLS/apksigner" verify --verbose --print-certs "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Veloce-${{ steps.identify.outputs.version }}-universal
+          path: |
+            signed/*.apk
+            signed/*.apk.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  publish:
+    name: Publish release if requested
+    if: inputs.publish && github.repository == 'frank-vpl/Veloce'
+    runs-on: ubuntu-24.04
+    needs: sign
+    permissions:
+      contents: write
+    timeout-minutes: 8
+    steps:
+      - name: Download signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Veloce-${{ needs.sign.outputs.version }}-universal
+          path: signed
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.sign.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd signed
+          apk="Veloce-$VERSION-universal.apk"
+          sha256sum -c "$apk.sha256"
+          gh release create "v$VERSION" "$apk" "$apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Veloce $VERSION" --generate-notes --latest
