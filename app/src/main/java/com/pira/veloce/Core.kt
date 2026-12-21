@@ -10,7 +10,6 @@ import com.hiddify.core.api.v2.hcommon.Empty
 import com.hiddify.core.api.v2.hcommon.ResponseCode
 import com.hiddify.core.api.v2.hcore.OutboundGroupList
 import com.hiddify.core.api.v2.hcore.UrlTestRequest
-import com.squareup.wire.GrpcStreamingCall
 import com.hiddify.core.api.v2.hcore.ChangeHiddifySettingsRequest
 import com.hiddify.core.api.v2.hcore.CoreClient
 import com.hiddify.core.api.v2.hcore.ParseRequest
@@ -194,38 +193,27 @@ object Core {
         return runCatching {
                 val c = client(BG_PORT)
                 c.UrlTest().executeBlocking(UrlTestRequest(tag = "select"))
-                val latch = java.util.concurrent.CountDownLatch(1)
-                var delay: Int? = null
-                val call = c.MainOutboundsInfo()
-                call.execute(
-                    object : GrpcStreamingCall.Callback<Empty, OutboundGroupList> {
-                        override fun onMessage(message: OutboundGroupList) {
-                            val found =
-                                message.items
-                                    .flatMap { it.items }
-                                    .firstOrNull { it.is_selected && it.url_test_delay > 0 }
+                kotlinx.coroutines.runBlocking {
+                    val (send, receive) = c.MainOutboundsInfo().execute()
+                    send.trySend(Empty())
+                    var delay: Int? = null
+                    kotlinx.coroutines.withTimeoutOrNull(10_000) {
+                        while (delay == null) {
+                            val message = receive.receive()
+                            delay =
+                                (message.items
+                                        .flatMap { it.items }
+                                        .firstOrNull { it.is_selected && it.url_test_delay > 0 }
                                     ?: message.items
                                         .flatMap { it.items }
-                                        .firstOrNull { it.url_test_delay > 0 }
-                            if (found != null) {
-                                delay = found.url_test_delay
-                                latch.countDown()
-                            }
+                                        .firstOrNull { it.url_test_delay > 0 })
+                                    ?.url_test_delay
                         }
-
-                        override fun onFailure(e: java.io.IOException) {
-                            latch.countDown()
-                        }
-
-                        override fun onClosed() {
-                            latch.countDown()
-                        }
-                    },
-                    Empty(),
-                )
-                latch.await(10, TimeUnit.SECONDS)
-                runCatching { call.cancel() }
-                delay
+                    }
+                    runCatching { send.close() }
+                    runCatching { receive.cancel() }
+                    delay
+                }
             }
             .getOrNull()
     }
