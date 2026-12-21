@@ -66,7 +66,8 @@ jobs:
         if: steps.core-cache.outputs.cache-hit != 'true'
         run: bash build.sh --native-only
       - name: Kotlin unit tests and release APK
-        run: CODE=$(echo "${{ inputs.version }}" | tr -d .)
+        run: |
+          CODE=$(echo "${{ inputs.version }}" | tr -d .)
           gradle --no-daemon --stacktrace -PveloceVersion=${{ inputs.version }} -PveloceCode=$CODE :app:testDebugUnitTest :app:assembleRelease
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4
