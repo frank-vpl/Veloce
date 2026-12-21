@@ -54,8 +54,6 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;$NDK_VERSION" || true
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
       - name: Build native core and test
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
         run: bash build.sh --native-only
       - name: Kotlin unit tests and release APK
         run: gradle --no-daemon --stacktrace -PveloceVersion=${{ inputs.version }} :app:testDebugUnitTest :app:assembleRelease
