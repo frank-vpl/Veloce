@@ -61,7 +61,7 @@ jobs:
           curl --fail --location --retry 3 --max-time 600 \
             https://github.com/hiddify/hiddify-core/releases/download/v6.1.1/hiddify-lib-android.tar.gz \
             -o "$RUNNER_TEMP/hiddify-lib-android.tar.gz"
-          tar xzf "$RUNNER_TEMP/hiddify-lib-android.tar.gz" -C app/libs hiddify-core.aar
+          tar xzf "$RUNNER_TEMP/hiddify-lib-android.tar.gz" -C app/libs
           ls -lh app/libs/hiddify-core.aar
       - name: Kotlin unit tests and release APK
         run: |

@@ -10,7 +10,7 @@ if [[ ! -s app/libs/hiddify-core.aar || "${UPDATE_CORE:-0}" == 1 ]]; then
     curl --fail --location --retry 3 --max-time 600 \
         "https://github.com/hiddify/hiddify-core/releases/download/$HIDDIFY_CORE_VERSION/hiddify-lib-android.tar.gz" \
         -o "$tmp/hiddify-lib-android.tar.gz"
-    tar xzf "$tmp/hiddify-lib-android.tar.gz" -C app/libs hiddify-core.aar
+    tar xzf "$tmp/hiddify-lib-android.tar.gz" -C app/libs
 fi
 sha256sum app/libs/hiddify-core.aar
 if [[ "${1:-}" == "--native-only" ]]; then exit 0; fi
