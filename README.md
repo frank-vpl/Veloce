@@ -1,7 +1,6 @@
 <div align="center">
 
-[![English](https://img.shields.io/badge/Language-English-6d5df6?style=for-the-badge)](README.md)
-[![فارسی](https://img.shields.io/badge/زبان-فارسی-00b894?style=for-the-badge)](README.fa.md)
+[English](README.md) · [فارسی](README.fa.md)
 
 </div>
 
