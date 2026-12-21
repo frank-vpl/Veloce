@@ -10,7 +10,7 @@
 
 # ولوچه (Veloce)
 
-**کلاینت VPN سریع و مدرن اندروید، با هسته sing-box.**
+**کلاینت VPN سریع و مدرن اندروید، با هسته Hiddify.**
 
 [![آخرین نسخه](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![دانلودها](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,7 +26,7 @@
 ## معرفی
 
 ولوچه یک کلاینت VPN بومی اندروید است که با Kotlin و Jetpack Compose ساخته
-شده و هسته [sing-box](https://github.com/SagerNet/sing-box) مستقیماً داخل
+شده و هسته [Hiddify](https://github.com/hiddify/hiddify-core) مستقیماً داخل
 خود اپ قرار دارد. دانلود جداگانه هسته یا وابستگی خارجی ندارد؛ APK را نصب
 کن و وصل شو.
 
@@ -36,7 +36,7 @@
 
 ## قابلیت‌ها
 
-- **هسته داخلی sing-box** — هسته کامل داخل APK به‌صورت کتابخانه بومی هست
+- **هسته داخلی Hiddify** — هسته کامل داخل APK به‌صورت کتابخانه بومی هست
 - **سابسکریپشن و لینک اشتراکی** — وارد کردن پروفایل از URL یا لینک
 - **تست تأخیر واقعی** — اندازه‌گیری زمان پاسخ واقعی HTTPS از داخل هر سرور
 - **روتینگ هوشمند** — حالت مستقیم/پروکسی ایران با rule set داخلی
@@ -83,7 +83,7 @@ APK را می‌سازد.
 | لایه | تکنولوژی |
 | --- | --- |
 | رابط کاربری | Kotlin · Jetpack Compose · Material 3 |
-| هسته | Hiddify core (بر پایه sing-box) · gRPC |
+| هسته | Hiddify core · gRPC |
 | شبکه | OkHttp · coroutines |
 | بیلد | Gradle · GitHub Actions |
 

@@ -10,7 +10,7 @@
 
 # Veloce
 
-**快速、现代的 Android VPN 客户端，内置 sing-box 内核。**
+**快速、现代的 Android VPN 客户端，内置 Hiddify 内核。**
 
 [![最新版本](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![下载量](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,7 +26,7 @@
 ## 介绍
 
 Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
-构建，[sing-box](https://github.com/SagerNet/sing-box) 内核直接内置在
+构建，[Hiddify](https://github.com/hiddify/hiddify-core) 内核直接内置在
 应用中。无需单独下载内核，也没有外部依赖；安装 APK 即可连接。
 
 它可以导入订阅和分享链接，通过代理测量真实延迟，并以智能路由引导
@@ -34,7 +34,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 
 ## 功能
 
-- **内置 sing-box 内核** — 完整内核以原生库形式包含在 APK 中
+- **内置 Hiddify 内核** — 完整内核以原生库形式包含在 APK 中
 - **订阅和分享链接** — 通过 URL 或链接导入配置
 - **真实延迟测试** — 测量每个服务器的真实 HTTPS 响应时间
 - **智能路由** — 使用内置规则集的伊朗直连/代理模式
@@ -79,7 +79,7 @@ bash build.sh
 | 层 | 技术 |
 | --- | --- |
 | 界面 | Kotlin · Jetpack Compose · Material 3 |
-| 内核 | Hiddify core (sing-box) · gRPC |
+| 内核 | Hiddify core · gRPC |
 | 网络 | OkHttp · coroutines |
 | 构建 | Gradle · GitHub Actions |
 

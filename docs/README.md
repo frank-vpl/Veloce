@@ -40,5 +40,5 @@ jump straight to the guide you need.
 
 - [Privacy Policy](../PRIVACY.md) — what stays on your device
 - [Security Policy](../SECURITY.md) — reporting vulnerabilities privately
-- [Third-party licenses](../licenses/README.md) — sing-box, Vazirmatn and friends
+- [Third-party licenses](../licenses/README.md) — Hiddify core, Vazirmatn and friends
 - Support on Telegram: [@h3dev](https://t.me/h3dev)

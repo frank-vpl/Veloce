@@ -10,7 +10,7 @@
 
 # Veloce
 
-**Быстрый и современный VPN-клиент для Android на ядре sing-box.**
+**Быстрый и современный VPN-клиент для Android на ядре Hiddify.**
 
 [![Последняя версия](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Загрузки](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,7 +26,7 @@
 ## О проекте
 
 Veloce — нативный VPN-клиент для Android, написанный на Kotlin и
-Jetpack Compose, с ядром [sing-box](https://github.com/SagerNet/sing-box)
+Jetpack Compose, с ядром [Hiddify](https://github.com/hiddify/hiddify-core)
 прямо внутри приложения. Отдельной загрузки ядра и внешних зависимостей
 нет; установите APK и подключайтесь.
 
@@ -37,7 +37,7 @@ geoip и geosite.
 
 ## Возможности
 
-- **Встроенное ядро sing-box** — полное ядро внутри APK в виде нативной библиотеки
+- **Встроенное ядро Hiddify** — полное ядро внутри APK в виде нативной библиотеки
 - **Подписки и ссылки** — импорт профилей по URL или ссылке
 - **Тест реальной задержки** — измерение реального времени ответа HTTPS каждого сервера
 - **Умная маршрутизация** — режим прямого подключения/прокси для Ирана со встроенными наборами правил
@@ -84,7 +84,7 @@ GitHub Actions; см. `.github/workflows/android.yml`.
 | Слой | Технологии |
 | --- | --- |
 | Интерфейс | Kotlin · Jetpack Compose · Material 3 |
-| Ядро | Hiddify core (sing-box) · gRPC |
+| Ядро | Hiddify core · gRPC |
 | Сеть | OkHttp · coroutines |
 | Сборка | Gradle · GitHub Actions |
 

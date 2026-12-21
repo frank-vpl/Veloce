@@ -80,7 +80,7 @@ see `.github/workflows/android.yml`.
 | Layer | Technology |
 | --- | --- |
 | UI | Kotlin · Jetpack Compose · Material 3 |
-| Core | Hiddify core (sing-box based) · gRPC |
+| Core | Hiddify core · gRPC |
 | Networking | OkHttp · coroutines |
 | Build | Gradle · GitHub Actions |
 
