@@ -91,19 +91,54 @@ private fun Toggle(name: String, detail: String, enabled: Boolean, set: (Boolean
 
 @Composable
 private fun Save(ui: ScreenState, changed: Boolean, action: () -> Unit) {
-    Button(
-        onClick = action,
-        enabled = changed && !ui.busy,
+    var confirm by remember { mutableStateOf(false) }
+    OutlinedButton(
+        onClick = { confirm = true },
+        enabled = !ui.busy,
         modifier = Modifier.fillMaxWidth().height(52.dp),
     ) {
-        Text(if (ui.busy) "Saving…" else if (changed) "Save changes" else "Saved")
+        Text(tr(LocalLang.current, "Reset to default"))
     }
+    if (confirm)
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(tr(LocalLang.current, "Reset to default?")) },
+            text = {
+                Text(
+                    tr(
+                        LocalLang.current,
+                        "All settings return to their defaults. Your servers stay untouched.",
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirm = false
+                        action()
+                    }
+                ) {
+                    Text(tr(LocalLang.current, "Reset"), color = Coral)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirm = false }) {
+                    Text(tr(LocalLang.current, "Cancel"))
+                }
+            },
+        )
 }
 
 @Composable
 fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
     val p = ui.profile.policy
     var d by remember(p) { mutableStateOf(p) }
+    LaunchedEffect(d) {
+        if (d != p) {
+            kotlinx.coroutines.delay(600)
+            vm.save(d) {}
+        }
+    }
     val ctx = LocalContext.current
     var reveal by remember { mutableStateOf(false) }
     Column(
@@ -201,7 +236,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 )
             }
         }
-        Save(ui, d != p) { vm.save(d) {} }
+        Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent) }
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -336,6 +371,12 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
     val p = ui.profile.policy
     val context = LocalContext.current
     var d by remember(p) { mutableStateOf(p) }
+    LaunchedEffect(d) {
+        if (d != p) {
+            kotlinx.coroutines.delay(600)
+            vm.save(d) {}
+        }
+    }
     var mtuText by remember(p) { mutableStateOf(p.mtu.toString()) }
     val presets =
         listOf(
@@ -573,7 +614,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             }
             Toggle("Motion", "Animate the home screen", d.motion) { d = d.copy(motion = it) }
         }
-        Save(ui, d != p) { vm.save(d) {} }
+        Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent) }
         Text(
             "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks.",
             color = Mist,
