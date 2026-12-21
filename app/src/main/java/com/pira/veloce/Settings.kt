@@ -270,8 +270,43 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 d = d.copy(shareLan = it)
             }
             if (d.shareLan) {
-                val addr = remember(d.shareLan) { runCatching { lanAddress(ctx) }.getOrNull() }
-                TwoLines(addr ?: "Connect to private Wi-Fi", "Username · veloce")
+                var addr by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(d.shareLan) {
+                    while (true) {
+                        addr = runCatching { lanAddress(ctx) }.getOrNull()
+                        kotlinx.coroutines.delay(2000)
+                    }
+                }
+                val endpoint = addr?.let { "$it:${d.lanPort}" }
+                Text(
+                    tr(LocalLang.current, "Use this address on other devices"),
+                    color = Mist,
+                    fontSize = 12.sp,
+                )
+                TwoLines(
+                    endpoint ?: "Connect to private Wi-Fi",
+                    if (endpoint != null) "HTTP · SOCKS5 · Username · veloce"
+                    else "Username · veloce",
+                    Modifier.clickable(enabled = endpoint != null) {
+                        val cm =
+                            ctx.getSystemService(android.content.ClipboardManager::class.java)
+                        cm?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("Veloce LAN", endpoint)
+                        )
+                        android.widget.Toast.makeText(
+                                ctx,
+                                tr(LocalLang.current, "Copied"),
+                                android.widget.Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    },
+                )
+                if (endpoint != null)
+                    Text(
+                        tr(LocalLang.current, "Tap to copy"),
+                        color = Mist,
+                        fontSize = 12.sp,
+                    )
                 Numeric(d.lanPort, "LAN port · 1024–65535") { d = d.copy(lanPort = it) }
                 OutlinedTextField(
                     d.lanPassword,

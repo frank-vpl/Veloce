@@ -175,6 +175,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
                     "HTTP و SOCKS با رمز عبور روی آدرس Wi-Fi یا اترنت تو",
                 "Connect to private Wi-Fi" to "به Wi-Fi خصوصی وصل شو",
+                "Use this address on other devices" to "این آدرس را در دستگاه‌های دیگر استفاده کن",
+                "Copied" to "کپی شد",
+                "Tap to copy" to "برای کپی بزن",
                 "Username · veloce" to "نام کاربری · veloce",
                 "LAN port · 1024–65535" to "پورت LAN · ‏1024–65535",
                 "Password · 12–128 characters" to "رمز عبور · ۱۲ تا ۱۲۸ نویسه",
@@ -586,6 +589,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
                     "HTTP وSOCKS بكلمة مرور على عنوان Wi-Fi أو Ethernet الخاص بك",
                 "Connect to private Wi-Fi" to "اتصل بشبكة Wi-Fi خاصة",
+                "Use this address on other devices" to "استخدم هذا العنوان على الأجهزة الأخرى",
+                "Copied" to "تم النسخ",
+                "Tap to copy" to "اضغط للنسخ",
                 "Username · veloce" to "اسم المستخدم · veloce",
                 "LAN port · 1024–65535" to "منفذ LAN · 1024–65535",
                 "Password · 12–128 characters" to "كلمة المرور · 12–128 حرفًا",
@@ -992,6 +998,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
                     "通过你的 Wi-Fi 或以太网地址提供带密码的 HTTP 和 SOCKS",
                 "Connect to private Wi-Fi" to "连接到私人 Wi-Fi",
+                "Use this address on other devices" to "在其他设备上使用此地址",
+                "Copied" to "已复制",
+                "Tap to copy" to "点按复制",
                 "Username · veloce" to "用户名 · veloce",
                 "LAN port · 1024–65535" to "LAN 端口 · 1024–65535",
                 "Password · 12–128 characters" to "密码 · 12–128 个字符",
@@ -1389,6 +1398,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
                     "HTTP и SOCKS с паролем на вашем адресе Wi-Fi или Ethernet",
                 "Connect to private Wi-Fi" to "Подключитесь к частной сети Wi-Fi",
+                "Use this address on other devices" to "Используйте этот адрес на других устройствах",
+                "Copied" to "Скопировано",
+                "Tap to copy" to "Нажмите, чтобы скопировать",
                 "Username · veloce" to "Имя пользователя · veloce",
                 "LAN port · 1024–65535" to "Порт LAN · 1024–65535",
                 "Password · 12–128 characters" to "Пароль · 12–128 символов",
@@ -1803,6 +1815,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
                     "HTTP und SOCKS mit Passwort über deine WLAN- oder Ethernet-Adresse",
                 "Connect to private Wi-Fi" to "Mit privatem WLAN verbinden",
+                "Use this address on other devices" to "Diese Adresse auf anderen Geräten verwenden",
+                "Copied" to "Kopiert",
+                "Tap to copy" to "Zum Kopieren tippen",
                 "Username · veloce" to "Benutzername · veloce",
                 "LAN port · 1024–65535" to "LAN-Port · 1024–65535",
                 "Password · 12–128 characters" to "Passwort · 12–128 Zeichen",
@@ -2217,6 +2232,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address" to
                     "Wi-Fi veya Ethernet adresinde parolalı HTTP ve SOCKS",
                 "Connect to private Wi-Fi" to "Özel Wi-Fi'ye bağlan",
+                "Use this address on other devices" to "Bu adresi diğer cihazlarda kullanın",
+                "Copied" to "Kopyalandı",
+                "Tap to copy" to "Kopyalamak için dokunun",
                 "Username · veloce" to "Kullanıcı adı · veloce",
                 "LAN port · 1024–65535" to "LAN bağlantı noktası · 1024–65535",
                 "Password · 12–128 characters" to "Parola · 12–128 karakter",

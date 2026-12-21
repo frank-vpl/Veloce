@@ -24,6 +24,9 @@ Versions follow [Semantic Versioning](https://semver.org).
   settings to the front core too, and uses `udp://` direct DNS.
 - **Parallel single tests**: tapping Test on another server while one is
   testing now queues that test instead of being blocked.
+- **LAN sharing address**: enabling Share proxy on LAN now shows the
+  phone's Wi-Fi IP and port (HTTP/SOCKS5) to use on other devices,
+  tap to copy, refreshed when the network changes.
 
 ## [1.0.11] - 2026-12-22
 
