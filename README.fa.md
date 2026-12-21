@@ -1,5 +1,12 @@
 <div align="center">
 
+[![English](https://img.shields.io/badge/Language-English-00b894?style=for-the-badge)](README.md)
+[![فارسی](https://img.shields.io/badge/زبان-فارسی-6d5df6?style=for-the-badge)](README.fa.md)
+
+</div>
+
+<div align="center">
+
 <img src="docs/veloce.svg" width="112" alt="لوگوی Veloce" />
 
 # ولوچه (Veloce)
