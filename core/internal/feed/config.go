@@ -166,7 +166,7 @@ func Build(out M, p Policy, home string) (string, error) {
 			{"domain_suffix": []string{".ir", ".xn--mgba3a4f16a"}, "action": "route", "server": "direct-dns"},
 		}
 	}
-	rules := []M{{"port": 53, "action": "hijack-dns"}, {"action": "sniff", "timeout": "300ms"}, {"protocol": "dns", "action": "hijack-dns"}}
+	rules := []M{{"port": 53, "action": "hijack-dns"}, {"protocol": "quic", "action": "reject"}, {"action": "sniff", "timeout": "300ms", "override_destination": true}, {"protocol": "dns", "action": "hijack-dns"}}
 	var sets []M
 	if p.FakeDNS && (p.BypassLAN || p.Iran == "auto" || p.Iran == "custom" && p.GeoIP) {
 		rules = append(rules, M{"action": "resolve", "server": "resolver"})

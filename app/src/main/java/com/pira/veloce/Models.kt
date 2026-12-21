@@ -91,7 +91,7 @@ data class Policy(
     val bootstrap: String = "1.1.1.1",
     val dnsDirect: Boolean = false,
     val noCache: Boolean = false,
-    val strategy: String = "prefer_ipv4",
+    val strategy: String = "ipv4_only",
     val mtu: Int = 9000,
     val stack: String = "mixed",
     val bypassLan: Boolean = false,
