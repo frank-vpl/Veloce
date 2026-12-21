@@ -61,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unsigned-apk
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          path: app/build/outputs/apk/release/*-unsigned.apk
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -90,11 +90,14 @@ jobs:
             "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" "build-tools;$ANDROID_BUILD_TOOLS"
           fi
           echo "SIGNING_TOOLS=$tools" >> "$GITHUB_ENV"
-          info=$("$tools/aapt2" dump badging unsigned/app-release-unsigned.apk)
+          info=$("$tools/aapt2" dump badging unsigned/app-universal-release-unsigned.apk)
           grep -Fq "package: name='com.pira.veloce' " <<< "$info"
           version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$info")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          "$tools/zipalign" -f -P 16 4 unsigned/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          mkdir -p aligned
+          for apk in unsigned/*-unsigned.apk; do
+            "$tools/zipalign" -f -P 16 4 "$apk" "aligned/$(basename "$apk")"
+          done
       - name: Sign APK
         shell: bash
         env:
@@ -117,15 +120,19 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$store"
           unset KEYSTORE_BASE64
           mkdir -p signed
-          "$SIGNING_TOOLS/apksigner" sign \
-            --ks "$store" --ks-type PKCS12 \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KEYSTORE_PASSWORD \
-            --key-pass env:KEY_PASSWORD \
-            --v1-signing-enabled true --v2-signing-enabled true \
-            --v3-signing-enabled true --v4-signing-enabled false \
-            --out "signed/Veloce-$VERSION-universal.apk" \
-            "$RUNNER_TEMP/aligned.apk"
+          for apk in aligned/*-unsigned.apk; do
+            name=$(basename "$apk" -release-unsigned.apk)
+            abi=${name#app-}
+            "$SIGNING_TOOLS/apksigner" sign \
+              --ks "$store" --ks-type PKCS12 \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              --key-pass env:KEY_PASSWORD \
+              --v1-signing-enabled true --v2-signing-enabled true \
+              --v3-signing-enabled true --v4-signing-enabled false \
+              --out "signed/Veloce-$VERSION-$abi.apk" \
+              "$apk"
+          done
       - name: Verify signature and checksum
         shell: bash
         env:
@@ -133,10 +140,12 @@ jobs:
         run: |
           set -euo pipefail
           cd signed
-          apk="Veloce-$VERSION-universal.apk"
-          "$SIGNING_TOOLS/zipalign" -c -P 16 4 "$apk"
-          "$SIGNING_TOOLS/apksigner" verify --verbose --print-certs "$apk"
-          sha256sum "$apk" > "$apk.sha256"
+          for apk in *.apk; do
+            "$SIGNING_TOOLS/zipalign" -c -P 16 4 "$apk"
+            "$SIGNING_TOOLS/apksigner" verify --verbose --print-certs "$apk" > /dev/null
+            sha256sum "$apk" > "$apk.sha256"
+          done
+          ls -lh
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
@@ -170,8 +179,7 @@ jobs:
         run: |
           set -euo pipefail
           cd signed
-          apk="Veloce-$VERSION-universal.apk"
-          sha256sum -c "$apk.sha256"
-          gh release create "v$VERSION" "$apk" "$apk.sha256" \
+          sha256sum -c *.apk.sha256
+          gh release create "v$VERSION" *.apk *.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Veloce $VERSION" --generate-notes --latest
