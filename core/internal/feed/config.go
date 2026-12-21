@@ -134,7 +134,7 @@ func Build(out M, p Policy, home string) (string, error) {
 	}
 	o["tag"] = "proxy"
 	// Bootstrap resolves only infrastructure names, independent of the proxy.
-	boot := M{"type": "udp", "tag": "bootstrap", "server": p.Bootstrap, "server_port": 53}
+	boot := M{"type": "local", "tag": "bootstrap"}
 	remote, _ := DNSOptions(p.DNS)
 	remote["tag"] = "resolver"
 	if !p.DNSDirect {
