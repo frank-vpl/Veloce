@@ -91,7 +91,7 @@ see `.github/workflows/android.yml`.
 ## License
 
 Veloce is free software licensed under the
-[GNU General Public License v3.0](LICENSE).
+[GNU General Public License v3.0](LICENSE). The tunneling engine is [Hiddify core](https://github.com/hiddify/hiddify-core); every third-party component and its license text is listed in [licenses/README.md](licenses/README.md).
 
 
 ## Changelog
