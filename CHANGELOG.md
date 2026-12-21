@@ -14,6 +14,14 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.7] - 2026-12-22
+
+### Fixed
+- **Remote DNS over TCP** (tcp://8.8.8.8) like Hiddify. UDP DNS cannot pass
+  through VLESS WebSocket servers, which left sites stuck connecting.
+- **Bug report template** expanded and linked to the docs folder; modern
+  security policy page.
+
 ## [1.0.6] — 2026-12-22
 
 ### Fixed
