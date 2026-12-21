@@ -182,7 +182,7 @@ func Build(out M, p Policy, home string) (string, error) {
 	if len(sets) > 0 {
 		route["rule_set"] = sets
 	}
-	tun := M{"type": "tun", "tag": "vpn-in", "mtu": p.MTU, "stack": p.Stack, "auto_route": true,
+	tun := M{"type": "tun", "tag": "vpn-in", "mtu": p.MTU, "stack": p.Stack, "auto_route": true, "strict_route": true,
 		"address": []string{"172.19.0.1/30", "fdfe:dcba:9876::1/126"}}
 	inputs, e := userInbounds(tun, p)
 	if e != nil {
