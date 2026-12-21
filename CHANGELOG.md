@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org).
 ### Fixed
 - **Connect never waits for Real Delay**: tapping connect stops any running
   delay test automatically and connects immediately.
+- **Complete translations**: every UI string, helper text and toast in
+  all 6 languages (339 strings each).
 - **Real Delay is real, like Hiddify**: the Hiddify core itself URL-tests
   every server through its proxy (background core, TUN off when
   disconnected) instead of a plain TCP connect.
