@@ -36,7 +36,7 @@ data class Delay(
             }
 }
 
-data class Installed(val id: String, val label: String)
+data class Installed(val id: String, val label: String, val icon: android.graphics.Bitmap? = null)
 
 data class ScreenState(
     val profile: Profile = Profile(),
@@ -368,7 +368,25 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                         .mapNotNull { item ->
                             val id = item.activityInfo.packageName
                             if (id == app.packageName) null
-                            else Installed(id, item.loadLabel(pm).toString())
+                            else
+                                Installed(
+                                    id,
+                                    item.loadLabel(pm).toString(),
+                                    runCatching {
+                                            val d = item.loadIcon(pm)
+                                            val b =
+                                                android.graphics.Bitmap.createBitmap(
+                                                    96,
+                                                    96,
+                                                    android.graphics.Bitmap.Config.ARGB_8888,
+                                                )
+                                            val canvas = android.graphics.Canvas(b)
+                                            d.setBounds(0, 0, 96, 96)
+                                            d.draw(canvas)
+                                            b
+                                        }
+                                        .getOrNull(),
+                                )
                         }
                         .distinctBy { it.id }
                         .sortedBy { it.label.lowercase() }

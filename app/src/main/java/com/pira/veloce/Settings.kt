@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -269,15 +270,23 @@ fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(
-                                Modifier.size(39.dp)
-                                    .background(
-                                        if (checked) tint.copy(.15f) else Panel,
-                                        CircleShape,
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(a.label.take(1).uppercase(), color = tint)
+                            if (a.icon != null) {
+                                Image(
+                                    a.icon.asImageBitmap(),
+                                    a.label,
+                                    Modifier.size(39.dp).clip(RoundedCornerShape(10.dp)),
+                                )
+                            } else {
+                                Box(
+                                    Modifier.size(39.dp)
+                                        .background(
+                                            if (checked) tint.copy(.15f) else Panel,
+                                            CircleShape,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(a.label.take(1).uppercase(), color = tint)
+                                }
                             }
                             TwoLines(a.label, a.id, Modifier.weight(1f).padding(horizontal = 10.dp))
                             Checkbox(checked, onCheckedChange = null)
