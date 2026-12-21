@@ -87,12 +87,12 @@ data class Source(
 fun JSONArray.objects() = List(length()) { getJSONObject(it) }
 
 data class Policy(
-    val dns: String = "1.1.1.1",
+    val dns: String = "https://1.1.1.1/dns-query",
     val bootstrap: String = "1.1.1.1",
     val dnsDirect: Boolean = false,
     val noCache: Boolean = false,
     val strategy: String = "prefer_ipv6",
-    val mtu: Int = 1400,
+    val mtu: Int = 9000,
     val stack: String = "mixed",
     val bypassLan: Boolean = false,
     val iran: String = "off",
@@ -103,7 +103,7 @@ data class Policy(
     val accent: Int = 0,
     val motion: Boolean = true,
     val refresh: Boolean = false,
-    val fakeDns: Boolean = false,
+    val fakeDns: Boolean = true,
     val mux: String = "off",
     val muxStreams: Int = 8,
     val muxPadding: Boolean = false,
