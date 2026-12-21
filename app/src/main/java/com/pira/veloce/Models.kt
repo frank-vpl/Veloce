@@ -92,7 +92,7 @@ data class Policy(
     val dnsDirect: Boolean = false,
     val noCache: Boolean = false,
     val strategy: String = "prefer_ipv6",
-    val mtu: Int = 9000,
+    val mtu: Int = 1400,
     val stack: String = "mixed",
     val bypassLan: Boolean = false,
     val iran: String = "off",
