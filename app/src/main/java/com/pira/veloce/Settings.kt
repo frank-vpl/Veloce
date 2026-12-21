@@ -182,15 +182,20 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                                 .padding(vertical = 4.dp, horizontal = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                name.substringBefore(" ") +
-                                    " " +
-                                    tr(LocalLang.current, name.substringAfter(" ")),
-                                fontSize = 13.sp,
-                                color = if (selected) tint else Mist,
-                                fontWeight =
-                                    if (selected) FontWeight.Bold else FontWeight.Medium,
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    name.substringBefore(" "),
+                                    fontSize = 18.sp,
+                                    fontFamily = flagFont(LocalContext.current),
+                                )
+                                Text(
+                                    " " + tr(LocalLang.current, name.substringAfter(" ")),
+                                    fontSize = 13.sp,
+                                    color = if (selected) tint else Mist,
+                                    fontWeight =
+                                        if (selected) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            }
                         }
                     }
                 }

@@ -251,8 +251,15 @@ fun Home(
                         fontSize = 13.sp,
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
                     )
+                    if (p.policy.iran != "off")
+                        Text(
+                            p.policy.regionFlag,
+                            fontSize = 16.sp,
+                            fontFamily =
+                                flagFont(androidx.compose.ui.platform.LocalContext.current),
+                        )
                     Text(
-                        if (p.policy.iran == "off") trMessage(lang, p.policy.iranSummary) else p.policy.regionFlag + " " + tr(lang, p.policy.regionName) + " · " + trMessage(lang, p.policy.iranSummary),
+                        if (p.policy.iran == "off") trMessage(lang, p.policy.iranSummary) else " " + tr(lang, p.policy.regionName) + " · " + trMessage(lang, p.policy.iranSummary),
                         color = if (p.policy.iran != "off") tint else Mist,
                         fontSize = 13.sp,
                     )

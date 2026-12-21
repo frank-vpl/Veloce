@@ -11,6 +11,11 @@ import androidx.compose.ui.unit.LayoutDirection
 fun vazirmatn(context: Context): FontFamily =
     FontFamily(Typeface.createFromAsset(context.assets, "Vazirmatn-Regular.ttf"))
 
+// All country flags, bundled offline from Hiddify's Emoji font
+// (assets/flags/Emoji.ttf, Iran as the lion and sun).
+fun flagFont(context: Context): FontFamily =
+    FontFamily(Typeface.createFromAsset(context.assets, "flags/Emoji.ttf"))
+
 data class Lang(val code: String, val label: String, val rtl: Boolean)
 
 val Languages =
