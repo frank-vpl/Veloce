@@ -1,5 +1,8 @@
+// Settings screen: routing, DNS, per-app proxy and preferences.
 package com.pira.veloce
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,275 +13,543 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun Input(value: String, onChange: (String)->Unit, label: String) {
-    OutlinedTextField(value,onChange,modifier=Modifier.fillMaxWidth(),singleLine=true,
-        shape=RoundedCornerShape(16.dp),label={Text(label)})
+fun Input(value: String, onChange: (String) -> Unit, label: String) {
+    OutlinedTextField(
+        value,
+        onChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        label = { Text(label) },
+    )
 }
+
 @Composable
-fun Choices(options: List<String>, index: Int, onChoice: (Int)->Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Ink.copy(.85f))
-        .border(1.dp,Line,RoundedCornerShape(17.dp)).padding(4.dp)) {
-        options.forEachIndexed { i,name ->
-            val selected=i==index
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
-                .background(if(selected)tint.copy(.16f) else Color.Transparent)
-                .clickable(role=Role.RadioButton){onChoice(i)}.heightIn(min=44.dp)
-                .padding(vertical=4.dp,horizontal=2.dp),contentAlignment=Alignment.Center) {
-                Text(name,fontSize=13.sp,lineHeight=16.sp,textAlign=TextAlign.Center,
-                    color=if(selected)tint else Mist,fontWeight=if(selected)FontWeight.Bold else FontWeight.Medium)
+fun Choices(options: List<String>, index: Int, onChoice: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(17.dp))
+            .background(Ink.copy(.85f))
+            .border(1.dp, Line, RoundedCornerShape(17.dp))
+            .padding(4.dp)
+    ) {
+        options.forEachIndexed { i, name ->
+            val selected = i == index
+            Box(
+                Modifier.weight(1f)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(if (selected) tint.copy(.16f) else Color.Transparent)
+                    .clickable(role = Role.RadioButton) { onChoice(i) }
+                    .heightIn(min = 44.dp)
+                    .padding(vertical = 4.dp, horizontal = 2.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    name,
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp,
+                    textAlign = TextAlign.Center,
+                    color = if (selected) tint else Mist,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                )
             }
         }
     }
 }
+
 @Composable
-private fun Toggle(name: String,detail: String,enabled: Boolean,set: (Boolean)->Unit) {
-    Row(Modifier.fillMaxWidth().clickable(role=Role.Switch){set(!enabled)},verticalAlignment=Alignment.CenterVertically){
-        Column(Modifier.weight(1f).padding(end=12.dp)){
-            Text(name,fontWeight=FontWeight.Medium,fontSize=15.sp)
-            if(detail.isNotBlank()) Text(detail,fontSize=12.sp,lineHeight=17.sp,color=Mist)
+private fun Toggle(name: String, detail: String, enabled: Boolean, set: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Switch) { set(!enabled) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(name, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            if (detail.isNotBlank())
+                Text(detail, fontSize = 12.sp, lineHeight = 17.sp, color = Mist)
         }
-        Switch(enabled,onCheckedChange=null)
+        Switch(enabled, onCheckedChange = null)
     }
 }
+
 @Composable
-private fun Save(ui: ScreenState, changed: Boolean, action: ()->Unit) {
-    Button(onClick=action,enabled=changed&&!ui.busy,modifier=Modifier.fillMaxWidth().height(52.dp)){
-        Text(if(ui.busy)"Saving…" else if(changed)"Save changes" else "Saved")
+private fun Save(ui: ScreenState, changed: Boolean, action: () -> Unit) {
+    Button(
+        onClick = action,
+        enabled = changed && !ui.busy,
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+    ) {
+        Text(if (ui.busy) "Saving…" else if (changed) "Save changes" else "Saved")
     }
 }
+
 @Composable
-fun Routing(ui: ScreenState, vm: VeloceModel, openApps: ()->Unit) {
-    val p=ui.profile.policy
-    var d by remember(p){ mutableStateOf(p) }
-    val ctx=LocalContext.current
+fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
+    val p = ui.profile.policy
+    var d by remember(p) { mutableStateOf(p) }
+    val ctx = LocalContext.current
     var reveal by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),
-        verticalArrangement=Arrangement.spacedBy(12.dp)){
-        Title("Routing","Choose what passes through the VPN")
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Title("Routing", "Choose what passes through the VPN")
         CardBox {
             Label("Iran routing")
-            val modes=listOf("off","auto","custom")
-            Choices(listOf("Disabled","Automatic","Custom"),modes.indexOf(d.iran)){d=d.copy(iran=modes[it])}
-            Text(when(d.iran) {
-                "off" -> "Iranian sites and IPs follow the normal VPN route."
-                "auto" -> "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN."
-                else -> "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران."
-            },color=Mist,fontSize=14.sp,lineHeight=20.sp)
-            if(d.iran=="custom") {
-                Toggle("GeoSite","Iranian domain names",d.geoSite){d=d.copy(geoSite=it)}
-                Toggle("GeoIP","Iranian IPv4 and IPv6 ranges",d.geoIp){d=d.copy(geoIp=it)}
+            val modes = listOf("off", "auto", "custom")
+            Choices(listOf("Disabled", "Automatic", "Custom"), modes.indexOf(d.iran)) {
+                d = d.copy(iran = modes[it])
             }
-            if(d.iran!="off") Text("Direct connections expose your network address to those destinations. Lists are bundled with each build.",
-                color=Violet,fontSize=12.sp,lineHeight=18.sp)
+            Text(
+                when (d.iran) {
+                    "off" -> "Iranian sites and IPs follow the normal VPN route."
+                    "auto" ->
+                        "Iranian domains and IP ranges connect directly. All other public traffic stays on the VPN."
+                    else ->
+                        "Only enabled lists go directly through your provider. Domain rules also include .ir and .ایران."
+                },
+                color = Mist,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
+            if (d.iran == "custom") {
+                Toggle("GeoSite", "Iranian domain names", d.geoSite) { d = d.copy(geoSite = it) }
+                Toggle("GeoIP", "Iranian IPv4 and IPv6 ranges", d.geoIp) { d = d.copy(geoIp = it) }
+            }
+            if (d.iran != "off")
+                Text(
+                    "Direct connections expose your network address to those destinations. Lists are bundled with each build.",
+                    color = Violet,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                )
         }
         CardBox {
             Label("Split tunneling")
-            Row(Modifier.fillMaxWidth().clickable {
-                if(d!=p) vm.save(d,openApps) else openApps()
-            }.padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically){
-                Icon(Icons.Outlined.Apps,null,tint=tint)
-                TwoLines("App selection",p.appSummary+(if(d!=p)" · Saves routing on open" else ""),
-                    Modifier.weight(1f).padding(horizontal=12.dp))
-                Icon(Icons.Outlined.ChevronRight,"Configure apps",tint=Mist)
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable { if (d != p) vm.save(d, openApps) else openApps() }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Apps, null, tint = tint)
+                TwoLines(
+                    "App selection",
+                    p.appSummary + (if (d != p) " · Saves routing on open" else ""),
+                    Modifier.weight(1f).padding(horizontal = 12.dp),
+                )
+                Icon(Icons.Outlined.ChevronRight, "Configure apps", tint = Mist)
             }
-            HorizontalDivider(color=Line)
-            Toggle("Bypass local networks","Reach private IPs outside the tunnel",d.bypassLan) {d=d.copy(bypassLan=it)}
+            HorizontalDivider(color = Line)
+            Toggle("Bypass local networks", "Reach private IPs outside the tunnel", d.bypassLan) {
+                d = d.copy(bypassLan = it)
+            }
         }
         CardBox {
             Label("LAN sharing")
-            Toggle("Share proxy on LAN","HTTP and SOCKS with a password on your Wi-Fi or Ethernet address",d.shareLan){
-                d=d.copy(shareLan=it)
+            Toggle(
+                "Share proxy on LAN",
+                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address",
+                d.shareLan,
+            ) {
+                d = d.copy(shareLan = it)
             }
             if (d.shareLan) {
-                val addr=remember(d.shareLan) {runCatching {lanAddress(ctx)}.getOrNull()}
-                TwoLines(addr ?: "Connect to private Wi-Fi","Username · veloce")
-                Numeric(d.lanPort,"LAN port · 1024–65535"){d=d.copy(lanPort=it)}
-                OutlinedTextField(d.lanPassword,{d=d.copy(lanPassword=it.take(128))},singleLine=true,
-                    label={Text("Password · 12–128 characters")},modifier=Modifier.fillMaxWidth(),
-                    visualTransformation=if(reveal)VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon={IconButton(onClick={reveal=!reveal}){Icon(if(reveal)Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,"Show or hide")}})
-                Text("Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks.",color=Coral,fontSize=12.sp,lineHeight=18.sp)
+                val addr = remember(d.shareLan) { runCatching { lanAddress(ctx) }.getOrNull() }
+                TwoLines(addr ?: "Connect to private Wi-Fi", "Username · veloce")
+                Numeric(d.lanPort, "LAN port · 1024–65535") { d = d.copy(lanPort = it) }
+                OutlinedTextField(
+                    d.lanPassword,
+                    { d = d.copy(lanPassword = it.take(128)) },
+                    singleLine = true,
+                    label = { Text("Password · 12–128 characters") },
+                    modifier = Modifier.fillMaxWidth(),
+                    visualTransformation =
+                        if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { reveal = !reveal }) {
+                            Icon(
+                                if (reveal) Icons.Outlined.VisibilityOff
+                                else Icons.Outlined.Visibility,
+                                "Show or hide",
+                            )
+                        }
+                    },
+                )
+                Text(
+                    "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks.",
+                    color = Coral,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                )
             }
         }
-        Save(ui,d!=p){vm.save(d){}}
+        Save(ui, d != p) { vm.save(d) {} }
         Spacer(Modifier.height(12.dp))
     }
 }
+
 @Composable
-fun Apps(ui: ScreenState,vm: VeloceModel,close: ()->Unit) {
-    val p=ui.profile.policy
-    var mode by remember(p) {mutableStateOf(p.mode)}
-    var picked by remember(p) {mutableStateOf(p.packages)}
+fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
+    val p = ui.profile.policy
+    var mode by remember(p) { mutableStateOf(p.mode) }
+    var picked by remember(p) { mutableStateOf(p.packages) }
     var query by remember { mutableStateOf("") }
-    val modes=listOf("all","except","only")
-    val apps=remember(ui.apps,query,p.packages) {
-        val installed=ui.apps.orEmpty()
-        val missing=p.packages-installed.map {it.id}.toSet()
-        (missing.map {Installed(it,"Unavailable app")}+installed)
-            .filter { it.label.contains(query,true)||it.id.contains(query,true) }
-    }
-    Column(Modifier.fillMaxSize().padding(horizontal=20.dp,vertical=10.dp),
-        verticalArrangement=Arrangement.spacedBy(12.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){
-            IconButton(onClick=close){Icon(Icons.Outlined.ArrowBack,"Back")}
-            Text("App selection",fontSize=22.sp,modifier=Modifier.weight(1f))
-            TextButton(onClick={vm.save(p.copy(mode=mode,packages=picked),close)},
-                enabled=!ui.busy && (mode!="only" || picked.isNotEmpty())){Text("Save")}
-        }
-        Choices(listOf("All","Exclude","Only"),modes.indexOf(mode)){mode=modes[it]}
-        Text(when(mode){
-            "except" -> "Selected apps bypass the VPN. Other apps use the tunnel."
-            "only" -> "Only selected apps use the VPN. All others connect directly."
-            else -> "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider."
-        },color=Mist,fontSize=14.sp,lineHeight=20.sp)
-        if(mode!="all"){
-            Input(query,{query=it},"Find an app or package")
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Text(picked.size.toString()+" selected",color=tint,modifier=Modifier.weight(1f))
-                TextButton(onClick={picked=emptySet()}) {Text("Clear")}
+    val modes = listOf("all", "except", "only")
+    val apps =
+        remember(ui.apps, query, p.packages) {
+            val installed = ui.apps.orEmpty()
+            val missing = p.packages - installed.map { it.id }.toSet()
+            (missing.map { Installed(it, "Unavailable app") } + installed).filter {
+                it.label.contains(query, true) || it.id.contains(query, true)
             }
-            if(ui.apps==null) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else LazyColumn(Modifier.weight(1f)){
-                items(apps,key={it.id}) { a ->
-                    val checked=a.id in picked
-                    Row(Modifier.fillMaxWidth().clickable { picked=if(checked)picked-a.id else picked+a.id }
-                        .padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Box(Modifier.size(39.dp).background(if(checked)tint.copy(.15f) else Panel,CircleShape),
-                            contentAlignment=Alignment.Center){Text(a.label.take(1).uppercase(),color=tint)}
-                        TwoLines(a.label,a.id,Modifier.weight(1f).padding(horizontal=10.dp))
-                        Checkbox(checked,onCheckedChange=null)
+        }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = close) { Icon(Icons.Outlined.ArrowBack, "Back") }
+            Text("App selection", fontSize = 22.sp, modifier = Modifier.weight(1f))
+            TextButton(
+                onClick = { vm.save(p.copy(mode = mode, packages = picked), close) },
+                enabled = !ui.busy && (mode != "only" || picked.isNotEmpty()),
+            ) {
+                Text("Save")
+            }
+        }
+        Choices(listOf("All", "Exclude", "Only"), modes.indexOf(mode)) { mode = modes[it] }
+        Text(
+            when (mode) {
+                "except" -> "Selected apps bypass the VPN. Other apps use the tunnel."
+                "only" -> "Only selected apps use the VPN. All others connect directly."
+                else ->
+                    "Every eligible app uses the tunnel. Veloce stays outside it to reach your provider."
+            },
+            color = Mist,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        )
+        if (mode != "all") {
+            Input(query, { query = it }, "Find an app or package")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    picked.size.toString() + " selected",
+                    color = tint,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { picked = emptySet() }) { Text("Clear") }
+            }
+            if (ui.apps == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else
+                LazyColumn(Modifier.weight(1f)) {
+                    items(apps, key = { it.id }) { a ->
+                        val checked = a.id in picked
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clickable {
+                                    picked = if (checked) picked - a.id else picked + a.id
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(39.dp)
+                                    .background(
+                                        if (checked) tint.copy(.15f) else Panel,
+                                        CircleShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(a.label.take(1).uppercase(), color = tint)
+                            }
+                            TwoLines(a.label, a.id, Modifier.weight(1f).padding(horizontal = 10.dp))
+                            Checkbox(checked, onCheckedChange = null)
+                        }
                     }
                 }
-            }
         }
     }
 }
 
 @Composable
-private fun Numeric(value: Int,title: String,onValue: (Int)->Unit) {
-    Input(if(value==0)"" else value.toString(),{onValue(it.filter {c->c.isDigit()}.take(5).toIntOrNull()?:0)},title)
+private fun Numeric(value: Int, title: String, onValue: (Int) -> Unit) {
+    Input(
+        if (value == 0) "" else value.toString(),
+        { onValue(it.filter { c -> c.isDigit() }.take(5).toIntOrNull() ?: 0) },
+        title,
+    )
 }
+
 @Composable
-private fun Options(title: String,options: List<String>,value: String,onPick: (String)->Unit) {
-    Text(title,color=Mist,fontSize=13.sp)
-    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(7.dp)){
+private fun Options(title: String, options: List<String>, value: String, onPick: (String) -> Unit) {
+    Text(title, color = Mist, fontSize = 13.sp)
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
         options.forEach { v ->
-            FilterChip(selected=value==v,onClick={onPick(v)},label={
-                Text(when(v) {"warn"->"Warning";"off"->"Off";else->v.replaceFirstChar{it.uppercase()}})
-            })
+            FilterChip(
+                selected = value == v,
+                onClick = { onPick(v) },
+                label = {
+                    Text(
+                        when (v) {
+                            "warn" -> "Warning"
+                            "off" -> "Off"
+                            else -> v.replaceFirstChar { it.uppercase() }
+                        }
+                    )
+                },
+            )
         }
     }
 }
 
 @Composable
-fun Settings(ui: ScreenState,vm: VeloceModel) {
-    val p=ui.profile.policy
-    val context=LocalContext.current
-    var d by remember(p) {mutableStateOf(p)}
-    var mtuText by remember(p){mutableStateOf(p.mtu.toString())}
-    val presets=listOf("Cloudflare" to "https://1.1.1.1/dns-query","Google" to "https://8.8.8.8/dns-query",
-        "Quad9" to "https://9.9.9.9/dns-query")
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),
-        verticalArrangement=Arrangement.spacedBy(12.dp)){
-        Title("Settings","VPN, DNS and app preferences")
+fun Settings(ui: ScreenState, vm: VeloceModel) {
+    val p = ui.profile.policy
+    val context = LocalContext.current
+    var d by remember(p) { mutableStateOf(p) }
+    var mtuText by remember(p) { mutableStateOf(p.mtu.toString()) }
+    val presets =
+        listOf(
+            "Cloudflare" to "https://1.1.1.1/dns-query",
+            "Google" to "https://8.8.8.8/dns-query",
+            "Quad9" to "https://9.9.9.9/dns-query",
+        )
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Title("Settings", "VPN, DNS and app preferences")
         CardBox {
             Label("Veloce")
-            TwoLines("Veloce "+BuildConfig.VERSION_NAME,"Android · "+BuildConfig.APPLICATION_ID)
-            TwoLines("sing-box "+ui.core,"Embedded Go core")
-            HorizontalDivider(color=Line)
-            Text(ui.update.note,color=if(ui.update.available)tint else Mist,fontSize=14.sp)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                OutlinedButton(onClick=vm::checkUpdates,enabled=!ui.update.checking){Text("Check updates")}
-                TextButton(onClick={
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(if(ui.update.available) Releases.URL else Releases.REPO+"/releases"))) }
-                        .onFailure { vm.message("No browser available.") }
-                }){Text(if(ui.update.available)"Get update" else "Releases")}
+            TwoLines(
+                "Veloce " + BuildConfig.VERSION_NAME,
+                "Android · " + BuildConfig.APPLICATION_ID,
+            )
+            TwoLines("sing-box " + ui.core, "Embedded Go core")
+            HorizontalDivider(color = Line)
+            Text(ui.update.note, color = if (ui.update.available) tint else Mist, fontSize = 14.sp)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(onClick = vm::checkUpdates, enabled = !ui.update.checking) {
+                    Text("Check updates")
+                }
+                TextButton(
+                    onClick = {
+                        runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse(
+                                            if (ui.update.available) Releases.URL
+                                            else Releases.REPO + "/releases"
+                                        ),
+                                    )
+                                )
+                            }
+                            .onFailure { vm.message("No browser available.") }
+                    }
+                ) {
+                    Text(if (ui.update.available) "Get update" else "Releases")
+                }
             }
-            Toggle("Check on launch","Contact GitHub for the latest stable release",d.autoUpdate){d=d.copy(autoUpdate=it)}
+            Toggle(
+                "Check on launch",
+                "Contact GitHub for the latest stable release",
+                d.autoUpdate,
+            ) {
+                d = d.copy(autoUpdate = it)
+            }
         }
         CardBox {
             Label("DNS resolver")
-            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(7.dp)){
-                presets.forEach { (name,address) ->
-                    FilterChip(selected=d.dns==address,onClick={d=d.copy(dns=address)},label={Text(name)})
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                presets.forEach { (name, address) ->
+                    FilterChip(
+                        selected = d.dns == address,
+                        onClick = { d = d.copy(dns = address) },
+                        label = { Text(name) },
+                    )
                 }
             }
-            Input(d.dns,{d=d.copy(dns=it.trim())},"Resolver address")
-            Text("Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver.",color=Mist,fontSize=12.sp,lineHeight=17.sp)
-            Input(d.bootstrap,{d=d.copy(bootstrap=it.trim())},"Bootstrap DNS IP")
-            Text("Infrastructure names such as your server hostname can use direct UDP queries to this IP.",
-                color=Mist,fontSize=12.sp,lineHeight=17.sp)
-            Toggle("Enable FakeDNS","Map A and AAAA queries to virtual addresses inside the tunnel",d.fakeDns){d=d.copy(fakeDns=it)}
-            Toggle("Direct DNS","Send resolver traffic outside the VPN",d.dnsDirect){d=d.copy(dnsDirect=it)}
-            Toggle("Disable DNS cache","Resolve each request again",d.noCache){d=d.copy(noCache=it)}
-            val opts=listOf("prefer_ipv4","prefer_ipv6","ipv4_only","ipv6_only")
-            Choices(listOf("Prefer v4","Prefer v6","IPv4 only","IPv6 only"),opts.indexOf(d.strategy)){
-                d=d.copy(strategy=opts[it])
+            Input(d.dns, { d = d.copy(dns = it.trim()) }, "Resolver address")
+            Text(
+                "Enter a plain IP or an https://, tls://, tcp:// or udp:// resolver.",
+                color = Mist,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+            Input(d.bootstrap, { d = d.copy(bootstrap = it.trim()) }, "Bootstrap DNS IP")
+            Text(
+                "Infrastructure names such as your server hostname can use direct UDP queries to this IP.",
+                color = Mist,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+            Toggle(
+                "Enable FakeDNS",
+                "Map A and AAAA queries to virtual addresses inside the tunnel",
+                d.fakeDns,
+            ) {
+                d = d.copy(fakeDns = it)
+            }
+            Toggle("Direct DNS", "Send resolver traffic outside the VPN", d.dnsDirect) {
+                d = d.copy(dnsDirect = it)
+            }
+            Toggle("Disable DNS cache", "Resolve each request again", d.noCache) {
+                d = d.copy(noCache = it)
+            }
+            val opts = listOf("prefer_ipv4", "prefer_ipv6", "ipv4_only", "ipv6_only")
+            Choices(
+                listOf("Prefer v4", "Prefer v6", "IPv4 only", "IPv6 only"),
+                opts.indexOf(d.strategy),
+            ) {
+                d = d.copy(strategy = opts[it])
             }
         }
         CardBox {
             Label("Tunnel")
-            Input(mtuText,{v->mtuText=v.filter { it.isDigit() }.take(4);d=d.copy(mtu=mtuText.toIntOrNull() ?: 0)},"VPN MTU · 1280–9000")
-            val stacks=listOf("mixed","system","gvisor")
-            Choices(listOf("Mixed","System","gVisor"),stacks.indexOf(d.stack)){d=d.copy(stack=stacks[it])}
-            Toggle("Refresh on launch","Update feeds older than 24 hours when disconnected",d.refresh){d=d.copy(refresh=it)}
+            Input(
+                mtuText,
+                { v ->
+                    mtuText = v.filter { it.isDigit() }.take(4)
+                    d = d.copy(mtu = mtuText.toIntOrNull() ?: 0)
+                },
+                "VPN MTU · 1280–9000",
+            )
+            val stacks = listOf("mixed", "system", "gvisor")
+            Choices(listOf("Mixed", "System", "gVisor"), stacks.indexOf(d.stack)) {
+                d = d.copy(stack = stacks[it])
+            }
+            Toggle(
+                "Refresh on launch",
+                "Update feeds older than 24 hours when disconnected",
+                d.refresh,
+            ) {
+                d = d.copy(refresh = it)
+            }
         }
         CardBox {
             Label("Transport")
-            Options("Mux · compatible protocols only",listOf("off","smux","yamux","h2mux"),d.mux){d=d.copy(mux=it)}
-            if(d.mux!="off") {
-                Numeric(d.muxStreams,"Max streams · 1–256"){d=d.copy(muxStreams=it)}
-                Toggle("Mux padding","Requires support on your server",d.muxPadding){d=d.copy(muxPadding=it)}
+            Options(
+                "Mux · compatible protocols only",
+                listOf("off", "smux", "yamux", "h2mux"),
+                d.mux,
+            ) {
+                d = d.copy(mux = it)
             }
-            Options("TLS fragment",listOf("off","segment","disorder","record"),d.fragment){d=d.copy(fragment=it)}
-            if(d.fragment=="segment") Numeric(d.fragmentDelay,"Fallback delay · 1–5000 ms"){d=d.copy(fragmentDelay=it)}
-            Text("Off keeps any settings on the profile. Overrides apply to compatible managed servers.",fontSize=12.sp,lineHeight=17.sp,color=Mist)
-            Options("Core log level",listOf("off","trace","debug","info","warn","error","fatal","panic"),d.logLevel){d=d.copy(logLevel=it)}
-            Text("Detailed logs can contain destinations. Warning is the default.",fontSize=12.sp,lineHeight=17.sp,color=Mist)
+            if (d.mux != "off") {
+                Numeric(d.muxStreams, "Max streams · 1–256") { d = d.copy(muxStreams = it) }
+                Toggle("Mux padding", "Requires support on your server", d.muxPadding) {
+                    d = d.copy(muxPadding = it)
+                }
+            }
+            Options("TLS fragment", listOf("off", "segment", "disorder", "record"), d.fragment) {
+                d = d.copy(fragment = it)
+            }
+            if (d.fragment == "segment")
+                Numeric(d.fragmentDelay, "Fallback delay · 1–5000 ms") {
+                    d = d.copy(fragmentDelay = it)
+                }
+            Text(
+                "Off keeps any settings on the profile. Overrides apply to compatible managed servers.",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = Mist,
+            )
+            Options(
+                "Core log level",
+                listOf("off", "trace", "debug", "info", "warn", "error", "fatal", "panic"),
+                d.logLevel,
+            ) {
+                d = d.copy(logLevel = it)
+            }
+            Text(
+                "Detailed logs can contain destinations. Warning is the default.",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = Mist,
+            )
         }
         CardBox {
             Label("Real Delay")
-            Input(d.probeUrl,{d=d.copy(probeUrl=it.trim())},"HTTPS test URL · must return 204")
-            Numeric(d.probeTimeout,"Timeout per request · 2–30 seconds"){d=d.copy(probeTimeout=it)}
-            Choices(listOf("Cold","Warm"),if(d.warmDelay)1 else 0){d=d.copy(warmDelay=it==1)}
-            Text(if(d.warmDelay)"Warm tests measure three requests on a reused connection after warm-up."
-                else "Cold tests include the HTTPS connection to the test target. Three samples per server.",
-                color=Mist,fontSize=13.sp,lineHeight=18.sp)
-            Text("Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A.",color=Mist,fontSize=12.sp,lineHeight=17.sp)
+            Input(
+                d.probeUrl,
+                { d = d.copy(probeUrl = it.trim()) },
+                "HTTPS test URL · must return 204",
+            )
+            Numeric(d.probeTimeout, "Timeout per request · 2–30 seconds") {
+                d = d.copy(probeTimeout = it)
+            }
+            Choices(listOf("Cold", "Warm"), if (d.warmDelay) 1 else 0) {
+                d = d.copy(warmDelay = it == 1)
+            }
+            Text(
+                if (d.warmDelay)
+                    "Warm tests measure three requests on a reused connection after warm-up."
+                else
+                    "Cold tests include the HTTPS connection to the test target. Three samples per server.",
+                color = Mist,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+            Text(
+                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A.",
+                color = Mist,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
         }
         CardBox {
             Label("Appearance")
-            Row(horizontalArrangement=Arrangement.spacedBy(14.dp)){
-                swatches.forEachIndexed { i,color ->
-                    val name=listOf("Lagoon","Glacier","Rose")[i]
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(color)
-                        .semantics{contentDescription=name}.clickable {d=d.copy(accent=i)},contentAlignment=Alignment.Center){
-                        if(i==d.accent) Icon(Icons.Outlined.Check,null,tint=Ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                swatches.forEachIndexed { i, color ->
+                    val name = listOf("Lagoon", "Glacier", "Rose")[i]
+                    Box(
+                        Modifier.size(48.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                            .semantics { contentDescription = name }
+                            .clickable { d = d.copy(accent = i) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (i == d.accent) Icon(Icons.Outlined.Check, null, tint = Ink)
                     }
                 }
             }
-            Toggle("Motion","Animate the home screen",d.motion){d=d.copy(motion=it)}
+            Toggle("Motion", "Animate the home screen", d.motion) { d = d.copy(motion = it) }
         }
-        Save(ui,d!=p){vm.save(d){}}
-        Text("Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks.",
-            color=Mist,fontSize=12.sp,lineHeight=17.sp,modifier=Modifier.padding(bottom=18.dp))
+        Save(ui, d != p) { vm.save(d) {} }
+        Text(
+            "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks.",
+            color = Mist,
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
+            modifier = Modifier.padding(bottom = 18.dp),
+        )
     }
 }

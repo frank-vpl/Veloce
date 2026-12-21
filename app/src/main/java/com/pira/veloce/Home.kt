@@ -1,3 +1,4 @@
+// Home screen: connection button, status and selected server.
 package com.pira.veloce
 
 import android.net.TrafficStats
@@ -22,200 +23,397 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.tooling.preview.Preview
-import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.*
+import kotlinx.coroutines.delay
 
 @Composable
-fun Home(p: Profile,session: Session,busy: Boolean,onAdd: () -> Unit,onServers: ()->Unit,
-         onRouting: ()->Unit,onPower: () -> Unit) {
-    val node=p.current
-    val phase=session.phase
-    val active=phase==Phase.ON
-    var duration by remember(session) {mutableLongStateOf(0L)}
-    var down by remember(session) {mutableLongStateOf(0L)}
-    var up by remember(session) {mutableLongStateOf(0L)}
+fun Home(
+    p: Profile,
+    session: Session,
+    busy: Boolean,
+    onAdd: () -> Unit,
+    onServers: () -> Unit,
+    onRouting: () -> Unit,
+    onPower: () -> Unit,
+) {
+    val node = p.current
+    val phase = session.phase
+    val active = phase == Phase.ON
+    var duration by remember(session) { mutableLongStateOf(0L) }
+    var down by remember(session) { mutableLongStateOf(0L) }
+    var up by remember(session) { mutableLongStateOf(0L) }
     LaunchedEffect(session) {
-        while(active) {
-            duration=(SystemClock.elapsedRealtime()-session.started)/1000L
-            val uid=Process.myUid()
-            down=delta(TrafficStats.getUidRxBytes(uid),session.rx)
-            up=delta(TrafficStats.getUidTxBytes(uid),session.tx)
+        while (active) {
+            duration = (SystemClock.elapsedRealtime() - session.started) / 1000L
+            val uid = Process.myUid()
+            down = delta(TrafficStats.getUidRxBytes(uid), session.rx)
+            up = delta(TrafficStats.getUidTxBytes(uid), session.tx)
             delay(1000)
         }
     }
-    val status=when(phase){
-        Phase.ON -> "Tunnel active"
-        Phase.STARTING -> "Connecting"
-        Phase.STOPPING -> "Disconnecting"
-        else -> "Disconnected"
-    }
-    val action=when(phase) {
-        Phase.ON -> "Tap to disconnect"
-        Phase.STARTING -> "Tap to cancel"
-        Phase.STOPPING -> "Closing tunnel"
-        Phase.OFF -> if(node!=null) "Tap to connect" else if(p.nodes.isEmpty()) "Import a server to begin" else "Choose a server"
-    }
+    val status =
+        when (phase) {
+            Phase.ON -> "Tunnel active"
+            Phase.STARTING -> "Connecting"
+            Phase.STOPPING -> "Disconnecting"
+            else -> "Disconnected"
+        }
+    val action =
+        when (phase) {
+            Phase.ON -> "Tap to disconnect"
+            Phase.STARTING -> "Tap to cancel"
+            Phase.STOPPING -> "Closing tunnel"
+            Phase.OFF ->
+                if (node != null) "Tap to connect"
+                else if (p.nodes.isEmpty()) "Import a server to begin" else "Choose a server"
+        }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val portalSize = (maxHeight*.39f).coerceIn(208.dp,330.dp)
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min=maxHeight)
-            .padding(bottom=6.dp),horizontalAlignment=Alignment.CenterHorizontally,
-            verticalArrangement=Arrangement.SpaceBetween){
-            Row(Modifier.fillMaxWidth().padding(22.dp,14.dp),verticalAlignment=Alignment.CenterVertically) {
-                val ac=tint
+        val portalSize = (maxHeight * .39f).coerceIn(208.dp, 330.dp)
+        Column(
+            Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(bottom = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(22.dp, 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val ac = tint
                 Canvas(Modifier.size(35.dp)) {
-                    val w=size.width
-                    drawPath(Path().apply {
-                        moveTo(0f,w*.16f);lineTo(w*.27f,w*.22f);lineTo(w*.50f,w*.65f)
-                        lineTo(w*.76f,w*.18f);lineTo(w,w*.10f)
-                        lineTo(w*.56f,w*.94f);lineTo(w*.44f,w*.94f);close()
-                    },Brush.linearGradient(listOf(ac,Violet)))
-                    drawPath(Path().apply {moveTo(.38f*w,.18f*w);lineTo(.63f*w,.13f*w)
-                        lineTo(.5f*w,.41f*w);close()},Violet)
+                    val w = size.width
+                    drawPath(
+                        Path().apply {
+                            moveTo(0f, w * .16f)
+                            lineTo(w * .27f, w * .22f)
+                            lineTo(w * .50f, w * .65f)
+                            lineTo(w * .76f, w * .18f)
+                            lineTo(w, w * .10f)
+                            lineTo(w * .56f, w * .94f)
+                            lineTo(w * .44f, w * .94f)
+                            close()
+                        },
+                        Brush.linearGradient(listOf(ac, Violet)),
+                    )
+                    drawPath(
+                        Path().apply {
+                            moveTo(.38f * w, .18f * w)
+                            lineTo(.63f * w, .13f * w)
+                            lineTo(.5f * w, .41f * w)
+                            close()
+                        },
+                        Violet,
+                    )
                 }
-                Text("Veloce",fontSize=24.sp,fontWeight=FontWeight.Bold,
-                    letterSpacing=(-.8).sp,modifier=Modifier.padding(start=9.dp).weight(1f))
-                RoundIcon(Icons.Outlined.Add,"Import subscription",onAdd)
+                Text(
+                    "Veloce",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-.8).sp,
+                    modifier = Modifier.padding(start = 9.dp).weight(1f),
+                )
+                RoundIcon(Icons.Outlined.Add, "Import subscription", onAdd)
             }
-            Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    Box(Modifier.size(7.dp).background(if(active) tint else Mist,CircleShape))
-                    Text(status.uppercase(),fontSize=11.sp,fontWeight=FontWeight.SemiBold,
-                        color=if(active) tint else Mist,letterSpacing=2.sp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(Modifier.size(7.dp).background(if (active) tint else Mist, CircleShape))
+                    Text(
+                        status.uppercase(),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (active) tint else Mist,
+                        letterSpacing = 2.sp,
+                    )
                 }
-                Text(clock(duration),fontSize=42.sp,lineHeight=52.sp,fontWeight=FontWeight.Light,letterSpacing=1.sp)
+                Text(
+                    clock(duration),
+                    fontSize = 42.sp,
+                    lineHeight = 52.sp,
+                    fontWeight = FontWeight.Light,
+                    letterSpacing = 1.sp,
+                )
             }
-            Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(portalSize),contentAlignment=Alignment.Center){
-                    Halo(active,phase==Phase.STARTING,p.policy.motion)
-                    Box(Modifier.size(portalSize*.52f).clip(CircleShape)
-                        .clickable(enabled=!busy && phase!=Phase.STOPPING,onClickLabel=action,
-                            role=Role.Button,onClick=onPower),contentAlignment=Alignment.Center) {
-                        Icon(Icons.Outlined.PowerSettingsNew,action,tint=if(active) Ink else tint,
-                            modifier=Modifier.fillMaxSize(.46f))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.fillMaxWidth().height(portalSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Halo(active, phase == Phase.STARTING, p.policy.motion)
+                    Box(
+                        Modifier.size(portalSize * .52f)
+                            .clip(CircleShape)
+                            .clickable(
+                                enabled = !busy && phase != Phase.STOPPING,
+                                onClickLabel = action,
+                                role = Role.Button,
+                                onClick = onPower,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.PowerSettingsNew,
+                            action,
+                            tint = if (active) Ink else tint,
+                            modifier = Modifier.fillMaxSize(.46f),
+                        )
                     }
                 }
-                Text(action,color=if(active) tint else Ice,fontSize=14.sp,fontWeight=FontWeight.Medium)
-                if (session.problem!=null) Text(session.problem,color=Coral,fontSize=12.sp,
-                    modifier=Modifier.padding(horizontal=24.dp,vertical=6.dp))
+                Text(
+                    action,
+                    color = if (active) tint else Ice,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                if (session.problem != null)
+                    Text(
+                        session.problem,
+                        color = Coral,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                    )
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal=21.dp,vertical=8.dp),
-                verticalArrangement=Arrangement.spacedBy(15.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),
-                    horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
-                    Counter(Icons.Outlined.South,"Received",bytes(down),tint)
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 21.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(15.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Counter(Icons.Outlined.South, "Received", bytes(down), tint)
                     Box(Modifier.width(1.dp).height(32.dp).background(Line))
-                    Counter(Icons.Outlined.North,"Sent",bytes(up),Violet)
+                    Counter(Icons.Outlined.North, "Sent", bytes(up), Violet)
                 }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xff1a2032),Color(0xff141626))))
-                    .border(1.dp,Line,RoundedCornerShape(24.dp))
-                    .clickable { if(p.nodes.isEmpty()) onAdd() else onServers() }.padding(16.dp),
-                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(13.dp)) {
-                    Box(Modifier.size(45.dp).background(tint.copy(.10f),CircleShape),contentAlignment=Alignment.Center){
-                        Icon(if(node==null) Icons.Outlined.Add else Icons.Outlined.Public,null,tint=tint)
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.linearGradient(listOf(Color(0xff1a2032), Color(0xff141626)))
+                        )
+                        .border(1.dp, Line, RoundedCornerShape(24.dp))
+                        .clickable { if (p.nodes.isEmpty()) onAdd() else onServers() }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(13.dp),
+                ) {
+                    Box(
+                        Modifier.size(45.dp).background(tint.copy(.10f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (node == null) Icons.Outlined.Add else Icons.Outlined.Public,
+                            null,
+                            tint = tint,
+                        )
                     }
-                    TwoLines(node?.name ?: if(p.nodes.isEmpty()) "Add subscription" else "Select a server",
-                        node?.let { it.displayKind + "  ·  " + p.policy.appSummary } ?: "Link, clipboard or file", Modifier.weight(1f))
-                    Icon(Icons.Outlined.ChevronRight,"Open servers",tint=Mist)
+                    TwoLines(
+                        node?.name
+                            ?: if (p.nodes.isEmpty()) "Add subscription" else "Select a server",
+                        node?.let { it.displayKind + "  ·  " + p.policy.appSummary }
+                            ?: "Link, clipboard or file",
+                        Modifier.weight(1f),
+                    )
+                    Icon(Icons.Outlined.ChevronRight, "Open servers", tint = Mist)
                 }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick=onRouting)
-                    .padding(horizontal=5.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.AltRoute,null,tint=Mist,modifier=Modifier.size(17.dp))
-                    Text("Iran routing",color=Mist,fontSize=13.sp,modifier=Modifier.weight(1f).padding(start=8.dp))
-                    Text(p.policy.iranSummary,color=if(p.policy.iran!="off") tint else Mist,fontSize=13.sp)
-                    Icon(Icons.Outlined.ChevronRight,null,tint=Mist,modifier=Modifier.size(17.dp))
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onRouting)
+                        .padding(horizontal = 5.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Outlined.AltRoute,
+                        null,
+                        tint = Mist,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Text(
+                        "Iran routing",
+                        color = Mist,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    )
+                    Text(
+                        p.policy.iranSummary,
+                        color = if (p.policy.iran != "off") tint else Mist,
+                        fontSize = 13.sp,
+                    )
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        null,
+                        tint = Mist,
+                        modifier = Modifier.size(17.dp),
+                    )
                 }
             }
         }
     }
 }
+
 @Composable
-private fun Halo(active: Boolean,starting: Boolean,motion: Boolean) {
-    val color by animateColorAsState(if(active) tint else Violet,tween(520),label="Glow")
-    val mint=tint
-    val t=if(motion) {
-        val transition=rememberInfiniteTransition(label="Pulse")
-        val phase by transition.animateFloat(0f,1f,
-            infiniteRepeatable(tween(if(starting) 1600 else if(active) 7000 else 16000,easing=LinearEasing)),label="Phase")
-        phase
-    } else .125f
+private fun Halo(active: Boolean, starting: Boolean, motion: Boolean) {
+    val color by animateColorAsState(if (active) tint else Violet, tween(520), label = "Glow")
+    val mint = tint
+    val t =
+        if (motion) {
+            val transition = rememberInfiniteTransition(label = "Pulse")
+            val phase by
+                transition.animateFloat(
+                    0f,
+                    1f,
+                    infiniteRepeatable(
+                        tween(
+                            if (starting) 1600 else if (active) 7000 else 16000,
+                            easing = LinearEasing,
+                        )
+                    ),
+                    label = "Phase",
+                )
+            phase
+        } else .125f
     Canvas(Modifier.fillMaxSize()) {
-        val r=size.minDimension*.265f
-        val x=center.x
-        val y=center.y
-        val spin=t*2f*PI.toFloat()
-        val pulse=sin(spin)
-        drawCircle(Brush.radialGradient(listOf(color.copy(.42f),color.copy(.10f),Color.Transparent),
-            center,r*2.35f),r*2.35f)
+        val r = size.minDimension * .265f
+        val x = center.x
+        val y = center.y
+        val spin = t * 2f * PI.toFloat()
+        val pulse = sin(spin)
+        drawCircle(
+            Brush.radialGradient(
+                listOf(color.copy(.42f), color.copy(.10f), Color.Transparent),
+                center,
+                r * 2.35f,
+            ),
+            r * 2.35f,
+        )
         // Continuous strands bend around the power switch and fade at the edges.
-        for(k in 0..27) {
-            val j=k/27f
-            val path=Path()
-            for(i in 0..96){
-                val h=i/96f
-                val dx=(h-.5f)*size.width
-                val z=dx/r
-                val bend=(.19f+.41f*j)*sin(z*2.4f+spin+j*2.1f)
-                val dy=r*(bend+(j-.5f)*.49f+.14f*cos(z*4.6f-spin))
-                if(i==0) path.moveTo(0f,y+dy) else path.lineTo(h*size.width,y+dy)
+        for (k in 0..27) {
+            val j = k / 27f
+            val path = Path()
+            for (i in 0..96) {
+                val h = i / 96f
+                val dx = (h - .5f) * size.width
+                val z = dx / r
+                val bend = (.19f + .41f * j) * sin(z * 2.4f + spin + j * 2.1f)
+                val dy = r * (bend + (j - .5f) * .49f + .14f * cos(z * 4.6f - spin))
+                if (i == 0) path.moveTo(0f, y + dy) else path.lineTo(h * size.width, y + dy)
             }
-            drawPath(path,Brush.horizontalGradient(listOf(Color.Transparent,Violet.copy(.22f),
-                color.copy(.09f),mint.copy(.23f),Color.Transparent)),style=Stroke(.72.dp.toPx()))
+            drawPath(
+                path,
+                Brush.horizontalGradient(
+                    listOf(
+                        Color.Transparent,
+                        Violet.copy(.22f),
+                        color.copy(.09f),
+                        mint.copy(.23f),
+                        Color.Transparent,
+                    )
+                ),
+                style = Stroke(.72.dp.toPx()),
+            )
         }
-        fun arc(scale: Float,start: Float,sweep: Float,paint: Brush,w: Float) {
-            val q=r*scale
-            drawArc(paint,start,sweep,false,Offset(x-q,y-q),Size(q*2,q*2),style=Stroke(w,cap=StrokeCap.Round))
+        fun arc(scale: Float, start: Float, sweep: Float, paint: Brush, w: Float) {
+            val q = r * scale
+            drawArc(
+                paint,
+                start,
+                sweep,
+                false,
+                Offset(x - q, y - q),
+                Size(q * 2, q * 2),
+                style = Stroke(w, cap = StrokeCap.Round),
+            )
         }
-        for(k in 0..2) drawCircle(color.copy(.14f-.035f*k),r*(1.22f+.24f*k+.03f*pulse),style=Stroke(1.dp.toPx()))
-        for(i in 0..71){
-            val a=i*PI.toFloat()/36f
-            val dir=Offset(cos(a),sin(a))
-            drawLine(if(i%6==0) color.copy(.7f) else Mist.copy(.24f),
-                center+dir*(r*1.35f),center+dir*(r*if(i%6==0)1.42f else 1.38f),1.dp.toPx())
+        for (k in 0..2) drawCircle(
+            color.copy(.14f - .035f * k),
+            r * (1.22f + .24f * k + .03f * pulse),
+            style = Stroke(1.dp.toPx()),
+        )
+        for (i in 0..71) {
+            val a = i * PI.toFloat() / 36f
+            val dir = Offset(cos(a), sin(a))
+            drawLine(
+                if (i % 6 == 0) color.copy(.7f) else Mist.copy(.24f),
+                center + dir * (r * 1.35f),
+                center + dir * (r * if (i % 6 == 0) 1.42f else 1.38f),
+                1.dp.toPx(),
+            )
         }
-        val glow=Brush.sweepGradient(listOf(mint,Violet,mint))
-        arc(1.13f,t*360,if(starting) 100f else 255f,glow,2.dp.toPx())
-        arc(1.13f,t*360+275,58f,glow,1.dp.toPx())
-        for(i in 1..4){
-            val a=spin+i*1.86f
-            val point=center+Offset(cos(a),sin(a))*(r*(1.4f+i*.064f))
-            drawCircle(Brush.radialGradient(listOf(color,Color.Transparent),point,8.dp.toPx()),8.dp.toPx(),point)
-            drawCircle(Ice,1.3.dp.toPx(),point)
+        val glow = Brush.sweepGradient(listOf(mint, Violet, mint))
+        arc(1.13f, t * 360, if (starting) 100f else 255f, glow, 2.dp.toPx())
+        arc(1.13f, t * 360 + 275, 58f, glow, 1.dp.toPx())
+        for (i in 1..4) {
+            val a = spin + i * 1.86f
+            val point = center + Offset(cos(a), sin(a)) * (r * (1.4f + i * .064f))
+            drawCircle(
+                Brush.radialGradient(listOf(color, Color.Transparent), point, 8.dp.toPx()),
+                8.dp.toPx(),
+                point,
+            )
+            drawCircle(Ice, 1.3.dp.toPx(), point)
         }
-        val fills=if(active) listOf(Ice,mint,mint.copy(.86f)) else
-            listOf(Color(0xff313550),Color(0xff191e35),Color(0xff0f1221))
-        drawCircle(Brush.radialGradient(fills,Offset(x-r*.32f,y-r*.61f),r*1.7f),r)
-        drawCircle(glow,r,style=Stroke(1.8.dp.toPx()))
-        drawCircle(Ice.copy(.12f),r*.93f,style=Stroke(1.dp.toPx()))
+        val fills =
+            if (active) listOf(Ice, mint, mint.copy(.86f))
+            else listOf(Color(0xff313550), Color(0xff191e35), Color(0xff0f1221))
+        drawCircle(Brush.radialGradient(fills, Offset(x - r * .32f, y - r * .61f), r * 1.7f), r)
+        drawCircle(glow, r, style = Stroke(1.8.dp.toPx()))
+        drawCircle(Ice.copy(.12f), r * .93f, style = Stroke(1.dp.toPx()))
     }
 }
+
 @Composable
-private fun Counter(icon: ImageVector,label: String,amount: String,col: Color) {
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-        Icon(icon,null,tint=col,modifier=Modifier.size(18.dp))
+private fun Counter(icon: ImageVector, label: String, amount: String, col: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Icon(icon, null, tint = col, modifier = Modifier.size(18.dp))
         Column {
-            Text(label,color=Mist,fontSize=12.sp)
-            Text(amount,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
+            Text(label, color = Mist, fontSize = 12.sp)
+            Text(amount, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
-fun clock(s: Long)=String.format(Locale.US,"%02d:%02d:%02d",s/3600,(s/60)%60,s%60)
-fun delta(now: Long,before: Long)=if(now<0 || before<0) -1L else max(0L,now-before)
+
+fun clock(s: Long) = String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
+
+fun delta(now: Long, before: Long) = if (now < 0 || before < 0) -1L else max(0L, now - before)
+
 fun bytes(n: Long): String {
-    if(n<0) return "—"
-    val i=when { n>=1073741824L->3; n>=1048576L->2;n>=1024L->1;else->0 }
-    return if(i==0) "$n B" else String.format(Locale.US,"%.1f %s",n.toDouble()/1024.0.pow(i),listOf("B","KB","MB","GB")[i])
+    if (n < 0) return "—"
+    val i =
+        when {
+            n >= 1073741824L -> 3
+            n >= 1048576L -> 2
+            n >= 1024L -> 1
+            else -> 0
+        }
+    return if (i == 0) "$n B"
+    else
+        String.format(
+            Locale.US,
+            "%.1f %s",
+            n.toDouble() / 1024.0.pow(i),
+            listOf("B", "KB", "MB", "GB")[i],
+        )
 }
-@Preview(showBackground=true,backgroundColor=0xff080a14,widthDp=393,heightDp=760)
+
+@Preview(showBackground = true, backgroundColor = 0xff080a14, widthDp = 393, heightDp = 760)
 @Composable
-private fun HomePreview(){
-    MaterialTheme(colorScheme=darkColorScheme(primary=swatches[0],onBackground=Ice)) {
+private fun HomePreview() {
+    MaterialTheme(colorScheme = darkColorScheme(primary = swatches[0], onBackground = Ice)) {
         CompositionLocalProvider(LocalContentColor provides Ice) {
-            Home(Profile(policy=Policy(motion=false)), Session(),false,{},{},{},{})
+            Home(Profile(policy = Policy(motion = false)), Session(), false, {}, {}, {}, {})
         }
     }
 }
