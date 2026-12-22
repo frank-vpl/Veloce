@@ -201,13 +201,13 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 }
             }
             val modes = listOf("off", "auto", "custom")
-            Choices(listOf("Disabled", "Automatic", "Custom"), modes.indexOf(d.iran)) {
-                d = d.copy(iran = modes[it])
+            Choices(listOf("Disabled", "Automatic", "Custom"), modes.indexOf(d.regionRoutingMode)) {
+                d = d.copy(regionRoutingMode = modes[it])
             }
             Text(
                 tr(
                     LocalLang.current,
-                    when (d.iran) {
+                    when (d.regionRoutingMode) {
                         "off" -> "Regional sites and IPs follow the normal VPN route."
                         "auto" ->
                             "Regional domains and IP ranges connect directly. All other public traffic stays on the VPN."
@@ -219,11 +219,11 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
             )
-            if (d.iran == "custom") {
+            if (d.regionRoutingMode == "custom") {
                 Toggle("GeoSite", "Regional domain names", d.geoSite) { d = d.copy(geoSite = it) }
                 Toggle("GeoIP", "Regional IPv4 and IPv6 ranges", d.geoIp) { d = d.copy(geoIp = it) }
             }
-            if (d.iran != "off")
+            if (d.regionRoutingMode != "off")
                 Text(
                     tr(
                         LocalLang.current,

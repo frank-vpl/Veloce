@@ -95,7 +95,7 @@ data class Policy(
     val mtu: Int = 9000,
     val stack: String = "mixed",
     val bypassLan: Boolean = false,
-    val iran: String = "off",
+    val regionRoutingMode: String = "off",
     val region: String = "ir",
     val geoIp: Boolean = true,
     val geoSite: Boolean = true,
@@ -189,9 +189,9 @@ data class Policy(
                 else -> "🇮🇷"
             }
 
-    val iranSummary
+    val regionRoutingSummary
         get() =
-            when (iran) {
+            when (regionRoutingMode) {
                 "auto" -> "Automatic"
                 "custom" ->
                     listOfNotNull("GeoIP".takeIf { geoIp }, "GeoSite".takeIf { geoSite })

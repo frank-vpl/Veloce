@@ -106,7 +106,7 @@ object Core {
             client(FRONT_PORT)
                 .Parse()
                 .executeBlocking(ParseRequest(content = content))
-        check(reply.response_code == ResponseCode.OK) {
+        check(reply.code == ResponseCode.OK) {
             reply.message.ifBlank { "parse failed" }
         }
         return JSONObject(reply.content)
@@ -259,7 +259,7 @@ object Core {
         val startedAtSec = System.currentTimeMillis() / 1000 - 2
         val reply =
             client.UrlTest().executeBlocking(UrlTestRequest(tag = "select", tags = tags))
-        check(reply.response_code == ResponseCode.OK) {
+        check(reply.code == ResponseCode.OK) {
             reply.message.ifBlank { "url test rejected" }
         }
         kotlinx.coroutines.runBlocking {
@@ -291,7 +291,7 @@ object Core {
                     } ?: continue
                 for (item in message.items.flatMap { it.items }) {
                     if (item.tag !in wanted || item.is_group) continue
-                    val testedAt = item.url_test_time?.seconds ?: 0
+                    val testedAt = item.url_test_time?.epochSecond ?: 0
                     if (testedAt < startedAtSec) continue
                     val d = item.url_test_delay
                     when {
@@ -540,7 +540,42 @@ object Core {
             .put("bypass-lan", p.bypassLan)
             .put("block-quic", true)
             .put("resolve-destination", true)
-            .put("region", if (p.iran == "off") "other" else p.region)
+            .put(
+                "region",
+                if (!tun || p.regionRoutingMode == "off") "other" else p.region,
+            )
+            .apply {
+                // Region routing through the core's RouteRule API, like
+                // hiddify-app's builtin bypassRegion rule. Automatic sends
+                // both rule-sets; Custom sends only the toggled ones, so
+                // GeoSite and GeoIP are independent. The test core
+                // (tun=false) gets no route rules: downloading rule-sets
+                // through the selector must not slow a delay test.
+                if (tun && p.regionRoutingMode != "off" && p.region != "other") {
+                    val sets = JSONArray()
+                    val geo = "https://raw.githubusercontent.com/hiddify/hiddify-geo/rule-set"
+                    if (p.regionRoutingMode == "automatic" || p.geoSite)
+                        sets.put("$geo/country/geosite-{region}.srs")
+                    if (p.regionRoutingMode == "automatic" || p.geoIp)
+                        sets.put("$geo/country/geoip-{region}.srs")
+                    put(
+                        "route-rule",
+                        JSONObject()
+                            .put(
+                                "rules",
+                                JSONArray()
+                                    .put(
+                                        JSONObject()
+                                            .put("list_order", 0)
+                                            .put("enabled", sets.length() > 0)
+                                            .put("name", "builtin:bypassRegion")
+                                            .put("outbound", "direct")
+                                            .put("rule_set", sets)
+                                    ),
+                            ),
+                    )
+                }
+            }
             .put("connection-test-url", p.probeUrl)
             .put(
                 "mux",

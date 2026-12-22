@@ -38,6 +38,15 @@ Versions follow [Semantic Versioning](https://semver.org).
   outbounds, endpoints and DNS servers referenced by a node are
   preserved and included in rebuilt configs.
 
+- **Custom region routing works**: GeoSite and GeoIP toggles are now
+  sent to the core through its RouteRule API (the builtin
+  bypassRegion rule, like hiddify-app), independently; before, Custom
+  behaved exactly like Automatic. Rule-sets download remotely through
+  the selector with a 5-day update interval and do not block startup
+  (verified against the core); the delay-test core gets no route
+  rules so downloads cannot slow a test. Region routing remains off
+  by default.
+
 ### Changed
 - **IPv6 is on by default** (prefer IPv6). Existing saved settings
   keep their old value until Reset to default.
