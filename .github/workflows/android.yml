@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   build:
-    name: Fetch Hiddify core, test Kotlin and build unsigned APK
+    name: Fetch Hiddify and Aether cores, test Kotlin and build unsigned APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -63,10 +63,40 @@ jobs:
             -o "$RUNNER_TEMP/hiddify-lib-android.tar.gz"
           tar xzf "$RUNNER_TEMP/hiddify-lib-android.tar.gz" -C app/libs
           ls -lh app/libs/hiddify-core.aar
+      - name: Cache Aether core
+        id: aether-cache
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/jniLibs
+          key: aether-core-v2.5.0
+      - name: Download Aether core
+        if: steps.aether-cache.outputs.cache-hit != 'true'
+        run: bash scripts/aether.sh
       - name: Kotlin unit tests and release APK
         run: |
           CODE=$(echo "${{ inputs.version }}" | tr -d .)
           gradle --no-daemon --stacktrace -PveloceVersion=${{ inputs.version }} -PveloceCode=$CODE :app:testDebugUnitTest :app:assembleRelease
+      - name: Verify Aether core in APKs
+        run: |
+          python3 - <<'PY'
+          import glob, zipfile
+          expect = {
+              "arm64-v8a": "lib/arm64-v8a/libaether.so",
+              "armeabi-v7a": "lib/armeabi-v7a/libaether.so",
+              "x86_64": "lib/x86_64/libaether.so",
+          }
+          for apk in sorted(glob.glob("app/build/outputs/apk/release/*-unsigned.apk")):
+              names = zipfile.ZipFile(apk).namelist()
+              aether = [n for n in names if n.endswith("libaether.so")]
+              print(apk, aether)
+              for abi, path in expect.items():
+                  if f"-{abi}-" in apk:
+                      assert aether == [path], (apk, aether)
+              if "-universal-" in apk:
+                  assert sorted(aether) == sorted(expect.values()), aether
+              if "-x86-" in apk:
+                  assert aether == [], aether
+          PY
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4
         with:

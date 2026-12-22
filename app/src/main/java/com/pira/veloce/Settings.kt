@@ -506,9 +506,17 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 tr(LocalLang.current, "Android · ") + BuildConfig.APPLICATION_ID,
             )
             TwoLines(
-                tr(LocalLang.current, "Hiddify core ") +
-                    trMessage(LocalLang.current, ui.core),
-                "Embedded VPN core",
+                "Hiddify Core " + Core.VERSION,
+                if (ui.core == Core.VERSION) "Embedded VPN core" else ui.core,
+            )
+            TwoLines(
+                "Aether Core " + Aether.VERSION,
+                when {
+                    Aether.available(context) -> "Embedded VPN core"
+                    !Aether.cpuSupported() ->
+                        "Aether is not available on this CPU architecture. Other servers still work."
+                    else -> "Missing core"
+                },
             )
             TwoLines(
                 tr(LocalLang.current, "CPU architecture"),

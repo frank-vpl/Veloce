@@ -10,7 +10,7 @@
 
 # Veloce
 
-**快速、现代的 Android VPN 客户端，内置 Hiddify 内核。**
+**快速、现代的 Android VPN 客户端，内置 Hiddify 和 Aether 内核。**
 
 [![最新版本](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![下载量](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,15 +26,18 @@
 ## 介绍
 
 Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
-构建，[Hiddify](https://github.com/hiddify/hiddify-core) 内核直接内置在
-应用中。无需单独下载内核，也没有外部依赖；安装 APK 即可连接。
+构建，[Hiddify](https://github.com/hiddify/hiddify-core) v6.1.1 内核直接
+内置在应用中，并附带用于 Cloudflare WARP 配置的
+[Aether](https://github.com/CluvexStudio/Aether) 内核 **v2.5.0**。
+无需单独安装 Hiddify 或 Aether；安装 APK 即可连接。
 
 它可以导入订阅和分享链接，通过代理测量真实延迟，并以智能路由引导
 流量，包括与 Hiddify 相同的区域路由（伊朗、中国、俄罗斯、阿富汗、印度尼西亚、土耳其、巴西和其他），内置 geoip 和 geosite 规则集。
 
 ## 功能
 
-- **内置 Hiddify 内核** — 完整内核以原生库形式包含在 APK 中
+- **内置 Hiddify 内核 v6.1.1 和 Aether 内核 v2.5.0** — 两个内核都以原生库形式包含在 APK 中，构建时下载并校验 SHA-256
+- **Aether WARP 配置** — 添加服务器 → Aether：无需服务器或配置文件即可通过 Cloudflare WARP 连接；内置 [Aether](https://github.com/CluvexStudio/Aether) 内核 v2.5.0（AGPL-3.0）会注册免费身份并扫描网关（MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE），可随时通过服务器行上的铅笔图标编辑。32 位 x86 无上游 Aether 二进制文件，因此不支持
 - **订阅和分享链接** — 通过 URL 或链接导入配置
 - **真实延迟测试** — 测量每个服务器的真实 HTTPS 响应时间
 - **智能路由** — 区域路由（伊朗、中国、俄罗斯、阿富汗、印度尼西亚、土耳其、巴西、其他），直连/代理模式，内置规则集
@@ -69,7 +72,9 @@ bash build.sh
 ```
 
 该脚本会将 Hiddify 内核库下载到
-`app/libs/hiddify-core.aar`，运行 Kotlin 测试，并构建 APK。
+`app/libs/hiddify-core.aar`，并将 Aether 内核二进制文件下载到
+`app/src/main/jniLibs/<abi>/libaether.so`（校验 SHA-256，arm64-v8a /
+armeabi-v7a / x86_64），运行 Kotlin 测试，并构建 APK。
 
 构建、测试、签名和发布在 GitHub Actions CI 中完成；见
 `.github/workflows/android.yml`。
@@ -79,7 +84,7 @@ bash build.sh
 | 层 | 技术 |
 | --- | --- |
 | 界面 | Kotlin · Jetpack Compose · Material 3 |
-| 内核 | Hiddify core · gRPC |
+| 内核 | Hiddify Core v6.1.1（代理）· Aether Core v2.5.0（Cloudflare WARP）|
 | 网络 | OkHttp · coroutines |
 | 构建 | Gradle · GitHub Actions |
 

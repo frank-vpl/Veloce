@@ -5,6 +5,7 @@ local.properties
 build/
 *.iml
 app/libs/*.aar
+app/src/main/jniLibs/*/libaether.so
 app/libs/*-sources.jar
 app/src/main/assets/*.srs
 *.jks

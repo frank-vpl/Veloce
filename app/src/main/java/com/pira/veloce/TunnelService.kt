@@ -115,6 +115,7 @@ class TunnelService : VpnService(), CorePlatform {
     private var policy = Policy()
     @Volatile private var running = false
     @Volatile private var ending = false
+    @Volatile private var cancelled = false
 
     private fun notifyState(message: String) {
         val mgr = getSystemService(NotificationManager::class.java)!!
@@ -163,10 +164,20 @@ class TunnelService : VpnService(), CorePlatform {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == Tunnel.STOP || intent == null) {
+            // Cancelling a connection still in flight (for example
+            // Aether's gateway scan) is not an error: flag it and kill
+            // the Aether child at once so the connect task unwinds
+            // instead of waiting out the scan. The cleanup below is
+            // queued behind that task on the single worker thread.
+            if (Tunnel.live.value.phase == Phase.STARTING) {
+                cancelled = true
+                AetherRuntime.cancelConnect()
+            }
             finishSession()
             return START_NOT_STICKY
         }
         if (ending || running) return START_NOT_STICKY
+        AetherRuntime.resetConnectCancel()
         runCatching { policy = Vault.read(this).policy }
         notifyState("Starting tunnel…")
         Tunnel.live.value = Session(Phase.STARTING)
@@ -183,7 +194,27 @@ class TunnelService : VpnService(), CorePlatform {
                 Core.onCoreStopped = { message ->
                     if (running) finishSession("Core stopped: $message")
                 }
-                Core.startTunnel(this, this, policy, selected, profile.nodes)
+                // Aether runs as a child process before sing-box starts:
+                // it scans for a gateway (status shows scanning, power
+                // button cancels), then sing-box dials its loopback
+                // SOCKS5. Our own UID is excluded from the VPN in
+                // openTun, so its traffic goes direct.
+                var aetherPort: Int? = null
+                if (Aether.isAether(selected)) {
+                    Tunnel.live.value = Session(Phase.STARTING, id = selected.id)
+                    notifyState("Aether is scanning for a gateway…")
+                    AetherRuntime.onTunnelStopped = { log ->
+                        if (!ending)
+                            finishSession(
+                                if (log.isEmpty())
+                                    "Aether stopped during startup. Check the network and profile settings."
+                                else "Aether stopped during startup: $log"
+                            )
+                    }
+                    aetherPort = AetherRuntime.startTunnel(this, selected)
+                    if (ending) return@execute
+                }
+                Core.startTunnel(this, this, policy, selected, profile.nodes, aetherPort)
                 running = true
                 check(descriptor != null)
                 if (ending) return@execute
@@ -197,10 +228,22 @@ class TunnelService : VpnService(), CorePlatform {
                         selected.id,
                     )
                 notifyState("VPN tunnel active")
-            } catch (_: Throwable) {
-                finishSession(
-                    "Could not start. Check the server, VPN permission, selected apps and DNS."
-                )
+            } catch (_: AetherCancelled) {
+                // User cancelled while connecting: no error message.
+                if (!ending) finishSession()
+            } catch (e: Throwable) {
+                if (cancelled) {
+                    if (!ending) finishSession()
+                } else
+                    finishSession(
+                        e.message?.takeIf {
+                            it.startsWith("Aether") ||
+                                it.startsWith("Invalid Aether") ||
+                                it.startsWith("Bundled Aether") ||
+                                it.startsWith("Disconnect Aether")
+                        }
+                            ?: "Could not start. Check the server, VPN permission, selected apps and DNS."
+                    )
             }
         }
         return START_NOT_STICKY
@@ -213,12 +256,16 @@ class TunnelService : VpnService(), CorePlatform {
         Tunnel.live.value = Session(Phase.STOPPING)
         worker.execute {
             runCatching { Core.stopTunnel() }
+            // Kill Aether on disconnect and server switch alike; a
+            // cancelled connect reports no problem.
+            AetherRuntime.onTunnelStopped = null
+            runCatching { AetherRuntime.stopTunnel() }
             running = false
             runCatching { descriptor?.close() }
             descriptor = null
             @Suppress("DEPRECATION") stopForeground(true)
             stopSelf()
-            Tunnel.live.value = Session(problem = problem)
+            Tunnel.live.value = Session(problem = if (cancelled) null else problem)
             worker.shutdown()
         }
     }
@@ -282,6 +329,10 @@ class TunnelService : VpnService(), CorePlatform {
                 options.inet4RouteRange.forEach { builder.addRoute(it.address, it.prefix) }
                 options.inet6RouteRange.forEach { builder.addRoute(it.address, it.prefix) }
             }
+            // Anti-loop: our own app (and therefore the Aether child
+            // process, which shares our UID) never enters the VPN —
+            // excluded explicitly below, and simply not allowed in
+            // "only" mode — so Aether's gateway traffic goes direct.
             val selected = policy.packages - packageName
             when (policy.mode) {
                 "only" -> {

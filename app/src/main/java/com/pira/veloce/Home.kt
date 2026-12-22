@@ -59,7 +59,9 @@ fun Home(
     val status =
         when (phase) {
             Phase.ON -> "Tunnel active"
-            Phase.STARTING -> "Connecting"
+            Phase.STARTING ->
+                if (node?.kind == "aether") "Aether is scanning for a gateway…"
+                else "Connecting"
             Phase.STOPPING -> "Disconnecting"
             else -> "Disconnected"
         }

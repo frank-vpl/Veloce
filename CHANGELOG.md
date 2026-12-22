@@ -16,6 +16,43 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Added
+- **Aether core support**: Add servers → Aether creates a named
+  Cloudflare WARP profile with no server, link or config file — the
+  bundled Aether core (CluvexStudio/Aether v2.5.0, AGPL-3.0,
+  SHA-256-verified at build time) registers a free identity, scans for
+  a gateway and serves loopback SOCKS5 that sing-box dials. The form
+  covers protocol (MASQUE / WireGuard / Gool / Gool classic /
+  MASQUE-in-MASQUE), scan mode, IP version, MASQUE HTTP/3 or HTTP/2,
+  noize obfuscation, ECH, ClientHello fragmentation, manual peer, exit
+  location, NAT64 (Gool), tunnel DNS and WireGuard keepalive,
+  translated in all six interface languages. A pencil button on the
+  Aether server row reopens the form with every setting prefilled,
+  preserving the profile id and selection. Aether runs as a child
+  process from the app's native libraries; the app's own UID is
+  excluded from the VPN so its gateway traffic goes direct and cannot
+  loop into its own tunnel, and it is killed on disconnect and server
+  switch. Identity state lives in the app's private files. Delay
+  tests for Aether always use the URL test. Aether ships for
+  arm64-v8a, armeabi-v7a and x86_64; on 32-bit x86, which has no
+  upstream Aether binary, it is disabled with an explanatory message
+  and other servers keep working.
+- **Aether editor tools, like PattNG**: a Scan endpoint button runs
+  the core with the form's settings and fills the manual peer with the
+  gateway it finds, and Generate WARP keys registers fresh
+  WireGuard/MASQUE identities (per protocol or all) — existing keys
+  stay in place until the new ones are ready. Both are cancellable,
+  and neither runs while an Aether session is connected.
+- **Cancellable connecting**: while a connection is in flight (for
+  example during Aether's gateway scan, which the home screen now
+  shows as scanning) the power button stays clickable and tapping it
+  again stops the attempt without an error message.
+- The Aether core is now mentioned alongside the Hiddify core
+  everywhere the project presents its cores: README (all languages),
+  docs, licenses and the Settings About card, which shows only each
+  core's name, version and status (Hiddify Core 6.1.1, Aether Core
+  2.5.0).
+
 ---
 
 ## [1.0.21] - 2026-12-22

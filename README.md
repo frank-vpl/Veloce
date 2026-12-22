@@ -10,7 +10,7 @@
 
 # Veloce
 
-**A fast, modern VPN client for Android, powered by the Hiddify core.**
+**A fast, modern VPN client for Android, powered by the Hiddify and Aether cores.**
 
 [![Latest release](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,9 +26,11 @@
 ## Overview
 
 Veloce is a native Android VPN client built with Kotlin and Jetpack Compose,
-with the [Hiddify core](https://github.com/hiddify/hiddify-core) embedded
-directly in the app. No separate core download, no external dependencies —
-install the APK and connect.
+with the [Hiddify core](https://github.com/hiddify/hiddify-core) v6.1.1
+embedded directly in the app, plus the bundled
+[Aether core](https://github.com/CluvexStudio/Aether) **v2.5.0** for
+Cloudflare WARP profiles. No separate Hiddify or Aether installation is
+needed — install the APK and connect.
 
 It imports subscriptions and share links, measures real delay through the
 proxy, and routes traffic with smart rules, including dedicated routing
@@ -38,7 +40,8 @@ with bundled geoip/geosite rule sets.
 
 ## Features
 
-- **Embedded Hiddify core** — the full core ships inside the APK as a native library
+- **Embedded Hiddify core v6.1.1 and Aether core v2.5.0** — both cores ship inside the APK as native libraries, downloaded and SHA-256-verified at build time
+- **Aether WARP profiles** — Add servers → Aether: connect through Cloudflare WARP with no server or config file; the bundled [Aether core](https://github.com/CluvexStudio/Aether) v2.5.0 (AGPL-3.0) registers a free identity and scans for a gateway (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE), editable any time from the pencil on its server row. Not available on 32-bit x86, which has no upstream Aether binary
 - **Subscriptions & share links** — import profiles from URLs or pasted links
 - **Real-delay testing** — measures actual HTTPS response time through each server
 - **Smart routing** — region routing (Iran, China, Russia, Afghanistan,
@@ -74,7 +77,9 @@ bash build.sh
 ```
 
 This downloads the pinned Hiddify core library into
-`app/libs/hiddify-core.aar`, runs the Kotlin tests, and assembles the APK.
+`app/libs/hiddify-core.aar` and the pinned Aether core binaries into
+`app/src/main/jniLibs/<abi>/libaether.so` (SHA-256-verified, arm64-v8a /
+armeabi-v7a / x86_64), runs the Kotlin tests, and assembles the APK.
 
 CI builds, tests, signs and publishes releases through GitHub Actions —
 see `.github/workflows/android.yml`.
@@ -84,7 +89,7 @@ see `.github/workflows/android.yml`.
 | Layer | Technology |
 | --- | --- |
 | UI | Kotlin · Jetpack Compose · Material 3 |
-| Core | Hiddify core · gRPC |
+| Cores | Hiddify Core v6.1.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) |
 | Networking | OkHttp · coroutines |
 | Build | Gradle · GitHub Actions |
 

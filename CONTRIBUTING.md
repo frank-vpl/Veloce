@@ -14,8 +14,8 @@ Requirements: JDK 17, Android SDK platform 37.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
-bash build.sh          # Hiddify core + tests + APK
-bash build.sh --native-only   # Hiddify core library only
+bash build.sh          # Hiddify + Aether cores + tests + APK
+bash build.sh --native-only   # Hiddify + Aether cores only
 ```
 
 ## Code style

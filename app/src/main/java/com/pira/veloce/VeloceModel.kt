@@ -249,6 +249,7 @@ Core.coreVersion(app)
         val nodes = data.getJSONArray("Nodes").objects().map { Node.read(it) }
         check(nodes.isNotEmpty())
         if (data.optBoolean("WireGuard")) return nodes to "WireGuard server imported"
+        if (data.optBoolean("Aether")) return nodes to "Aether profile imported"
         return nodes to
             (nodes.size.toString() +
                 " servers · " +
@@ -347,6 +348,58 @@ Core.coreVersion(app)
                 state.update { it.copy(imports = it.imports + 1) }
                 if (wasConnected) Tunnel.reconnect(app)
             },
+            allowConnected = true,
+        )
+    }
+
+    // Add or edit an Aether profile. Editing preserves the source id,
+    // the stable aether_id and the current selection; settings apply
+    // on reconnect, so a live session is left alone.
+    fun saveAether(
+        name: String,
+        settings: AetherSettings,
+        previous: Source?,
+        previousNode: Node?,
+    ) {
+        change(
+            "Invalid Aether profile",
+            { p ->
+                val problem = Aether.error(settings)
+                check(problem.isEmpty()) { problem }
+                val id = previousNode?.id ?: UUID.randomUUID().toString()
+                val saved = Aether.node(name, settings, id)
+                // Editing one Aether node of a multi-node import splits
+                // it into its own manual source; the rest stay put.
+                val split = previous != null && previous.nodes.size > 1
+                val source =
+                    Source(
+                        if (previous == null || split)
+                            UUID.randomUUID().toString()
+                        else previous.id,
+                        saved.name,
+                        "",
+                        System.currentTimeMillis(),
+                        listOf(saved),
+                        true,
+                    )
+                val others =
+                    if (split)
+                        p.sources.mapNotNull {
+                            if (it.id != previous.id) it
+                            else
+                                it.copy(
+                                        nodes =
+                                            it.nodes.filterNot { n -> n.id == saved.id }
+                                    )
+                                    .takeIf { src -> src.nodes.isNotEmpty() }
+                        }
+                    else p.sources.filterNot { it.id == source.id }
+                p.copy(
+                    sources = listOf(source) + others,
+                    selected = if (previous == null) saved.id else p.selected,
+                ) to "Profile saved"
+            },
+            { state.update { it.copy(imports = it.imports + 1) } },
             allowConnected = true,
         )
     }

@@ -17,13 +17,20 @@ bash build.sh
 ```
 
 `build.sh` downloads the pinned Hiddify core library into
-`app/libs/hiddify-core.aar`, then
-runs the Kotlin unit tests and assembles the APK.
+`app/libs/hiddify-core.aar` and the pinned Aether core (v2.5.0) Android
+binaries into `app/src/main/jniLibs/<abi>/libaether.so` via
+`scripts/aether.sh` — each archive is verified against the SHA-256
+published with the upstream release, and only the `aether` executable
+is installed (arm64-v8a, armeabi-v7a, x86_64; there is no upstream
+32-bit x86 binary, so Aether is disabled on x86). It then runs the
+Kotlin unit tests and assembles the APK. Legacy native-library
+packaging (`useLegacyPackaging`) extracts `libaether.so` at install
+time so it stays executable.
 
 Useful variants:
 
 ```bash
-bash build.sh --native-only   # core library only, no APK
+bash build.sh --native-only   # Hiddify and Aether cores only, no APK
 ```
 
 ## Tests
@@ -37,12 +44,14 @@ See [Testing](Testing.md) for the full checklist and device matrix.
 ## CI and the core cache
 
 GitHub Actions (`.github/workflows/android.yml`) builds, tests, signs
-and — on request — publishes releases. CI caches `hiddify-core.aar` with a key based on the pinned
-Hiddify core version:
+and — on request — publishes releases. CI caches `hiddify-core.aar` and
+the Aether `jniLibs` with keys based on the pinned core versions:
 
-- Core unchanged → the cached AAR is reused and only the app builds.
-- A new pinned Hiddify core version → the cache is invalidated
-  and the new core library is downloaded.
+- Cores unchanged → the cached cores are reused and only the app builds.
+- A new pinned Hiddify or Aether core version → that cache is
+  invalidated and the new core is downloaded and SHA-256-verified.
+- CI verifies every APK carries `libaether.so` for its ABI (all three
+  in the universal APK, none in the x86 split).
 
 ## Signing and releases
 

@@ -1,0 +1,28 @@
+Aether Core
+===========
+
+Veloce bundles the Aether core as a separate, unmodified executable
+(`libaether.so` in the APK's native libraries, extracted at install
+time) and runs it as a child process when an Aether profile is
+selected. Aether is a Cloudflare WARP client: it registers a free
+WARP identity, scans for a reachable gateway and serves a local
+SOCKS5 proxy.
+
+  Project:        Aether by CluvexStudio
+  Version:        v2.5.0
+  License:        GNU Affero General Public License v3.0 (AGPL-3.0)
+  Source code:    https://github.com/CluvexStudio/Aether/tree/v2.5.0
+  Release:        https://github.com/CluvexStudio/Aether/releases/tag/v2.5.0
+  License text:   AGPL-3.0-Aether.txt (in this folder)
+
+The corresponding source code for the bundled binary is the upstream
+repository at the v2.5.0 tag above; Veloce does not modify Aether.
+At build time `scripts/aether.sh` downloads the official Android
+release archives (arm64, armv7, x86_64), verifies each against the
+SHA-256 published with that release, and extracts only the `aether`
+executable; the Tor/Psiphon helpers in the archive are not used.
+There is no upstream 32-bit x86 Android binary, so Aether is
+disabled on x86.
+
+Aether is not affiliated with Cloudflare. WARP is a Cloudflare
+service; using it is subject to Cloudflare's terms.

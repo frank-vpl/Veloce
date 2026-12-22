@@ -10,7 +10,7 @@
 
 # ولوچه (Veloce)
 
-**کلاینت VPN سریع و مدرن اندروید، با هسته Hiddify.**
+**کلاینت VPN سریع و مدرن اندروید، با هسته‌های Hiddify و Aether.**
 
 [![آخرین نسخه](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![دانلودها](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,9 +26,11 @@
 ## معرفی
 
 ولوچه یک کلاینت VPN بومی اندروید است که با Kotlin و Jetpack Compose ساخته
-شده و هسته [Hiddify](https://github.com/hiddify/hiddify-core) مستقیماً داخل
-خود اپ قرار دارد. دانلود جداگانه هسته یا وابستگی خارجی ندارد؛ APK را نصب
-کن و وصل شو.
+شده و هسته [Hiddify](https://github.com/hiddify/hiddify-core) نسخه 6.1.1
+مستقیماً داخل خود اپ قرار دارد؛ هسته داخلی
+[Aether](https://github.com/CluvexStudio/Aether) نسخه **2.5.0** هم برای
+پروفایل‌های Cloudflare WARP همراهش است. نصب جداگانه Hiddify یا Aether
+لازم نیست؛ APK را نصب کن و وصل شو.
 
 سابسکریپشن و لینک‌های اشتراکی را وارد می‌کند، تأخیر واقعی را از داخل
 پروکسی اندازه می‌گیرد و ترافیک را با روتینگ هوشمند هدایت می‌کند؛ از جمله
@@ -36,7 +38,8 @@
 
 ## قابلیت‌ها
 
-- **هسته داخلی Hiddify** — هسته کامل داخل APK به‌صورت کتابخانه بومی هست
+- **هسته داخلی Hiddify نسخه 6.1.1 و Aether نسخه 2.5.0** — هر دو هسته داخل APK به‌صورت کتابخانه بومی هستند و هنگام ساخت با SHA-256 بررسی می‌شوند
+- **پروفایل‌های WARP با Aether** — افزودن سرور ← Aether: بدون سرور یا فایل کانفیگ از Cloudflare WARP وصل شو؛ هسته داخلی [Aether](https://github.com/CluvexStudio/Aether) نسخه 2.5.0 (AGPL-3.0) هویت رایگان ثبت می‌کند و دروازه پیدا می‌کند (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE) و با مداد روی ردیف سرورش هر وقت قابل ویرایش است. روی x86 سی‌ودوبیتی در دسترس نیست، چون باینری رسمی Aether برای آن وجود ندارد
 - **سابسکریپشن و لینک اشتراکی** — وارد کردن پروفایل از URL یا لینک
 - **تست تأخیر واقعی** — اندازه‌گیری زمان پاسخ واقعی HTTPS از داخل هر سرور
 - **روتینگ هوشمند** — روتینگ منطقه‌ای (ایران، چین، روسیه، افغانستان، اندونزی، ترکیه، برزیل، سایر) با حالت مستقیم/پروکسی و rule set داخلی
@@ -72,7 +75,9 @@ bash build.sh
 ```
 
 این اسکریپت کتابخانه هسته Hiddify را در
-`app/libs/hiddify-core.aar` دانلود می‌کند، تست‌های Kotlin را اجرا می‌کند و
+`app/libs/hiddify-core.aar` و باینری‌های هسته Aether را در
+`app/src/main/jniLibs/<abi>/libaether.so` دانلود می‌کند (با بررسی SHA-256،
+برای arm64-v8a / armeabi-v7a / x86_64)، تست‌های Kotlin را اجرا می‌کند و
 APK را می‌سازد.
 
 بیلد، تست، ساین و انتشار ریلیز در CI با GitHub Actions انجام می‌شود؛
@@ -83,7 +88,7 @@ APK را می‌سازد.
 | لایه | تکنولوژی |
 | --- | --- |
 | رابط کاربری | Kotlin · Jetpack Compose · Material 3 |
-| هسته | Hiddify core · gRPC |
+| هسته‌ها | Hiddify Core v6.1.1 (پروکسی) · Aether Core v2.5.0 (Cloudflare WARP) |
 | شبکه | OkHttp · coroutines |
 | بیلد | Gradle · GitHub Actions |
 

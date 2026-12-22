@@ -208,6 +208,16 @@ object Core {
     }
 
     fun parseFeed(c: Context, text: String, name: String = ""): String {
+        // Native Aether JSON is kept local: the core parser knows
+        // nothing about type=aether profiles.
+        Aether.nativeNodes(text)?.let { nodes ->
+            return JSONObject()
+                .put("Aether", true)
+                .put("Nodes", JSONArray(nodes.map { it.json() }))
+                .put("Skipped", 0)
+                .put("Repeated", 0)
+                .toString()
+        }
         val wireGuard = WireGuardConf.isWireGuard(text)
         val config =
             if (!wireGuard) parse(c, text)
@@ -252,6 +262,19 @@ object Core {
 
     fun manualNode(c: Context, raw: String, kind: String, title: String): String {
         val value = JSONObject(raw)
+        if (kind != "endpoint" && value.optString("type") == "aether") {
+            check(value.optJSONObject("aether") != null) { "Invalid Aether profile" }
+            val settings = AetherSettings.read(value)
+            val problem = Aether.error(settings)
+            check(problem.isEmpty()) { problem }
+            return Aether.node(
+                    title.ifBlank { value.optString("tag") },
+                    settings,
+                    Aether.idOf(value),
+                )
+                .json()
+                .toString()
+        }
         val config =
             when (kind) {
                 "config" -> value
@@ -380,6 +403,7 @@ object Core {
         testCancelled = true
         // Only the disconnected test core is ours to stop; stopping the
         // core while connected would kill the tunnel itself.
+        AetherRuntime.cancelProbe()
         if (testRunning) {
             runCatching { coreStop() }
             runCatching { coreClose(4) }
@@ -395,7 +419,26 @@ object Core {
         endpoints: JSONArray,
         dnsServers: JSONArray,
         seenTags: MutableSet<String>,
+        aetherPort: Int? = null,
     ) {
+        // Aether is not a sing-box outbound: the app runs the bundled
+        // Aether core itself and points sing-box at its loopback SOCKS5.
+        // Only the selected Aether profile has a running core; other
+        // Aether profiles stay out of the config (their delay test runs
+        // a probe core instead).
+        if (Aether.isAether(node)) {
+            if (aetherPort == null) return
+            outbounds.put(
+                JSONObject()
+                    .put("type", "socks")
+                    .put("tag", node.id)
+                    .put("server", "127.0.0.1")
+                    .put("server_port", aetherPort)
+                    .put("version", "5")
+            )
+            seenTags += node.id
+            return
+        }
         val wrapped = JSONObject(node.outbound)
         val ep = wrapped.optJSONObject("_endpoint")
         val originalTag = (ep ?: wrapped.optJSONObject("_out"))?.optString("tag").orEmpty()
@@ -486,8 +529,11 @@ object Core {
                 JSONObject()
                     .put("type", "selector")
                     .put("tag", "select")
-                    .put("outbounds", JSONArray(nodes.map { it.id }))
-                    .put("default", nodes.first().id)
+                    .put(
+                        "outbounds",
+                        JSONArray(nodes.filter { it.id in seenTags }.map { it.id }),
+                    )
+                    .put("default", nodes.first { it.id in seenTags }.id)
             )
             val config = JSONObject().put("outbounds", outbounds)
             if (endpoints.length() > 0) config.put("endpoints", endpoints)
@@ -572,12 +618,76 @@ object Core {
         p: Policy,
         selectedId: String = "",
         onResult: ((String, String) -> Unit)? = null,
-    ): Map<String, String> =
-        when (p.testType) {
-            "tcp" -> directDelays(nodes, p, onResult, icmp = false)
-            "icmp" -> directDelays(nodes, p, onResult, icmp = true)
-            else -> urlDelays(c, nodes, p, selectedId, onResult)
+    ): Map<String, String> {
+        // Aether has no fixed server to ping: its delay test is always a
+        // real URL request through the tunnel it scans for, whatever
+        // test type is selected in Settings.
+        val aether = nodes.filter { Aether.isAether(it) }
+        val rest = nodes.filterNot { Aether.isAether(it) }
+        if (aether.isEmpty())
+            return when (p.testType) {
+                "tcp" -> directDelays(rest, p, onResult, icmp = false)
+                "icmp" -> directDelays(rest, p, onResult, icmp = true)
+                else -> urlDelays(c, rest, p, selectedId, onResult)
+            }
+        testCancelled = false
+        val results = mutableMapOf<String, String>()
+        if (rest.isNotEmpty())
+            results +=
+                when (p.testType) {
+                    "tcp" -> directDelays(rest, p, onResult, icmp = false)
+                    "icmp" -> directDelays(rest, p, onResult, icmp = true)
+                    else -> urlDelays(c, rest, p, selectedId, onResult)
+                }
+        results += aetherDelays(c, aether, p, onResult)
+        return results
+    }
+
+    private fun aetherDelays(
+        c: Context,
+        nodes: List<Node>,
+        p: Policy,
+        onResult: ((String, String) -> Unit)?,
+    ): Map<String, String> {
+        val results = mutableMapOf<String, String>()
+        fun record(node: Node, json: String) {
+            results[node.id] = json
+            onResult?.invoke(node.id, json)
         }
+        AetherRuntime.resetProbeCancel()
+        synchronized(testLock) {
+            for (node in nodes) {
+                if (testCancelled) {
+                    record(node, reasonJson("Stopped"))
+                    continue
+                }
+                val json =
+                    try {
+                        val livePort =
+                            AetherRuntime.tunnelPort?.takeIf {
+                                AetherRuntime.tunnelNodeId == node.id
+                            }
+                        if (livePort != null)
+                            delayJson(httpThroughProxy(p, Proxy.Type.SOCKS, livePort))
+                        else {
+                            val session = AetherRuntime.startProbe(c, node)
+                            try {
+                                delayJson(httpThroughProxy(p, Proxy.Type.SOCKS, session.port))
+                            } finally {
+                                AetherRuntime.stopProbe(session)
+                            }
+                        }
+                    } catch (_: AetherCancelled) {
+                        reasonJson("Stopped")
+                    } catch (e: Exception) {
+                        if (testCancelled) reasonJson("Stopped")
+                        else reasonJson(e.message ?: "Failed")
+                    }
+                record(node, json)
+            }
+        }
+        return results
+    }
 
     private fun reasonJson(reason: String) =
         JSONObject().put("reason", reason.take(90)).toString()
@@ -654,12 +764,15 @@ object Core {
         return ((System.nanoTime() - started) / 1_000_000).toInt().coerceAtLeast(1)
     }
 
-    private fun httpThroughMixed(p: Policy): Int {
+    private fun httpThroughMixed(p: Policy): Int =
+        httpThroughProxy(p, Proxy.Type.HTTP, 12334)
+
+    private fun httpThroughProxy(p: Policy, type: Proxy.Type, port: Int): Int {
         fun once(): Int {
             val started = System.nanoTime()
             val connection =
                 URL(p.probeUrl).openConnection(
-                    Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 12334))
+                    Proxy(type, InetSocketAddress("127.0.0.1", port))
                 ) as HttpURLConnection
             try {
                 connection.connectTimeout = p.probeTimeout.coerceIn(1, 30) * 1000
@@ -774,8 +887,11 @@ object Core {
                 JSONObject()
                     .put("type", "selector")
                     .put("tag", "select")
-                    .put("outbounds", JSONArray(nodes.map { it.id }))
-                    .put("default", nodes.first().id)
+                    .put(
+                        "outbounds",
+                        JSONArray(nodes.filter { it.id in seenTags }.map { it.id }),
+                    )
+                    .put("default", nodes.first { it.id in seenTags }.id)
             )
             val config =
                 JSONObject()
@@ -929,15 +1045,36 @@ object Core {
     // Like hiddify-app's profile config: every node is in the config,
     // tagged by id, with the selector defaulting to the chosen one.
     // That is what lets Real Delay test any server while connected.
-    fun configContent(node: Node, all: List<Node> = listOf(node)): String {
+    fun configContent(
+        node: Node,
+        all: List<Node> = listOf(node),
+        aetherPort: Int? = null,
+    ): String {
         val wrapped = JSONObject(node.outbound)
         wrapped.optJSONObject("_config")?.let { return it.toString() }
-        val nodes = (listOf(node) + all).distinctBy { it.id }
+        check(!Aether.isAether(node) || aetherPort != null) {
+            "Aether core is not running"
+        }
+        // Only the selected Aether profile is in the config, rewritten
+        // to its loopback SOCKS5; other Aether profiles have no running
+        // core to dial.
+        val nodes =
+            (listOf(node) + all).distinctBy { it.id }.filter {
+                !Aether.isAether(it) || it.id == node.id
+            }
         val outbounds = JSONArray()
         val endpoints = JSONArray()
         val dnsServers = JSONArray()
         val seenTags = mutableSetOf<String>()
-        for (n in nodes) addNode(n, outbounds, endpoints, dnsServers, seenTags)
+        for (n in nodes)
+            addNode(
+                n,
+                outbounds,
+                endpoints,
+                dnsServers,
+                seenTags,
+                if (n.id == node.id) aetherPort else null,
+            )
         outbounds.put(
             JSONObject()
                 .put("type", "selector")
@@ -958,6 +1095,7 @@ object Core {
         p: Policy,
         node: Node,
         all: List<Node> = listOf(node),
+        aetherPort: Int? = null,
     ) {
         // hiddify-app sets the background core up on every connect.
         System.setProperty("GODEBUG", "efence=1,stacktraceback=2")
@@ -982,7 +1120,7 @@ object Core {
                     ChangeHiddifySettingsRequest(hiddify_settings_json = settingsJson(p))
                 )
         check(reply.message.isBlank()) { reply.message }
-        coreStart("", configContent(node, all))
+        coreStart("", configContent(node, all, aetherPort))
         // Belt and braces: explicitly select the chosen node once the
         // core accepts it, so traffic can never exit through the
         // balancer's fastest node instead of the user's server.

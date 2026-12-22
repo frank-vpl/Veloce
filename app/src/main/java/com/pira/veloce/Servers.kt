@@ -49,6 +49,8 @@ fun ImportDialog(
             if (mode == 0) runCatching { Subscriptions.checked(value) }.getOrNull() else null
         }
     var uri by remember { mutableStateOf<Uri?>(null) }
+    var aether by remember { mutableStateOf(AetherSettings()) }
+    var aetherError by remember { mutableStateOf("") }
     val ctx = LocalContext.current
     val chooser =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
@@ -118,13 +120,13 @@ fun ImportDialog(
                     ),
                     color = tint,
                 )
-            Choices(listOf("URL", "Text", "File"), mode) {
+            Choices(listOf("URL", "Text", "File", "Aether"), mode) {
                 if (mode != it) {
                     mode = it
                     value = ""
                 }
             }
-            if (link == null) {
+            if (link == null && mode != 3) {
                 OutlinedButton(
                     onClick = onManual,
                     modifier = Modifier.fillMaxWidth(),
@@ -168,6 +170,7 @@ fun ImportDialog(
                     }
                 }
             }
+            if (mode != 3)
             OutlinedButton(
                 onClick = {
                     mode = 2
@@ -181,13 +184,20 @@ fun ImportDialog(
                 Text(tr(LocalLang.current, "Import WireGuard .conf"))
             }
             Input(name, { name = it.take(60) }, "Name (optional)")
+            if (mode == 3) {
+                AetherForm(aether, { aether = it; aetherError = "" }, enabled = !busy)
+                if (aetherError.isNotEmpty())
+                    Text(trMessage(LocalLang.current, aetherError), color = Coral)
+            }
             if (mode == 1 && WireGuardConf.isWireGuard(value))
                 Text(
                     tr(LocalLang.current, "WireGuard configuration detected"),
                     color = tint,
                     fontSize = 13.sp,
                 )
-            if (mode == 2) {
+            if (mode == 3) {
+                // The Aether form above is the whole tab.
+            } else if (mode == 2) {
                 OutlinedButton(
                     onClick = { chooser.launch(arrayOf("*/*")) },
                     modifier = Modifier.fillMaxWidth(),
@@ -268,6 +278,7 @@ fun ImportDialog(
                     }
                 }
             }
+            if (mode != 3)
             Text(
                 tr(
                     LocalLang.current,
@@ -284,9 +295,23 @@ fun ImportDialog(
                         when (mode) {
                             0 -> remote != null && (remote.isHttps || consent)
                             2 -> uri != null
+                            3 -> Aether.unavailableReason(ctx).isEmpty()
                             else -> value.isNotBlank()
                         },
-                onClick = { vm.add(name, value, if (mode == 2) uri else null, mode == 0, consent) },
+                onClick = {
+                    if (mode == 3) {
+                        val problem = Aether.error(aether)
+                        if (problem.isNotEmpty()) aetherError = problem
+                        else vm.saveAether(name, aether, null, null)
+                    } else
+                        vm.add(
+                            name,
+                            value,
+                            if (mode == 2) uri else null,
+                            mode == 0,
+                            consent,
+                        )
+                },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
                 Text(
@@ -316,6 +341,7 @@ fun Servers(
     onImport: () -> Unit,
     onChosen: () -> Unit,
     onEdit: (Source?) -> Unit,
+    onEditAether: (Source, Node) -> Unit = { _, _ -> },
 ) {
     val p = ui.profile
     var source by rememberSaveable { mutableStateOf("") }
@@ -517,6 +543,21 @@ fun Servers(
                                 results,
                             Modifier.weight(1f).padding(horizontal = 10.dp),
                         )
+                        if (n.kind == "aether")
+                            IconButton(
+                                onClick = {
+                                    p.sources
+                                        .find { src -> src.nodes.any { it.id == n.id } }
+                                        ?.let { src -> onEditAether(src, n) }
+                                },
+                                enabled = !ui.busy,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Edit,
+                                    tr(LocalLang.current, "Edit Aether settings"),
+                                    tint = tint,
+                                )
+                            }
                         TextButton(onClick = { vm.measure(listOf(n)) }) {
                             Text(
                                 ms?.label?.let { trMessage(LocalLang.current, it) }

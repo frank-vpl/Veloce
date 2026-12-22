@@ -88,6 +88,7 @@ fun Veloce(vm: VeloceModel) {
     val link by vm.incoming.collectAsStateWithLifecycle()
     var manual by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Source?>(null) }
+    var editingAether by remember { mutableStateOf<Pair<Source, Node>?>(null) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var importing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(link, ui.loading) {
@@ -95,6 +96,7 @@ fun Veloce(vm: VeloceModel) {
             importing = true
             manual = false
             editing = null
+            editingAether = null
         }
     }
     var showApps by rememberSaveable { mutableStateOf(false) }
@@ -166,6 +168,7 @@ fun Veloce(vm: VeloceModel) {
             importing = false
             manual = false
             editing = null
+            editingAether = null
             vm.clearLink()
             tab = 1
         }
@@ -291,8 +294,18 @@ fun Veloce(vm: VeloceModel) {
                                         onImport = { add() },
                                         onChosen = { tab = 0 },
                                         onEdit = { src ->
-                                            editing = src
-                                            manual = true
+                                            val node =
+                                                src?.nodes?.singleOrNull()
+                                                    ?.takeIf { it.kind == "aether" }
+                                            if (src != null && node != null)
+                                                editingAether = src to node
+                                            else {
+                                                editing = src
+                                                manual = true
+                                            }
+                                        },
+                                        onEditAether = { src, node ->
+                                            editingAether = src to node
                                         },
                                     )
                                 2 ->
@@ -322,6 +335,7 @@ fun Veloce(vm: VeloceModel) {
                             importing = false
                             vm.clearLink()
                             editing = null
+                            editingAether = null
                             manual = true
                         },
                     ) {
@@ -334,6 +348,9 @@ fun Veloce(vm: VeloceModel) {
                     manual = false
                     editing = null
                 }
+            editingAether?.let { (src, node) ->
+                AetherDialog(ui.busy, src, node, vm) { editingAether = null }
+            }
             if (plainDialog)
                 AlertDialog(
                     onDismissRequest = { plainDialog = false },

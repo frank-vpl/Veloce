@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the pinned Hiddify core library and builds the app.
+# Downloads the pinned Hiddify and Aether cores and builds the app.
 set -euo pipefail
 cd "$(dirname "$0")"
 HIDDIFY_CORE_VERSION="${HIDDIFY_CORE_VERSION:-v6.1.1}"
@@ -13,6 +13,7 @@ if [[ ! -s app/libs/hiddify-core.aar || "${UPDATE_CORE:-0}" == 1 ]]; then
     tar xzf "$tmp/hiddify-lib-android.tar.gz" -C app/libs
 fi
 sha256sum app/libs/hiddify-core.aar
+bash scripts/aether.sh
 if [[ "${1:-}" == "--native-only" ]]; then exit 0; fi
 if [[ -f gradlew ]]; then
     bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug

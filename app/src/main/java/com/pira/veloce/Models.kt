@@ -28,6 +28,7 @@ data class Node(
                 "hysteria2" -> "Hysteria 2"
                 "vmess" -> "VMess"
                 "trojan" -> "Trojan"
+                "aether" -> "Aether"
                 else -> kind.uppercase()
             }
 

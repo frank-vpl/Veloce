@@ -10,7 +10,7 @@
 
 # Veloce
 
-**Быстрый и современный VPN-клиент для Android на ядре Hiddify.**
+**Быстрый и современный VPN-клиент для Android на ядрах Hiddify и Aether.**
 
 [![Последняя версия](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Загрузки](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -27,8 +27,10 @@
 
 Veloce — нативный VPN-клиент для Android, написанный на Kotlin и
 Jetpack Compose, с ядром [Hiddify](https://github.com/hiddify/hiddify-core)
-прямо внутри приложения. Отдельной загрузки ядра и внешних зависимостей
-нет; установите APK и подключайтесь.
+v6.1.1 прямо внутри приложения и встроенным ядром
+[Aether](https://github.com/CluvexStudio/Aether) **v2.5.0** для профилей
+Cloudflare WARP. Отдельная установка Hiddify или Aether не нужна;
+установите APK и подключайтесь.
 
 Он импортирует подписки и ссылки для обмена, измеряет реальную задержку
 через прокси и направляет трафик умной маршрутизацией, включая
@@ -37,7 +39,8 @@ geoip и geosite.
 
 ## Возможности
 
-- **Встроенное ядро Hiddify** — полное ядро внутри APK в виде нативной библиотеки
+- **Встроенные ядра Hiddify v6.1.1 и Aether v2.5.0** — оба ядра внутри APK в виде нативных библиотек, скачиваются и проверяются по SHA-256 при сборке
+- **Профили Aether WARP** — Добавить серверы → Aether: подключение через Cloudflare WARP без сервера и файла конфигурации; встроенное ядро [Aether](https://github.com/CluvexStudio/Aether) v2.5.0 (AGPL-3.0) регистрирует бесплатную идентичность и ищет шлюз (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE), редактируется в любой момент карандашом в строке сервера. Недоступно на 32-битном x86, для которого нет официального бинарника Aether
 - **Подписки и ссылки** — импорт профилей по URL или ссылке
 - **Тест реальной задержки** — измерение реального времени ответа HTTPS каждого сервера
 - **Умная маршрутизация** — региональная маршрутизация (Иран, Китай, Россия, Афганистан, Индонезия, Турция, Бразилия, другие), режимы прямого подключения/прокси, встроенные наборы правил
@@ -74,7 +77,9 @@ bash build.sh
 ```
 
 Скрипт скачивает библиотеку ядра Hiddify в
-`app/libs/hiddify-core.aar`, запускает тесты Kotlin и собирает APK.
+`app/libs/hiddify-core.aar` и бинарники ядра Aether в
+`app/src/main/jniLibs/<abi>/libaether.so` (с проверкой SHA-256, arm64-v8a /
+armeabi-v7a / x86_64), запускает тесты Kotlin и собирает APK.
 
 Сборка, тесты, подпись и публикация релизов выполняются в CI на
 GitHub Actions; см. `.github/workflows/android.yml`.
@@ -84,7 +89,7 @@ GitHub Actions; см. `.github/workflows/android.yml`.
 | Слой | Технологии |
 | --- | --- |
 | Интерфейс | Kotlin · Jetpack Compose · Material 3 |
-| Ядро | Hiddify core · gRPC |
+| Ядра | Hiddify Core v6.1.1 (прокси) · Aether Core v2.5.0 (Cloudflare WARP) |
 | Сеть | OkHttp · coroutines |
 | Сборка | Gradle · GitHub Actions |
 
