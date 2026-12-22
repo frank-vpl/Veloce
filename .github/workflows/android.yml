@@ -184,6 +184,9 @@ jobs:
       contents: write
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Download signed APK
         uses: actions/download-artifact@v4
         with:
@@ -205,6 +208,5 @@ jobs:
           sha256sum -c *.apk.sha256
           cp hiddify-core.aar "Veloce-$VERSION-core.aar"
           sha256sum "Veloce-$VERSION-core.aar" > "Veloce-$VERSION-core.aar.sha256"
-          gh release create "v$VERSION" *.apk *.apk.sha256 "Veloce-$VERSION-core.aar" "Veloce-$VERSION-core.aar.sha256" \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Veloce $VERSION" --latest             --notes "Full changelog: https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md"
+          python3 ../scripts/release_notes.py "$VERSION" "$GITHUB_REPOSITORY" > ../release-notes.md
+          gh release create "v$VERSION" *.apk *.apk.sha256 "Veloce-$VERSION-core.aar" "Veloce-$VERSION-core.aar.sha256"             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"             --title "Veloce $VERSION" --latest             --notes-file ../release-notes.md
