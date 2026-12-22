@@ -4,6 +4,7 @@ package com.pira.veloce
 import android.content.ClipboardManager
 import android.net.Uri
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -74,6 +75,13 @@ fun ImportDialog(
                             }
                     }.getOrNull()?.takeIf { it.isNotBlank() }
                         ?: picked.lastPathSegment.orEmpty()
+                Toast.makeText(
+                        ctx,
+                        tr(vm.ui.value.profile.policy.language, "File selected") +
+                            if (uriName.isBlank()) "" else ": " + uriName,
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
             }
         }
     var scanning by remember { mutableStateOf(false) }
@@ -603,6 +611,7 @@ fun Servers(
                                 ms?.label?.let { trMessage(LocalLang.current, it) }
                                     ?: tr(LocalLang.current, "Test"),
                                 fontSize = 12.sp,
+                                maxLines = 1,
                                 color =
                                     when {
                                         ms?.problem != null -> Coral

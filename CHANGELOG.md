@@ -14,6 +14,16 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Servers without a ping** now keep their clean name and show a short
+  "No ping" state instead of the raw connection error filling the card.
+- **Importing a file** now also shows a toast over the Add servers
+  dialog confirming the selected file by name.
+
+---
+
 ## [1.0.24] - 2026-12-22
 
 ### Fixed

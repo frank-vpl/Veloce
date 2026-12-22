@@ -31,7 +31,7 @@ data class Delay(
             when {
                 busy -> "Testing…"
                 median != null -> "$median ms"
-                else -> problem ?: "Failed"
+                else -> if (problem == "Stopped") "Stopped" else "No ping"
             }
 }
 
