@@ -195,7 +195,7 @@ class Catalog(given: JSONObject) {
                 "peers",
                 "address",
                 "auth_str",
-                "congestion_control",
+                "congestion_control", "peers", "address", "auth_key", "hostname", "obfs_mode", "obfs_host", "plugin", "plugin_opts", "hop_interval", "server_ports", "idle_session_timeout", "min_idle_session",
             )
     }
 }
@@ -220,7 +220,7 @@ private fun tls() = obj(
     "enabled" to f("boolean"), "server_name" to f("string"), "insecure" to f("boolean"),
     "alpn" to f("array"), "min_version" to f("string", "1.0", "1.1", "1.2", "1.3"),
     "max_version" to f("string", "1.0", "1.1", "1.2", "1.3"),
-    "cipher_suites" to f("array"), "certificate" to f("string"), "certificate_path" to f("string"),
+    "cipher_suites" to f("array"), "curve_preferences" to f("array"), "fragment" to f("boolean"), "fragment_fallback_delay" to f("string"), "record_fragment" to f("boolean"), "kernel_tx" to f("boolean"), "kernel_rx" to f("boolean"), "handshake_timeout" to f("string"), "spoof" to f("string"), "spoof_method" to f("string"), "certificate" to f("string"), "certificate_path" to f("string"),
     "ech" to obj("enabled" to f("boolean"), "config" to f("string"), "config_path" to f("string")),
     "utls" to obj("enabled" to f("boolean"), "fingerprint" to f("string", "chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android", "random", "randomized")),
     "reality" to obj("enabled" to f("boolean"), "public_key" to f("string"), "short_id" to f("string")),
@@ -243,7 +243,7 @@ private fun dial() = arrayOf(
     "connect_timeout" to f("string"), "tcp_fast_open" to f("boolean"), "tcp_multi_path" to f("boolean"),
     "udp_fragment" to f("boolean"), "domain_resolver" to f("string"),
     "network_strategy" to f("string", "default", "hybrid", "fallback"),
-    "fallback_delay" to f("string"),
+    "fallback_delay" to f("string"), "domain_strategy" to f("string", "prefer_ipv4", "prefer_ipv6", "ipv4_only", "ipv6_only"), "fallback_network_type" to f("array"), "fallback_network" to f("array"),
 )
 private fun base() = arrayOf("tag" to f("string"), "server" to f("string"), "server_port" to f("integer"))
 private fun builtinSchema(): JSONObject {
@@ -251,22 +251,22 @@ private fun builtinSchema(): JSONObject {
         variant("vless", *base(), "uuid" to f("string"), "flow" to f("string", "", "xtls-rprx-vision"), "network" to f("string", "tcp", "udp"), "packet_encoding" to f("string", "", "packetaddr", "xudp"), "tls" to tls(), "transport" to transport(), "multiplex" to mux(), *dial()),
         variant("vmess", *base(), "uuid" to f("string"), "security" to f("string", "auto", "none", "zero", "aes-128-gcm", "chacha20-poly1305"), "alter_id" to f("integer"), "global_padding" to f("boolean"), "authenticated_length" to f("boolean"), "network" to f("string", "tcp", "udp"), "packet_encoding" to f("string", "", "packetaddr", "xudp"), "tls" to tls(), "transport" to transport(), "multiplex" to mux(), *dial()),
         variant("trojan", *base(), "password" to f("string"), "network" to f("string", "tcp", "udp"), "tls" to tls(), "transport" to transport(), "multiplex" to mux(), *dial()),
-        variant("shadowsocks", *base(), "method" to f("string", "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305", "none", "aes-128-gcm", "aes-192-gcm", "aes-256-gcm", "chacha20-ietf-poly1305", "xchacha20-ietf-poly1305", "aes-128-ctr", "aes-192-ctr", "aes-256-ctr", "aes-128-cfb", "aes-192-cfb", "aes-256-cfb", "rc4-md5", "chacha20-ietf", "xchacha20"), "password" to f("string"), "plugin" to f("string"), "plugin_opts" to f("string"), "network" to f("string", "tcp", "udp"), "udp_over_tcp" to f("boolean"), "multiplex" to mux(), *dial()),
-        variant("hysteria2", *base(), "server_ports" to f("array"), "hop_interval" to f("string"), "up_mbps" to f("integer"), "down_mbps" to f("integer"), "obfs" to obj("type" to f("string", "salamander"), "password" to f("string")), "password" to f("string"), "network" to f("string", "tcp", "udp"), "tls" to tls(), "brutal_debug" to f("boolean"), *dial()),
+        variant("shadowsocks", *base(), "method" to f("string", "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305", "none", "aes-128-gcm", "aes-192-gcm", "aes-256-gcm", "chacha20-ietf-poly1305", "xchacha20-ietf-poly1305", "aes-128-ctr", "aes-192-ctr", "aes-256-ctr", "aes-128-cfb", "aes-192-cfb", "aes-256-cfb", "rc4-md5", "chacha20-ietf", "xchacha20"), "password" to f("string"), "plugin" to f("string"), "plugin_opts" to f("string"), "managed" to f("boolean"), "network" to f("string", "tcp", "udp"), "udp_over_tcp" to f("boolean"), "multiplex" to mux(), *dial()),
+        variant("hysteria2", *base(), "server_ports" to f("array"), "hop_interval" to f("string"), "up_mbps" to f("integer"), "down_mbps" to f("integer"), "obfs" to obj("type" to f("string", "salamander"), "password" to f("string")), "password" to f("string"), "network" to f("string", "tcp", "udp"), "tls" to tls(), "masquerade" to f("string"), "bbr_profile" to f("string", "standard", "conservative", "aggressive"), "brutal_debug" to f("boolean"), *dial()),
         variant("hysteria", *base(), "server_ports" to f("array"), "hop_interval" to f("string"), "up_mbps" to f("integer"), "down_mbps" to f("integer"), "obfs" to f("string"), "auth_str" to f("string"), "auth" to f("string"), "network" to f("string", "tcp", "udp"), "tls" to tls(), "recv_window_conn" to f("integer"), "recv_window" to f("integer"), "disable_mtu_discovery" to f("boolean"), *dial()),
         variant("tuic", *base(), "uuid" to f("string"), "password" to f("string"), "congestion_control" to f("string", "cubic", "new_reno", "bbr"), "udp_relay_mode" to f("string", "native", "quic"), "udp_over_stream" to f("boolean"), "zero_rtt_handshake" to f("boolean"), "heartbeat" to f("string"), "network" to f("string", "tcp", "udp"), "tls" to tls(), *dial()),
-        variant("anytls", *base(), "password" to f("string"), "idle_session_check_interval" to f("string"), "idle_session_timeout" to f("string"), "min_idle_session" to f("integer"), "tls" to tls(), *dial()),
+        variant("anytls", *base(), "password" to f("string"), "idle_session_check_interval" to f("string"), "idle_session_timeout" to f("string"), "min_idle_session" to f("integer"), "padding_scheme" to f("array"), "tls" to tls(), *dial()),
         variant("shadowtls", *base(), "version" to f("integer", "1", "2", "3"), "password" to f("string"), "tls" to tls(), "detour" to f("string"), *dial()),
         variant("socks", *base(), "version" to f("string", "4", "4a", "5"), "username" to f("string"), "password" to f("string"), "network" to f("string", "tcp", "udp"), "udp_over_tcp" to f("boolean"), *dial()),
         variant("http", *base(), "username" to f("string"), "password" to f("string"), "path" to f("string"), "headers" to f("object"), "tls" to tls(), *dial()),
-        variant("ssh", *base(), "user" to f("string"), "password" to f("string"), "private_key" to f("string"), "private_key_path" to f("string"), "private_key_passphrase" to f("string"), "host_key" to f("array"), "host_key_algorithms" to f("array"), "client_version" to f("string"), *dial()),
+        variant("ssh", *base(), "user" to f("string"), "password" to f("string"), "private_key" to f("string"), "private_key_path" to f("string"), "private_key_passphrase" to f("string"), "host_key" to f("array"), "host_key_algorithms" to f("array"), "client_version" to f("string"), "cipher" to f("array"), "mac" to f("array"), "kex_algorithm" to f("array"), *dial()),
         variant("snell", *base(), "psk" to f("string"), "version" to f("integer", "1", "2", "3", "4", "5"), "obfs_mode" to f("string", "none", "http", "tls"), "obfs_host" to f("string"), "network" to f("string", "tcp", "udp"), *dial()),
         variant("naive", *base(), "username" to f("string"), "password" to f("string"), "insecure_concurrency" to f("integer"), "extra_headers" to f("object"), "udp_over_tcp" to f("boolean"), "quic" to f("boolean"), "quic_congestion_control" to f("string"), "tls" to tls(), *dial()),
         variant("tailcat", "tag" to f("string"), "peer" to f("string"), "password" to f("string"), *dial()),
     )
     val endpoints = listOf(
-        variant("wireguard", "tag" to f("string"), "system" to f("boolean"), "name" to f("string"), "mtu" to f("integer"), "address" to f("array"), "private_key" to f("string"), "listen_port" to f("integer"), "peers" to f("array"), "udp_timeout" to f("string"), *dial()),
-        variant("tailscale", "tag" to f("string"), "state_directory" to f("string"), "auth_key" to f("string"), "control_url" to f("string"), "ephemeral" to f("boolean"), "hostname" to f("string"), "accept_routes" to f("boolean"), "exit_node" to f("string"), "exit_node_allow_lan_access" to f("boolean"), "advertise_routes" to f("array"), "advertise_exit_node" to f("boolean"), "relay_server_port" to f("integer"), "relay_server_static_endpoints" to f("array"), *dial()),
+        variant("wireguard", "tag" to f("string"), "system" to f("boolean"), "name" to f("string"), "mtu" to f("integer"), "address" to f("array"), "private_key" to f("string"), "listen_port" to f("integer"), "workers" to f("integer"), "reserved" to f("array"), "peers" to JSONObject().put("type", "array").put("items", obj("address" to f("string"), "port" to f("integer"), "public_key" to f("string"), "pre_shared_key" to f("string"), "allowed_ips" to f("array"), "persistent_keepalive_interval" to f("integer"), "reserved" to f("array"))), "udp_timeout" to f("string"), *dial()),
+        variant("tailscale", "tag" to f("string"), "state_directory" to f("string"), "auth_key" to f("string"), "control_url" to f("string"), "ephemeral" to f("boolean"), "hostname" to f("string"), "accept_routes" to f("boolean"), "exit_node" to f("string"), "exit_node_allow_lan_access" to f("boolean"), "advertise_routes" to f("array"), "advertise_exit_node" to f("boolean"), "relay_server_port" to f("integer"), "relay_server_static_endpoints" to f("array"), "system_interface" to f("boolean"), "system_interface_name" to f("string"), "system_interface_mtu" to f("integer"), "udp_timeout" to f("string"), *dial()),
         variant("openconnect", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "username" to f("string"), "password" to f("string"), "auth_group" to f("string"), "tls" to tls(), *dial()),
         variant("openvpn-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "username" to f("string"), "password" to f("string"), "config" to f("string"), "config_path" to f("string"), *dial()),
         variant("ikev2-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "username" to f("string"), "password" to f("string"), "tls" to tls(), *dial()),
