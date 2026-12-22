@@ -130,7 +130,7 @@ data class Policy(
             .put("MTU", mtu)
             .put("Stack", stack)
             .put("BypassLAN", bypassLan)
-            .put("Iran", iran)
+            .put("Iran", regionRoutingMode)
             .put("Region", region)
             .put("GeoIP", geoIp)
             .put("GeoSite", geoSite)
