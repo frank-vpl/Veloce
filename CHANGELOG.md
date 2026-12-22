@@ -14,6 +14,23 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.19] - 2026-12-22
+
+### Fixed
+- **Manual add form restored**: the form schema came from the old
+  own core and was lost with it, leaving only raw JSON. A complete
+  built-in sing-box schema now drives the form for every outbound
+  (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, Hysteria, TUIC,
+  AnyTLS, ShadowTLS, SOCKS, HTTP, SSH, Snell, Naive, Tailcat) and
+  endpoint (WireGuard, Tailscale, OpenConnect, OpenVPN, IKEv2,
+  SSTP, MASQUE), with TLS/uTLS/REALITY, transports (WS, HTTP,
+  HTTPUpgrade, gRPC, QUIC), multiplex and dial fields. Raw JSON tab
+  stays.
+- **RTL label spacing**: protocol dropdown label and value no
+  longer stick together in Persian/Arabic.
+
+---
+
 ## [1.0.18] - 2026-12-22
 
 ### Fixed

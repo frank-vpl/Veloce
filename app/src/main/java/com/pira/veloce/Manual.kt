@@ -33,18 +33,24 @@ private fun Pick(label: String, value: String, options: List<String>, select: (S
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(15.dp),
         ) {
-            Text(
-                trLabel(LocalLang.current, label),
-                modifier = Modifier.weight(1f),
-                color = Mist,
-                fontSize = 13.sp,
-            )
-            Text(
-                tr(LocalLang.current, value.ifBlank { "Default" }),
-                maxLines = 1,
-                fontSize = 14.sp,
-            )
-            Icon(Icons.Outlined.ArrowDropDown, null)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    trLabel(LocalLang.current, label),
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                    color = Mist,
+                    fontSize = 13.sp,
+                )
+                Text(
+                    "\u2066" + tr(LocalLang.current, value.ifBlank { "Default" }) + "\u2069",
+                    maxLines = 1,
+                    fontSize = 14.sp,
+                )
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Outlined.ArrowDropDown, null)
+            }
         }
         DropdownMenu(
             expanded = open,
