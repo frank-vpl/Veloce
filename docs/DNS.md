@@ -33,7 +33,7 @@ the proxy. It is faster on some networks, but your ISP can see the
 queries. Leave it off unless you have a reason.
 
 Regional domains always use local system DNS when region routing is on —
-see [Region Routing](Iran-Routing.md#local-dns-for-iranian-domains).
+see [Region Routing](Iran-Routing.md#local-dns-for-regional-domains).
 
 ## IP strategy
 
