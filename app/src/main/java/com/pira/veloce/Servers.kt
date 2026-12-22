@@ -354,7 +354,6 @@ fun Servers(
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
         if (p.sources.isEmpty()) {
             CardBox {
                 Icon(

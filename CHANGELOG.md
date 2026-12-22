@@ -31,6 +31,10 @@ Versions follow [Semantic Versioning](https://semver.org).
   six languages. Interface DNS is kept as DNS servers detouring
   through the endpoint; shell hooks (PreUp/PostUp) are rejected.
 
+### Fixed
+- **Servers screen spacing**: removed the empty gap left above the
+  source filter chips after the server search field was removed.
+
 ---
 
 ## [1.0.20] - 2026-12-22
