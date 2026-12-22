@@ -16,6 +16,10 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+---
+
+## [1.0.20] - 2026-12-22
+
 ### Added
 - **QR code scanning**: Add servers can now scan a QR code with the
   camera or read one from an image file; the decoded link or
