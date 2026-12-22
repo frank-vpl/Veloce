@@ -312,6 +312,7 @@ private fun ConnectingSpinner(motion: Boolean, modifier: Modifier = Modifier) {
                 )
             phase
         } else .125f
+    val accent = tint
     Canvas(modifier) {
         val stroke = size.minDimension * .075f
         val inset = stroke / 2f
@@ -327,7 +328,7 @@ private fun ConnectingSpinner(motion: Boolean, modifier: Modifier = Modifier) {
             style = Stroke(stroke, cap = StrokeCap.Round),
         )
         drawArc(
-            brush = Brush.sweepGradient(listOf(tint, Violet, tint)),
+            brush = Brush.sweepGradient(listOf(accent, Violet, accent)),
             startAngle = t * 360f - 90f,
             sweepAngle = 265f,
             useCenter = false,
@@ -347,7 +348,7 @@ private fun ConnectingSpinner(motion: Boolean, modifier: Modifier = Modifier) {
         )
         val pulse = .5f + .5f * sin(t * 2f * PI.toFloat())
         drawCircle(
-            color = tint.copy(.55f + .45f * pulse),
+            color = accent.copy(.55f + .45f * pulse),
             radius = size.minDimension * (.045f + .02f * pulse),
             center = center,
         )
