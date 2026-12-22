@@ -358,7 +358,7 @@ object Core {
                             kotlinx.coroutines.channels.Channel.UNLIMITED
                         )
                     val collector =
-                        kotlinx.coroutines.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                             runCatching {
                                 while (true) inbox.trySend(receive.receive())
                             }
