@@ -1,4 +1,4 @@
-// Server list screen with search, groups and delay results.
+// Server list screen with groups and delay results.
 package com.pira.veloce
 
 import android.content.ClipboardManager
@@ -233,9 +233,7 @@ fun Servers(
     onEdit: (Source?) -> Unit,
 ) {
     val p = ui.profile
-    var search by rememberSaveable { mutableStateOf("") }
     var source by rememberSaveable { mutableStateOf("") }
-    var onlyFav by rememberSaveable { mutableStateOf(false) }
     var manage by rememberSaveable { mutableStateOf(false) }
     var fastFirst by rememberSaveable { mutableStateOf(false) }
     var copying by remember { mutableStateOf<Source?>(null) }
@@ -243,14 +241,7 @@ fun Servers(
     var deleting by remember { mutableStateOf<Source?>(null) }
     var editing by remember { mutableStateOf<Source?>(null) }
     val filtered =
-        remember(p, source, search, onlyFav) {
-            (p.sources.find { it.id == source }?.nodes ?: p.nodes).filter {
-                (!onlyFav || it.id in p.favorites) &&
-                    (it.name.contains(search, true) ||
-                        it.kind.contains(search, true) ||
-                        it.server.contains(search, true))
-            }
-        }
+        remember(p, source) { p.sources.find { it.id == source }?.nodes ?: p.nodes }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Title("Servers", p.nodes.size.toString() + " servers in " + p.sources.size + " sources") {
             RoundIcon(Icons.Outlined.Add, "Add servers", onImport)
@@ -331,8 +322,6 @@ fun Servers(
                             TextButton(
                                 onClick = {
                                     source = s.id
-                                    search = ""
-                                    onlyFav = false
                                     manage = false
                                 }
                             ) {
@@ -386,24 +375,6 @@ fun Servers(
                 }
             }
         } else {
-            OutlinedTextField(
-                search,
-                { search = it },
-                singleLine = true,
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(tr(LocalLang.current, "Search servers")) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = {
-                    IconButton(onClick = { onlyFav = !onlyFav }) {
-                        Icon(
-                            if (onlyFav) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                            tr(LocalLang.current, "Favorites filter"),
-                            tint = if (onlyFav) tint else Mist,
-                        )
-                    }
-                },
-            )
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -433,7 +404,6 @@ fun Servers(
                     key = { it.id },
                 ) { n ->
                     val chosen = p.selected == n.id
-                    val fav = n.id in p.favorites
                     val ms = ui.ping[n.id]
                     Row(
                         Modifier.fillMaxWidth()
@@ -445,7 +415,7 @@ fun Servers(
                                 RoundedCornerShape(19.dp),
                             )
                             .clickable { vm.select(n.id, onChosen) }
-                            .padding(start = 13.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                            .padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -474,16 +444,6 @@ fun Servers(
                                         ms?.median != null && ms.median > 500 -> Violet
                                         else -> tint
                                     },
-                            )
-                        }
-                        IconButton(onClick = { vm.favorite(n.id) }) {
-                            Icon(
-                                if (fav) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                                tr(
-                                    LocalLang.current,
-                                    if (fav) "Unfavorite" else "Favorite",
-                                ),
-                                tint = if (fav) tint else Mist,
                             )
                         }
                     }

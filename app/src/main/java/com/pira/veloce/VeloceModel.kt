@@ -135,7 +135,6 @@ Core.coreVersion(app)
                         val valid = next.nodes.map { it.id }.toSet()
                         val fixed =
                             next.copy(
-                                favorites = next.favorites.intersect(valid),
                                 selected = if (next.selected in valid) next.selected else "",
                             )
                         Vault.write(app, fixed)
@@ -195,15 +194,6 @@ Core.coreVersion(app)
             allowConnected = true,
         )
     }
-
-    fun favorite(id: String) =
-        change(
-            "Could not update favorites.",
-            { p ->
-                p.copy(favorites = if (id in p.favorites) p.favorites - id else p.favorites + id) to
-                    null
-            },
-        )
 
     fun editSource(src: Source, name: String, url: String) =
         change(
@@ -324,14 +314,9 @@ Core.coreVersion(app)
                         listOf(saved),
                         true,
                     )
-                val prevId = previous?.nodes?.firstOrNull()?.id
-                val stars =
-                    if (prevId != null && prevId in p.favorites) (p.favorites - prevId) + saved.id
-                    else p.favorites
                 p.copy(
                     sources = listOf(source) + p.sources.filterNot { it.id == source.id },
                     selected = saved.id,
-                    favorites = stars,
                 ) to "Profile saved"
             },
             {

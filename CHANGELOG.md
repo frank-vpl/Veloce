@@ -14,6 +14,15 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [Unreleased]
+
+### Removed
+- **Server search and favorites**: the search field, star icons and
+  favorites filter are gone from the Servers screen, along with the
+  stored favorites list.
+
+---
+
 ## [1.0.19] - 2026-12-22
 
 ### Fixed

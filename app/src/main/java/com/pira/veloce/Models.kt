@@ -250,7 +250,6 @@ data class Policy(
 data class Profile(
     val sources: List<Source> = emptyList(),
     val selected: String = "",
-    val favorites: Set<String> = emptySet(),
     val policy: Policy = Policy(),
 ) {
     val nodes by lazy { sources.flatMap { it.nodes }.distinctBy { it.id } }
@@ -261,18 +260,14 @@ data class Profile(
         JSONObject()
             .put("sources", JSONArray(sources.map { it.json() }))
             .put("selected", selected)
-            .put("favorites", JSONArray(favorites.toList()))
             .put("policy", policy.json())
 
     companion object {
-        fun read(j: JSONObject): Profile {
-            val a = j.getJSONArray("favorites")
-            return Profile(
+        fun read(j: JSONObject): Profile =
+            Profile(
                 j.getJSONArray("sources").objects().map { Source.read(it) },
                 j.getString("selected"),
-                List(a.length()) { a.getString(it) }.toSet(),
                 Policy.read(j.getJSONObject("policy")),
             )
-        }
     }
 }
