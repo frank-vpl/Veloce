@@ -14,6 +14,21 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.18] - 2026-12-22
+
+### Fixed
+- **Exit IP stayed Iranian whichever server was selected**: since
+  1.0.16 the tunnel config holds every node (so delay tests work
+  while connected), and the Hiddify core discards our selector and
+  builds its own "select" group defaulting to the "lowest" balancer
+  - the fastest node, which from Iran is an Iran-exit node. The core
+  is now told `default-proxy: first` (the chosen node is first in
+  the config) and the chosen server is explicitly selected after
+  the tunnel starts, so traffic exits through your server. Region
+  bypass still applies only to the region's own domains/IPs.
+
+---
+
 ## [1.0.17] - 2026-12-22
 
 ### Added

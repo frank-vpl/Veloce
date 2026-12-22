@@ -861,6 +861,14 @@ object Core {
                     )
                 }
             }
+            // The core discards our selector and builds its own "select"
+            // group; with more than one node its default is the "lowest"
+            // balancer, i.e. the fastest node wins no matter which server
+            // the user picked (an Iran-exit node is fastest from Iran, so
+            // the exit IP stayed Iranian). "first" starts the group on
+            // the profile's first proxy, and configContent puts the
+            // chosen node first.
+            .put("default-proxy", "first")
             .put("connection-test-url", p.probeUrl)
             .put(
                 "mux",
@@ -942,6 +950,28 @@ object Core {
                 )
         check(reply.message.isBlank()) { reply.message }
         coreStart("", configContent(node, all))
+        // Belt and braces: explicitly select the chosen node once the
+        // core accepts it, so traffic can never exit through the
+        // balancer's fastest node instead of the user's server.
+        Thread {
+            repeat(40) {
+                val ok =
+                    runCatching {
+                        val reply =
+                            client(BG_PORT)
+                                .SelectOutbound()
+                                .executeBlocking(
+                                    SelectOutboundRequest(
+                                        group_tag = "select",
+                                        outbound_tag = node.id,
+                                    )
+                                )
+                        reply.code == ResponseCode.OK
+                    }.getOrDefault(false)
+                if (ok) return@Thread
+                Thread.sleep(250)
+            }
+        }.start()
     }
 
     @Synchronized
