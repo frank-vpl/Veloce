@@ -25,9 +25,9 @@ The region is sent to the Hiddify core, which applies the matching
 GeoSite/GeoIP rule sets. Iran is described in detail below; the other
 regions work the same way with their own lists.
 
-## Iran routing
+## Region routing
 
-Open **Routing → Iran routing** and pick a mode:
+Open **Routing → Region routing** and pick a mode:
 
 | Mode | Behavior |
 | --- | --- |
@@ -37,18 +37,18 @@ Open **Routing → Iran routing** and pick a mode:
 
 ## The lists
 
-- **GeoSite (`geosite-ir`)** — Iranian domain names. Matching domains
+- **GeoSite (`geosite-ir`)** — regional domain names. Matching domains
   connect directly.
-- **GeoIP (`geoip-ir`)** — Iranian IPv4 and IPv6 ranges. Matching
-  addresses connect directly, even when the domain is not Iranian.
+- **GeoIP (`geoip-ir`)** — regional IPv4 and IPv6 ranges. Matching
+  addresses connect directly, even when the domain is not regional.
 
 Both rule sets are bundled in the APK, so routing works offline and from
 the first connection.
 
-## Local DNS for Iranian domains
+## Local DNS for regional domains
 
-Iranian domains are resolved with your **local system DNS**
-(`direct-dns`), not through the tunnel. This matters: if an Iranian site
+Regional domains are resolved with your **local system DNS**
+(`direct-dns`), not through the tunnel. This matters: if a regional site
 is resolved through a foreign resolver, it may answer with a foreign CDN
 address that then fails or loads slowly on the direct route. Local DNS
 returns domestic answers, so the direct connection reaches the right
@@ -65,6 +65,6 @@ tunnel, so local services stay reachable while connected.
 
 ## Privacy note
 
-Direct connections expose your real network address to those Iranian
+Direct connections expose your real network address to those regional
 sites — that is the point of the feature, but keep it in mind. If you
-want everything hidden, set Iran routing to **Off**.
+want everything hidden, set region routing to **Off**.

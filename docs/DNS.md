@@ -32,8 +32,8 @@ apps that only connect by IP, and avoids leaking real lookups.
 the proxy. It is faster on some networks, but your ISP can see the
 queries. Leave it off unless you have a reason.
 
-Iranian domains always use local system DNS when Iran routing is on —
-see [Iran Routing](Iran-Routing.md#local-dns-for-iranian-domains).
+Regional domains always use local system DNS when region routing is on —
+see [Region Routing](Iran-Routing.md#local-dns-for-iranian-domains).
 
 ## IP strategy
 

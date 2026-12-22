@@ -86,7 +86,7 @@ Use **Config** when the original document uses tags or detours between servers. 
 }
 ~~~
 
-Veloce creates a TUN named `vpn-in` and keeps control of the VPN addresses, MTU, stack, per-app policy, optional LAN listener and log level. It intercepts port 53 for the local VPN. Review all user-provided routing, including direct routes, before accepting the warning. Managed Iran, Mux, Fragment and FakeDNS overrides apply to standalone entries. They do not rewrite a full native document. If DNS is omitted, Veloce supplies a resolver using the default outbound.
+Veloce creates a TUN named `vpn-in` and keeps control of the VPN addresses, MTU, stack, per-app policy, optional LAN listener and log level. It intercepts port 53 for the local VPN. Review all user-provided routing, including direct routes, before accepting the warning. Managed region routing, Mux, Fragment and FakeDNS overrides apply to standalone entries. They do not rewrite a full native document. If DNS is omitted, Veloce supplies a resolver using the default outbound.
 
 A native file cannot start additional listeners, experimental management APIs, system tunnels, command hooks or local services. Arbitrary file references, insecure TLS settings and external rule sets are rejected. Inline client fields can be used where supported. Credentials are sensitive even when embedded in JSON.
 

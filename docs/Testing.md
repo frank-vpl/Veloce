@@ -26,7 +26,7 @@ Use API 23 and 37 as the endpoints. Include 26 for service channels, 30 for pack
 | URL review | No download on opening an external link. HTTP requires confirmation. Test domain, IPv4, bracketed IPv6, invalid port, duplicate URL parameters and redirect handling. |
 | Subscription refresh | A failed response leaves the original source intact. No token appears in failure messages. |
 | Manual edit | Validate a nested TLS field, convert to JSON and back, save, reopen, change the name and remove it. |
-| Routing | Compare egress at controlled endpoints for every app mode, both Iran lists, private IPs, IPv6 and Private DNS. |
+| Routing | Compare egress at controlled endpoints for every app mode, both region lists, private IPs, IPv6 and Private DNS. |
 | FakeDNS | Inspect A and AAAA responses and confirm proxy-side domain resolution. Test exclusions and IP-based rules. |
 | Real Delay | Verify traffic at a controlled HTTPS 204 endpoint and the selected server. Block the server. No local direct success should replace the failure. |
 | Warm mode | A server closing every connection should show a failure instead of an invented warm result. |
