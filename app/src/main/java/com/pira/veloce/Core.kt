@@ -25,6 +25,7 @@ import com.hiddify.core.start as coreStart
 import com.hiddify.core.stop as coreStop
 import com.squareup.wire.GrpcClient
 import java.io.File
+import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
