@@ -183,7 +183,7 @@ class TunnelService : VpnService(), CorePlatform {
                 Core.onCoreStopped = { message ->
                     if (running) finishSession("Core stopped: $message")
                 }
-                Core.startTunnel(this, this, policy, selected)
+                Core.startTunnel(this, this, policy, selected, profile.nodes)
                 running = true
                 check(descriptor != null)
                 if (ending) return@execute

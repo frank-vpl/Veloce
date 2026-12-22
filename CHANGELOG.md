@@ -14,7 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
-## [1.0.15] - 2026-12-22
+## [1.0.16] - 2026-12-22
 
 ### Fixed
 - **Real Delay stream was being killed by our own timeout**: core
@@ -27,6 +27,16 @@ Versions follow [Semantic Versioning](https://semver.org).
   the stream; the app now collects it into its own channel and times
   out on that instead. Results also appear one by one as they land,
   like Hiddify's proxies page, instead of all at the end.
+
+- **Real Delay while connected** now tests each requested server
+  individually: the tunnel config holds every profile node like
+  hiddify-app's profile, instead of copying the active server's delay
+  to all of them. Stale results from earlier cycles are ignored
+  (only fresh `url_test_time` counts), UrlTest reply codes are
+  checked, and the gRPC client no longer times out streaming reads.
+- **Chained profiles keep their dependencies**: detour/domain-resolver
+  outbounds, endpoints and DNS servers referenced by a node are
+  preserved and included in rebuilt configs.
 
 ### Changed
 - **IPv6 is on by default** (prefer IPv6). Existing saved settings

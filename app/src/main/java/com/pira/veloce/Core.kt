@@ -74,7 +74,7 @@ object Core {
             OkHttpClient.Builder()
                 .protocols(listOf(Protocol.H2_PRIOR_KNOWLEDGE))
                 .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.SECONDS) // streams stay open; deadlines are ours
                 .writeTimeout(10, TimeUnit.SECONDS)
                 .build()
         return GrpcClient.Builder()
@@ -112,7 +112,63 @@ object Core {
         return JSONObject(reply.content)
     }
 
-    private fun nodeOf(out: JSONObject, endpoint: Boolean): Node? {
+    // Outbounds can depend on other outbounds/endpoints (detour chains)
+    // and on DNS servers (domain_resolver). Rebuilding a config from the
+    // node alone used to drop those, breaking chained profiles. Keep the
+    // referenced pieces with the node so every config rebuild includes
+    // them under their original tags.
+    private fun dependencies(config: JSONObject, root: JSONObject): JSONObject? {
+        val byTag = mutableMapOf<String, Pair<JSONObject, Boolean>>()
+        for ((key, ep) in listOf("outbounds" to false, "endpoints" to true)) {
+            val arr = config.optJSONArray(key) ?: continue
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val tag = o.optString("tag")
+                if (tag.isNotBlank()) byTag[tag] = o to ep
+            }
+        }
+        val dnsByTag = mutableMapOf<String, JSONObject>()
+        config.optJSONObject("dns")?.optJSONArray("servers")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val tag = o.optString("tag")
+                if (tag.isNotBlank()) dnsByTag[tag] = o
+            }
+        }
+        val outDeps = JSONArray()
+        val epDeps = JSONArray()
+        val dnsDeps = JSONArray()
+        val seen = mutableSetOf<String>()
+        fun visit(o: JSONObject) {
+            for (field in listOf("detour", "domain_resolver")) {
+                val ref = o.opt(field)
+                val tag =
+                    when (ref) {
+                        is String -> ref
+                        is JSONObject -> ref.optString("server")
+                        else -> ""
+                    }
+                if (tag.isBlank() || !seen.add(tag)) continue
+                byTag[tag]?.let { (dep, ep) ->
+                    if (ep) epDeps.put(JSONObject(dep.toString()))
+                    else outDeps.put(JSONObject(dep.toString()))
+                    visit(dep)
+                }
+                dnsByTag[tag]?.let { dep ->
+                    dnsDeps.put(JSONObject(dep.toString()))
+                    visit(dep)
+                }
+            }
+        }
+        visit(root)
+        if (outDeps.length() == 0 && epDeps.length() == 0 && dnsDeps.length() == 0) return null
+        return JSONObject()
+            .put("outbounds", outDeps)
+            .put("endpoints", epDeps)
+            .put("dns", dnsDeps)
+    }
+
+    private fun nodeOf(out: JSONObject, endpoint: Boolean, config: JSONObject? = null): Node? {
         val type = out.optString("type")
         if (type in setOf("", "selector", "urltest", "direct", "block", "dns")) return null
         val name = out.optString("tag").ifBlank { type }
@@ -125,6 +181,7 @@ object Core {
                 ?: out.optJSONArray("peers")?.optJSONObject(0)?.optInt("port") ?: 0
         val wrapped =
             if (endpoint) JSONObject().put("_endpoint", out) else JSONObject().put("_out", out)
+        if (config != null) dependencies(config, out)?.let { wrapped.put("_deps", it) }
         val id =
             MessageDigest.getInstance("SHA-256")
                 .digest(wrapped.toString().toByteArray())
@@ -142,7 +199,7 @@ object Core {
         fun collect(key: String, endpoint: Boolean) {
             val arr = config.optJSONArray(key) ?: return
             for (i in 0 until arr.length()) {
-                val node = arr.optJSONObject(i)?.let { nodeOf(it, endpoint) }
+                val node = arr.optJSONObject(i)?.let { nodeOf(it, endpoint, config) }
                 if (node == null) skipped++
                 else if (!seen.add(node.id)) repeated++
                 else nodes += node
@@ -171,7 +228,7 @@ object Core {
             listOf("outbounds" to false, "endpoints" to true).firstNotNullOfOrNull { (key, ep) ->
                 parsed.optJSONArray(key)?.let { arr ->
                     (0 until arr.length()).firstNotNullOfOrNull { i ->
-                        arr.optJSONObject(i)?.let { nodeOf(it, ep) }
+                        arr.optJSONObject(i)?.let { nodeOf(it, ep, parsed) }
                     }
                 }
             } ?: error("invalid configuration")
@@ -186,36 +243,93 @@ object Core {
         require(p.probeTimeout in 1..60) { "probe timeout out of range" }
     }
 
-    // Hiddify-style ping: ask the running core to URL-test the active
-    // outbound through the tunnel and read its measured delay.
-    private fun coreUrlTestDelay(): Int? {
-        if (!bgReady) return null
-        return runCatching {
-                val c = client(BG_PORT)
-                c.UrlTest().executeBlocking(UrlTestRequest(tag = "select"))
-                kotlinx.coroutines.runBlocking {
-                    val (send, receive) = c.OutboundsInfo().execute()
-                    send.trySend(Empty())
-                    var delay: Int? = null
-                    kotlinx.coroutines.withTimeoutOrNull(10_000) {
-                        while (delay == null) {
-                            val message = receive.receive()
-                            delay =
-                                (message.items
-                                        .flatMap { it.items }
-                                        .firstOrNull { !it.is_group && it.is_selected && it.url_test_delay in 1..65534 }
-                                    ?: message.items
-                                        .flatMap { it.items }
-                                        .firstOrNull { !it.is_group && it.url_test_delay in 1..65534 })
-                                    ?.url_test_delay
+    // Ask the core to URL-test exactly these tags and collect per-tag
+    // results from the full OutboundsInfo stream, like hiddify-app.
+    // Only results stamped at/after the request count, so a stale delay
+    // from an earlier cycle is never reported as this test's result.
+    private fun collectDelays(
+        client: CoreClient,
+        tags: List<String>,
+        deadlineMs: Long,
+        onResult: ((String, String) -> Unit)?,
+    ): Pair<Map<String, Int>, Map<String, String>> {
+        val wanted = tags.toSet()
+        val delays = mutableMapOf<String, Int>()
+        val errors = mutableMapOf<String, String>()
+        val startedAtSec = System.currentTimeMillis() / 1000 - 2
+        val reply =
+            client.UrlTest().executeBlocking(UrlTestRequest(tag = "select", tags = tags))
+        check(reply.response_code == ResponseCode.OK) {
+            reply.message.ifBlank { "url test rejected" }
+        }
+        kotlinx.coroutines.runBlocking {
+            val (send, receive) = client.OutboundsInfo().execute()
+            send.trySend(Empty())
+            // hiddify-app just listens to the stream. Never put a timeout
+            // on Wire's receive(): cancelling it cancels the whole gRPC
+            // stream, and core updates are sparse (seconds apart for slow
+            // nodes), so a 500 ms timeout killed the stream before any
+            // result arrived. Collect into our own channel; timing out on
+            // that is harmless.
+            val inbox =
+                kotlinx.coroutines.channels.Channel<OutboundGroupList>(
+                    kotlinx.coroutines.channels.Channel.UNLIMITED
+                )
+            val collector =
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching {
+                        while (true) inbox.trySend(receive.receive())
+                    }
+                }
+            val deadline = System.currentTimeMillis() + deadlineMs
+            while (!testCancelled &&
+                !delays.keys.containsAll(wanted) &&
+                System.currentTimeMillis() < deadline) {
+                val message =
+                    kotlinx.coroutines.withTimeoutOrNull(500) {
+                        runCatching { inbox.receive() }.getOrNull()
+                    } ?: continue
+                for (item in message.items.flatMap { it.items }) {
+                    if (item.tag !in wanted || item.is_group) continue
+                    val testedAt = item.url_test_time?.seconds ?: 0
+                    if (testedAt < startedAtSec) continue
+                    val d = item.url_test_delay
+                    when {
+                        d in 1..65534 -> {
+                            if (delays[item.tag] != d) {
+                                delays[item.tag] = d
+                                errors.remove(item.tag)
+                                onResult?.invoke(item.tag, delayJson(d))
+                            }
+                        }
+                        d >= 65535 && item.error.isNotBlank() -> {
+                            if (delays[item.tag] != d) {
+                                delays[item.tag] = d
+                                errors[item.tag] = item.error
+                                onResult?.invoke(
+                                    item.tag,
+                                    JSONObject().put("reason", item.error.take(90)).toString(),
+                                )
+                            }
+                        }
+                        d < 0 && item.error.isNotBlank() -> {
+                            if (delays[item.tag] != d) {
+                                delays[item.tag] = d
+                                errors[item.tag] = item.error
+                                onResult?.invoke(
+                                    item.tag,
+                                    JSONObject().put("reason", item.error.take(90)).toString(),
+                                )
+                            }
                         }
                     }
-                    runCatching { send.close() }
-                    runCatching { receive.cancel() }
-                    delay
                 }
             }
-            .getOrNull()
+            collector.cancel()
+            runCatching { send.close() }
+            runCatching { receive.cancel() }
+        }
+        return delays to errors
     }
 
     @Volatile private var testRunning = false
@@ -231,6 +345,41 @@ object Core {
         testCancelled = true
         runCatching { coreStop() }
         if (testRunning) runCatching { coreClose(4) }
+    }
+
+    // Put one node (tagged by id) plus its preserved dependencies into a
+    // config under construction. Dependency tags stay original; a dep
+    // whose tag collides with a node id or an earlier dep is skipped.
+    private fun addNode(
+        node: Node,
+        outbounds: JSONArray,
+        endpoints: JSONArray,
+        dnsServers: JSONArray,
+        seenTags: MutableSet<String>,
+    ) {
+        val wrapped = JSONObject(node.outbound)
+        val ep = wrapped.optJSONObject("_endpoint")
+        if (ep != null) endpoints.put(JSONObject(ep.toString()).put("tag", node.id))
+        else {
+            val out = wrapped.optJSONObject("_out") ?: wrapped
+            val clean = JSONObject(out.toString())
+            clean.remove("_deps")
+            outbounds.put(clean.put("tag", node.id))
+        }
+        seenTags += node.id
+        val deps = wrapped.optJSONObject("_deps") ?: return
+        fun addDeps(key: String, target: JSONArray) {
+            val arr = deps.optJSONArray(key) ?: return
+            for (i in 0 until arr.length()) {
+                val dep = arr.optJSONObject(i) ?: continue
+                val tag = dep.optString("tag")
+                if (tag.isBlank() || !seenTags.add(tag)) continue
+                target.put(JSONObject(dep.toString()))
+            }
+        }
+        addDeps("outbounds", outbounds)
+        addDeps("endpoints", endpoints)
+        addDeps("dns", dnsServers)
     }
 
     private fun delayJson(delay: Int) =
@@ -256,41 +405,52 @@ object Core {
         onResult: ((String, String) -> Unit)? = null,
     ): Map<String, String> {
         if (nodes.isEmpty()) return emptyMap()
+        val waitMs = (p.probeTimeout + 12 + (nodes.size + 9) / 10 * 12) * 1000L
         if (bgReady) {
-            val delay = coreUrlTestDelay() ?: return nodes.associate { it.id to
-                JSONObject().put("reason", "Failed").toString() }
-            return nodes.associate { it.id to delayJson(delay) }
+            // Connected: the tunnel config holds every profile node (like
+            // hiddify-app's profile), so each requested tag is tested and
+            // reported individually — never one delay copied to all.
+            testCancelled = false
+            return try {
+                val (delays, errors) =
+                    collectDelays(client(BG_PORT), nodes.map { it.id }, waitMs, onResult)
+                nodes.associate { node ->
+                    val delay = delays[node.id]
+                    node.id to
+                        if (delay != null && delay in 1..65534) delayJson(delay)
+                        else
+                            JSONObject()
+                                .put("reason", (errors[node.id] ?: "Failed").take(90))
+                                .toString()
+                }
+            } catch (e: Exception) {
+                val reason = (e.message ?: "Failed").take(90)
+                nodes.associate { it.id to JSONObject().put("reason", reason).toString() }
+            }
         }
         synchronized(testLock) {
-            if (bgReady) return realDelays(c, nodes, p)
+            if (bgReady) return realDelays(c, nodes, p, onResult)
             testCancelled = false
             val outbounds = JSONArray()
             val endpoints = JSONArray()
-            val tags = JSONArray()
-            for (node in nodes) {
-                val wrapped = JSONObject(node.outbound)
-                val ep = wrapped.optJSONObject("_endpoint")
-                if (ep != null) endpoints.put(JSONObject(ep.toString()).put("tag", node.id))
-                else {
-                    val out = wrapped.optJSONObject("_out") ?: wrapped
-                    outbounds.put(JSONObject(out.toString()).put("tag", node.id))
-                }
-                tags.put(node.id)
-            }
+            val dnsServers = JSONArray()
+            val seenTags = mutableSetOf<String>()
+            for (node in nodes) addNode(node, outbounds, endpoints, dnsServers, seenTags)
             outbounds.put(
                 JSONObject()
                     .put("type", "selector")
                     .put("tag", "select")
-                    .put("outbounds", tags)
+                    .put("outbounds", JSONArray(nodes.map { it.id }))
                     .put("default", nodes.first().id)
             )
             val config = JSONObject().put("outbounds", outbounds)
             if (endpoints.length() > 0) config.put("endpoints", endpoints)
-            val delays = mutableMapOf<String, Int>()
-            val errors = mutableMapOf<String, String>()
+            if (dnsServers.length() > 0)
+                config.put("dns", JSONObject().put("servers", dnsServers))
+            var delays: Map<String, Int> = emptyMap()
+            var errors: Map<String, String> = emptyMap()
             var failure: String? = null
             try {
-                // hiddify-app sends the settings to the front core as well.
                 runCatching {
                     ensureFront(c)
                     client(FRONT_PORT)
@@ -313,22 +473,19 @@ object Core {
                 check(reply.message.isBlank()) { reply.message }
                 coreStart("", config.toString())
                 testRunning = true
-                val client = client(BG_PORT)
-                // The core first runs its own monitoring cycle over every
-                // node (10 workers, up to ~10 s each); with 48 nodes that
-                // outlasts a fixed wait and UrlTest then fails with
-                // "service not ready". Retry until the core accepts it,
-                // exactly as long as the nodes can take.
+                // coreStart is asynchronous and the core first runs its
+                // own monitoring cycle; UrlTest before it is ready fails
+                // with "service not ready". Retry until accepted.
                 val readyDeadline =
-                    System.currentTimeMillis() +
-                        (30 + (nodes.size + 9) / 10 * 12) * 1000L
+                    System.currentTimeMillis() + (30 + (nodes.size + 9) / 10 * 12) * 1000L
                 while (true) {
                     try {
-                        client
-                            .UrlTest()
-                            .executeBlocking(
-                                UrlTestRequest(tag = "select", tags = nodes.map { it.id })
+                        val result =
+                            collectDelays(
+                                client(BG_PORT), nodes.map { it.id }, waitMs, onResult
                             )
+                        delays = result.first
+                        errors = result.second
                         break
                     } catch (e: Exception) {
                         val msg = e.message.orEmpty()
@@ -338,83 +495,7 @@ object Core {
                         Thread.sleep(500)
                     }
                 }
-                // Full list, not MainOutboundsInfo: the main list carries
-                // only each group's selected proxy (select -> lowest ->
-                // one node), so every other tested node never reported a
-                // delay and read Failed. hiddify-app reads the full
-                // OutboundsInfo for its proxies page.
-                val wanted = nodes.map { it.id }.toSet()
-                kotlinx.coroutines.runBlocking {
-                    val (send, receive) = client.OutboundsInfo().execute()
-                    send.trySend(Empty())
-                    // hiddify-app just listens to the stream. Never put a
-                    // timeout on Wire's receive(): cancelling it cancels
-                    // the whole gRPC stream, and core updates are sparse
-                    // (seconds apart for slow nodes), so a 500 ms timeout
-                    // killed the stream before any result arrived and the
-                    // test sat in Testing until the deadline. Collect into
-                    // our own channel; timing out on that is harmless.
-                    val inbox =
-                        kotlinx.coroutines.channels.Channel<OutboundGroupList>(
-                            kotlinx.coroutines.channels.Channel.UNLIMITED
-                        )
-                    val collector =
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                            runCatching {
-                                while (true) inbox.trySend(receive.receive())
-                            }
-                        }
-                    // Monitoring tests 10 at a time with a 10 s deadline
-                    // each; scale the wait with the node count. At 4 s it
-                    // reports an interim 65535 ("unavailable for now", no
-                    // error yet) — recording that as final made every slow
-                    // VLESS node read Failed before its real result landed.
-                    val deadline =
-                        System.currentTimeMillis() +
-                            (p.probeTimeout + 12 + (nodes.size + 9) / 10 * 12) * 1000L
-                    while (!testCancelled &&
-                        delays.keys.containsAll(wanted).not() &&
-                        System.currentTimeMillis() < deadline) {
-                        val message =
-                            kotlinx.coroutines.withTimeoutOrNull(500) {
-                                runCatching { inbox.receive() }.getOrNull()
-                            } ?: continue
-                        for (item in message.items.flatMap { it.items }) {
-                            if (item.tag !in wanted) continue
-                            val d = item.url_test_delay
-                            when {
-                                d in 1..65534 -> {
-                                    if (delays[item.tag] != d) {
-                                        delays[item.tag] = d
-                                        errors.remove(item.tag)
-                                        onResult?.invoke(item.tag, delayJson(d))
-                                    }
-                                }
-                                d >= 65535 && item.error.isNotBlank() -> {
-                                    if (delays[item.tag] != d) {
-                                        delays[item.tag] = d
-                                        errors[item.tag] = item.error
-                                        onResult?.invoke(
-                                            item.tag,
-                                            JSONObject()
-                                                .put("reason", item.error.take(90))
-                                                .toString(),
-                                        )
-                                    }
-                                }
-                                d < 0 && item.error.isNotBlank() -> {
-                                    delays[item.tag] = d
-                                    errors[item.tag] = item.error
-                                }
-                            }
-                        }
-                    }
-                    collector.cancel()
-                    runCatching { send.close() }
-                    runCatching { receive.cancel() }
-                }
             } catch (e: Exception) {
-                // Surface the real error instead of a silent Failed.
                 failure = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
             } finally {
                 testRunning = false
@@ -427,10 +508,7 @@ object Core {
                     if (delay != null && delay in 1..65534) delayJson(delay)
                     else
                         JSONObject()
-                            .put(
-                                "reason",
-                                (errors[node.id] ?: failure ?: "Failed").take(90),
-                            )
+                            .put("reason", (errors[node.id] ?: failure ?: "Failed").take(90))
                             .toString()
             }
         }
@@ -487,34 +565,39 @@ object Core {
             }
             .toString()
 
-    fun configContent(node: Node): String {
+    // Like hiddify-app's profile config: every node is in the config,
+    // tagged by id, with the selector defaulting to the chosen one.
+    // That is what lets Real Delay test any server while connected.
+    fun configContent(node: Node, all: List<Node> = listOf(node)): String {
         val wrapped = JSONObject(node.outbound)
         wrapped.optJSONObject("_config")?.let { return it.toString() }
-        val config = JSONObject()
-        // Hiddify's profile config always has the "select" selector group;
-        // UrlTest("select") and OutboundsInfo report through it.
-        val select =
+        val nodes = (listOf(node) + all).distinctBy { it.id }
+        val outbounds = JSONArray()
+        val endpoints = JSONArray()
+        val dnsServers = JSONArray()
+        val seenTags = mutableSetOf<String>()
+        for (n in nodes) addNode(n, outbounds, endpoints, dnsServers, seenTags)
+        outbounds.put(
             JSONObject()
                 .put("type", "selector")
                 .put("tag", "select")
-                .put("outbounds", JSONArray().put("proxy"))
-                .put("default", "proxy")
-        wrapped.optJSONObject("_endpoint")?.let {
-            config.put("endpoints", JSONArray().put(it.put("tag", "proxy")))
-            config.put("outbounds", JSONArray().put(select))
-        }
-            ?: run {
-                val out = wrapped.optJSONObject("_out") ?: wrapped
-                config.put(
-                    "outbounds",
-                    JSONArray().put(out.put("tag", "proxy")).put(select),
-                )
-            }
+                .put("outbounds", JSONArray(nodes.map { it.id }))
+                .put("default", node.id)
+        )
+        val config = JSONObject().put("outbounds", outbounds)
+        if (endpoints.length() > 0) config.put("endpoints", endpoints)
+        if (dnsServers.length() > 0) config.put("dns", JSONObject().put("servers", dnsServers))
         return config.toString()
     }
 
     @Synchronized
-    fun startTunnel(c: Context, platform: PlatformInterface, p: Policy, node: Node) {
+    fun startTunnel(
+        c: Context,
+        platform: PlatformInterface,
+        p: Policy,
+        node: Node,
+        all: List<Node> = listOf(node),
+    ) {
         // hiddify-app sets the background core up on every connect.
         System.setProperty("GODEBUG", "efence=1,stacktraceback=2")
         System.setProperty("GOGC", "off")
@@ -538,7 +621,7 @@ object Core {
                     ChangeHiddifySettingsRequest(hiddify_settings_json = settingsJson(p))
                 )
         check(reply.message.isBlank()) { reply.message }
-        coreStart("", configContent(node))
+        coreStart("", configContent(node, all))
     }
 
     @Synchronized
