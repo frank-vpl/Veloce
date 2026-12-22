@@ -693,6 +693,22 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
         }
         CardBox {
             Label(tr(LocalLang.current, "Real Delay"))
+            Label(tr(LocalLang.current, "Test type"))
+            Choices(
+                listOf("URL test", "TCP", "ICMP"),
+                listOf("url", "tcp", "icmp").indexOf(d.testType).coerceAtLeast(0),
+            ) {
+                d = d.copy(testType = listOf("url", "tcp", "icmp")[it])
+            }
+            Text(
+                tr(
+                    LocalLang.current,
+                    "URL test measures a real request through each server. TCP only connects to the server port. ICMP pings the server.",
+                ),
+                color = Mist,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
             Input(
                 d.probeUrl,
                 { d = d.copy(probeUrl = it.trim()) },

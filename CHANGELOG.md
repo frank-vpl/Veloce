@@ -14,6 +14,21 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.17] - 2026-12-22
+
+### Added
+- **Three delay test types, selectable in Settings** (default: URL
+  test): **URL test** measures a real request through each server,
+  taken by the app itself over the core's local mixed proxy — no
+  gRPC UrlTest stream involved; **TCP** connects directly to the
+  server host:port; **ICMP** pings the server. Single and
+  all-server tests respect the chosen type, results appear one by
+  one, and connecting still cancels a running test immediately.
+  While connected, URL test switches the selector per server and
+  restores your server afterwards.
+
+---
+
 ## [1.0.16] - 2026-12-22
 
 ### Fixed

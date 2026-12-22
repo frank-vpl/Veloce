@@ -114,6 +114,7 @@ data class Policy(
     val probeUrl: String = "http://captive.apple.com/hotspot-detect.html",
     val warmDelay: Boolean = false,
     val probeTimeout: Int = 8,
+    val testType: String = "url",
     val autoUpdate: Boolean = false,
     val shareLan: Boolean = false,
     val lanPort: Int = 2080,
@@ -149,6 +150,7 @@ data class Policy(
             .put("ProbeURL", probeUrl)
             .put("WarmDelay", warmDelay)
             .put("ProbeTimeout", probeTimeout)
+            .put("TestType", testType)
             .put("autoUpdate", autoUpdate)
             .put("ShareLAN", shareLan)
             .put("LANPort", lanPort)
@@ -234,6 +236,7 @@ data class Policy(
                 j.optString("ProbeURL", "https://www.gstatic.com/generate_204"),
                 j.optBoolean("WarmDelay", false),
                 j.optInt("ProbeTimeout", 8),
+                j.optString("TestType", "url"),
                 j.optBoolean("autoUpdate", false),
                 j.optBoolean("ShareLAN", false),
                 j.optInt("LANPort", 2080),

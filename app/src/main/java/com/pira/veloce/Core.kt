@@ -14,6 +14,7 @@ import com.hiddify.core.api.v2.hcore.ChangeHiddifySettingsRequest
 import com.hiddify.core.api.v2.hcore.CoreClient
 import com.hiddify.core.api.v2.hcore.CoreStates
 import com.hiddify.core.api.v2.hcore.ParseRequest
+import com.hiddify.core.api.v2.hcore.SelectOutboundRequest
 import com.hiddify.core.close as coreClose
 import com.hiddify.core.CoreStoppedListener
 import com.hiddify.core.clearCoreStoppedListener
@@ -25,6 +26,14 @@ import com.hiddify.core.start as coreStart
 import com.hiddify.core.stop as coreStop
 import com.squareup.wire.GrpcClient
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.Socket
+import java.net.URL
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -343,8 +352,12 @@ object Core {
     // Connecting must never wait for a delay test: stop the test core now.
     fun stopDelayTest() {
         testCancelled = true
-        runCatching { coreStop() }
-        if (testRunning) runCatching { coreClose(4) }
+        // Only the disconnected test core is ours to stop; stopping the
+        // core while connected would kill the tunnel itself.
+        if (testRunning) {
+            runCatching { coreStop() }
+            runCatching { coreClose(4) }
+        }
     }
 
     // Put one node (tagged by id) plus its preserved dependencies into a
@@ -514,7 +527,279 @@ object Core {
         }
     }
 
-    fun settingsJson(p: Policy, tun: Boolean = true): String =
+
+    // ---- Three selectable delay tests (Settings > Test type) ----
+    // URL test (default): real request through each server, measured by
+    // the app itself over the core's local mixed proxy. This bypasses
+    // the gRPC UrlTest stream entirely, which kept failing on device.
+    // TCP: direct connect to the server host:port. ICMP: system ping.
+    fun delays(
+        c: Context,
+        nodes: List<Node>,
+        p: Policy,
+        selectedId: String = "",
+        onResult: ((String, String) -> Unit)? = null,
+    ): Map<String, String> =
+        when (p.testType) {
+            "tcp" -> directDelays(nodes, p, onResult, icmp = false)
+            "icmp" -> directDelays(nodes, p, onResult, icmp = true)
+            else -> urlDelays(c, nodes, p, selectedId, onResult)
+        }
+
+    private fun reasonJson(reason: String) =
+        JSONObject().put("reason", reason.take(90)).toString()
+
+    private fun directDelays(
+        nodes: List<Node>,
+        p: Policy,
+        onResult: ((String, String) -> Unit)?,
+        icmp: Boolean,
+    ): Map<String, String> {
+        if (nodes.isEmpty()) return emptyMap()
+        synchronized(testLock) {
+            testCancelled = false
+            val pool = Executors.newFixedThreadPool(16)
+            try {
+                val futures =
+                    nodes.map { node ->
+                        pool.submit(
+                            Callable {
+                                val json =
+                                    try {
+                                        if (testCancelled) reasonJson("Stopped")
+                                        else
+                                            delayJson(
+                                                if (icmp) icmpDelay(node, p)
+                                                else tcpDelay(node, p)
+                                            )
+                                    } catch (e: Exception) {
+                                        reasonJson(e.message ?: "Failed")
+                                    }
+                                onResult?.invoke(node.id, json)
+                                node.id to json
+                            }
+                        )
+                    }
+                return futures.map { it.get() }.toMap()
+            } finally {
+                pool.shutdownNow()
+            }
+        }
+    }
+
+    private fun tcpDelay(node: Node, p: Policy): Int {
+        require(node.server.isNotBlank() && node.port > 0) { "No server address" }
+        val started = System.nanoTime()
+        Socket().use { socket ->
+            socket.connect(
+                InetSocketAddress(node.server, node.port),
+                p.probeTimeout.coerceIn(1, 30) * 1000,
+            )
+        }
+        return ((System.nanoTime() - started) / 1_000_000).toInt().coerceAtLeast(1)
+    }
+
+    private fun icmpDelay(node: Node, p: Policy): Int {
+        require(node.server.isNotBlank()) { "No server address" }
+        val timeout = p.probeTimeout.coerceIn(1, 30)
+        runCatching {
+            val process =
+                ProcessBuilder("/system/bin/ping", "-c", "1", "-W", timeout.toString(), node.server)
+                    .redirectErrorStream(true)
+                    .start()
+            val output = process.inputStream.bufferedReader().readText()
+            process.waitFor()
+            val match = Regex("time[=<]([0-9.]+) ?ms").find(output)
+            if (match != null)
+                return match.groupValues[1].toDouble().toInt().coerceAtLeast(1)
+        }
+        // Fallback where the ping binary is unavailable or blocked.
+        val started = System.nanoTime()
+        val reachable =
+            InetAddress.getByName(node.server).isReachable(timeout * 1000)
+        check(reachable) { "Ping timed out" }
+        return ((System.nanoTime() - started) / 1_000_000).toInt().coerceAtLeast(1)
+    }
+
+    private fun httpThroughMixed(p: Policy): Int {
+        fun once(): Int {
+            val started = System.nanoTime()
+            val connection =
+                URL(p.probeUrl).openConnection(
+                    Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 12334))
+                ) as HttpURLConnection
+            try {
+                connection.connectTimeout = p.probeTimeout.coerceIn(1, 30) * 1000
+                connection.readTimeout = p.probeTimeout.coerceIn(1, 30) * 1000
+                connection.instanceFollowRedirects = false
+                connection.setRequestProperty("Connection", "close")
+                connection.setRequestProperty("Cache-Control", "no-cache")
+                val code = connection.responseCode
+                runCatching {
+                    (if (code >= 400) connection.errorStream else connection.inputStream)
+                        ?.use { it.readBytes() }
+                }
+                check(code in 200..399) { "HTTP $code" }
+                return ((System.nanoTime() - started) / 1_000_000).toInt().coerceAtLeast(1)
+            } finally {
+                connection.disconnect()
+            }
+        }
+        if (p.warmDelay) runCatching { once() }
+        return once()
+    }
+
+    private fun waitMixedPort(deadlineMs: Long): Boolean {
+        val deadline = System.currentTimeMillis() + deadlineMs
+        while (!testCancelled && System.currentTimeMillis() < deadline) {
+            val open =
+                runCatching {
+                        Socket().use { it.connect(InetSocketAddress("127.0.0.1", 12334), 300) }
+                        true
+                    }
+                    .getOrDefault(false)
+            if (open) return true
+            Thread.sleep(250)
+        }
+        return false
+    }
+
+    private fun urlDelays(
+        c: Context,
+        nodes: List<Node>,
+        p: Policy,
+        selectedId: String,
+        onResult: ((String, String) -> Unit)?,
+    ): Map<String, String> {
+        if (nodes.isEmpty()) return emptyMap()
+        synchronized(testLock) {
+            testCancelled = false
+            val results = mutableMapOf<String, String>()
+            fun record(node: Node, json: String) {
+                results[node.id] = json
+                onResult?.invoke(node.id, json)
+            }
+            fun testAll() {
+                for (node in nodes) {
+                    if (testCancelled) {
+                        record(node, reasonJson("Stopped"))
+                        continue
+                    }
+                    val json =
+                        try {
+                            val reply =
+                                client(BG_PORT)
+                                    .SelectOutbound()
+                                    .executeBlocking(
+                                        SelectOutboundRequest(
+                                            group_tag = "select",
+                                            outbound_tag = node.id,
+                                        )
+                                    )
+                            check(reply.code == ResponseCode.OK) {
+                                reply.message.ifBlank { "select failed" }
+                            }
+                            delayJson(httpThroughMixed(p))
+                        } catch (e: Exception) {
+                            reasonJson(e.message ?: "Failed")
+                        }
+                    record(node, json)
+                }
+            }
+            if (bgReady) {
+                // Connected: the tunnel core already serves the mixed
+                // proxy and holds every node in the selector. Switch per
+                // node, then restore the user's server afterwards.
+                try {
+                    check(waitMixedPort(5_000)) { "proxy not ready" }
+                    testAll()
+                } catch (e: Exception) {
+                    val reason = e.message ?: "Failed"
+                    for (node in nodes) if (node.id !in results) record(node, reasonJson(reason))
+                } finally {
+                    if (selectedId.isNotBlank())
+                        runCatching {
+                            client(BG_PORT)
+                                .SelectOutbound()
+                                .executeBlocking(
+                                    SelectOutboundRequest(
+                                        group_tag = "select",
+                                        outbound_tag = selectedId,
+                                    )
+                                )
+                        }
+                }
+                return results
+            }
+            // Disconnected: background core, TUN off, mixed proxy on.
+            val outbounds = JSONArray()
+            val endpoints = JSONArray()
+            val dnsServers = JSONArray()
+            val seenTags = mutableSetOf<String>()
+            for (node in nodes) addNode(node, outbounds, endpoints, dnsServers, seenTags)
+            outbounds.put(
+                JSONObject()
+                    .put("type", "selector")
+                    .put("tag", "select")
+                    .put("outbounds", JSONArray(nodes.map { it.id }))
+                    .put("default", nodes.first().id)
+            )
+            val config =
+                JSONObject()
+                    .put("outbounds", outbounds)
+                    .put(
+                        "inbounds",
+                        JSONArray()
+                            .put(
+                                JSONObject()
+                                    .put("type", "mixed")
+                                    .put("tag", "mixed-in")
+                                    .put("listen", "127.0.0.1")
+                                    .put("listen_port", 12334)
+                                    .put("detour", "select")
+                            ),
+                    )
+            if (endpoints.length() > 0) config.put("endpoints", endpoints)
+            if (dnsServers.length() > 0)
+                config.put("dns", JSONObject().put("servers", dnsServers))
+            try {
+                runCatching {
+                    ensureFront(c)
+                    client(FRONT_PORT)
+                        .ChangeHiddifySettings()
+                        .executeBlocking(
+                            ChangeHiddifySettingsRequest(
+                                hiddify_settings_json = settingsJson(p, tun = false, mixed = true)
+                            )
+                        )
+                }
+                setupWithPlatform(options(c, 4, BG_PORT), TestPlatform(c.applicationContext))
+                val reply =
+                    client(BG_PORT)
+                        .ChangeHiddifySettings()
+                        .executeBlocking(
+                            ChangeHiddifySettingsRequest(
+                                hiddify_settings_json = settingsJson(p, tun = false, mixed = true)
+                            )
+                        )
+                check(reply.message.isBlank()) { reply.message }
+                coreStart("", config.toString())
+                testRunning = true
+                check(waitMixedPort(30_000)) { "core proxy did not start" }
+                testAll()
+            } catch (e: Exception) {
+                val reason = e.message ?: "Failed"
+                for (node in nodes) if (node.id !in results) record(node, reasonJson(reason))
+            } finally {
+                testRunning = false
+                runCatching { coreStop() }
+                runCatching { coreClose(4) }
+            }
+            return results
+        }
+    }
+
+    fun settingsJson(p: Policy, tun: Boolean = true, mixed: Boolean = false): String =
         JSONObject()
             .put("enable-tun", tun)
             .put("log-level", p.logLevel)
@@ -529,7 +814,7 @@ object Core {
             .put("direct-dns-domain-strategy", "")
             .put("enable-fake-dns", p.fakeDns)
             .put("independent-dns-cache", !p.noCache)
-            .put("enable-mixed-port", tun)
+            .put("enable-mixed-port", tun || mixed)
             .put("mixed-port", 12334)
             .put("enable-ntp", true)
             .put("find-process", true)

@@ -472,7 +472,7 @@ Core.coreVersion(app)
                     val results =
                         withContext(Dispatchers.IO) {
                             runCatching {
-                                    Core.realDelays(app, todo, p) { id, json ->
+                                    Core.delays(app, todo, p, state.value.profile.selected) { id, json ->
                                         // Show each result as it lands, like
                                         // hiddify-app's proxies page.
                                         val delay =
