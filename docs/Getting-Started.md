@@ -23,7 +23,8 @@ Veloce does not provide servers; bring your own from a provider you trust.
   plain HTTP needs an extra confirmation because it exposes your token.
 - **Share link** — copy a `vless://`, `vmess://`, `trojan://`, `ss://` or
   similar link, then use **Servers → + → Text** and paste it. You can also
-  import from a file, or tap a `veloce://import` deep link.
+  import from a file, scan a QR code with the camera or from an
+  image, or tap a `veloce://import` deep link.
 - **Manual server** — **Servers → + → Add manually** opens a form for any
   supported protocol, or a JSON editor for full sing-box documents.
 

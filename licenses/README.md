@@ -44,6 +44,7 @@ by SagerNet, also GPL-3.0 — its license text is included below as well.
 | 💜 [Kotlin](https://kotlinlang.org) | 2.2.10 | Apache-2.0 | The language the app is written in | [📄](Apache-2.0-Kotlin.txt) |
 | 🔀 [Kotlinx Coroutines](https://github.com/Kotlin/kotlinx.coroutines) | 1.10.2 | Apache-2.0 | Async work: imports, updates, delay tests | [📄](Apache-2.0-Kotlinx-Coroutines.txt) |
 | 🌐 [OkHttp](https://square.github.io/okhttp/) | 4.12.0 | Apache-2.0 | Downloading subscriptions and update checks | [📄](Apache-2.0-OkHttp.txt) |
+| 📷 [ZXing](https://github.com/zxing/zxing) | 3.5.3 | Apache-2.0 | Decoding QR codes from the camera and image files | [📄](Apache-2.0-ZXing.txt) |
 | ✍️ [Vazirmatn](https://github.com/rastikerdar/vazirmatn) | — | SIL OFL 1.1 | Persian/Arabic font in the interface | [📄](OFL-Vazirmatn.txt) |
 
 Test-only dependencies (JUnit, org.json) are not shipped in the app.

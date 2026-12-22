@@ -16,6 +16,11 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Added
+- **QR code scanning**: Add servers can now scan a QR code with the
+  camera or read one from an image file; the decoded link or
+  configuration fills the import form for review before importing.
+
 ### Removed
 - **Server search and favorites**: the search field, star icons and
   favorites filter are gone from the Servers screen, along with the

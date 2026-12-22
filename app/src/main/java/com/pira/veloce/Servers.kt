@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ImportDialog(
@@ -50,6 +53,41 @@ fun ImportDialog(
     val chooser =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
             if (it != null) uri = it
+        }
+    var scanning by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // Clipboard and QR share this: fill the form for review, never auto-import.
+    fun applyText(raw: String) {
+        val text = raw.trim()
+        if (text.isBlank()) return
+        val deep = Subscriptions.read(text)
+        if (deep != null) {
+            name = deep.name
+            value = deep.url
+            mode = 0
+        } else {
+            value = text
+            mode =
+                if (
+                    (text.startsWith("http://", true) ||
+                        text.startsWith("https://", true)) &&
+                        !text.contains('\n')
+                )
+                    0
+                else 1
+        }
+    }
+    val qrImage =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+            if (picked != null) {
+                scope.launch {
+                    val text =
+                        withContext(Dispatchers.Default) { decodeQrImage(ctx, picked) }
+                    if (text.isNullOrBlank())
+                        vm.message("No QR code found in this image.")
+                    else applyText(text)
+                }
+            }
         }
     Dialog(
         onDismissRequest = { if (!busy) dismiss() },
@@ -86,7 +124,7 @@ fun ImportDialog(
                     value = ""
                 }
             }
-            if (link == null)
+            if (link == null) {
                 OutlinedButton(
                     onClick = onManual,
                     modifier = Modifier.fillMaxWidth(),
@@ -96,6 +134,40 @@ fun ImportDialog(
                     Spacer(Modifier.width(8.dp))
                     Text(tr(LocalLang.current, "Add manually"))
                 }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { scanning = true },
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    ) {
+                        Icon(Icons.Outlined.QrCodeScanner, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            tr(LocalLang.current, "Scan QR code"),
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { qrImage.launch(arrayOf("image/*")) },
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    ) {
+                        Icon(Icons.Outlined.PhotoLibrary, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            tr(LocalLang.current, "QR from image"),
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
             Input(name, { name = it.take(60) }, "Name (optional)")
             if (mode == 2) {
                 OutlinedButton(
@@ -150,24 +222,7 @@ fun ImportDialog(
                             else ""
                         if (text.isBlank()) vm.message("No text on clipboard.")
                         else if (text.length > 4194304) vm.message("Clipboard text exceeds 4 MiB.")
-                        else {
-                            val deep = Subscriptions.read(text)
-                            if (deep != null) {
-                                name = deep.name
-                                value = deep.url
-                                mode = 0
-                            } else {
-                                value = text
-                                mode =
-                                    if (
-                                        (text.startsWith("http://", true) ||
-                                            text.startsWith("https://", true)) &&
-                                            !text.contains('\n')
-                                    )
-                                        0
-                                    else 1
-                            }
-                        }
+                        else applyText(text)
                     }
                 ) {
                     Icon(Icons.Outlined.ContentPaste, null)
@@ -222,6 +277,18 @@ fun ImportDialog(
             }
         }
     }
+    if (scanning)
+        QrScannerDialog(
+            onResult = {
+                scanning = false
+                applyText(it)
+            },
+            onDismiss = { scanning = false },
+            onError = {
+                scanning = false
+                vm.message("Camera is not available on this device.")
+            },
+        )
 }
 
 @Composable
