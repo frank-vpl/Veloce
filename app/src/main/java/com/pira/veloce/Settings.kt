@@ -278,6 +278,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                     }
                 }
                 val endpoint = addr?.let { "$it:${d.lanPort}" }
+                val copiedText = tr(LocalLang.current, "Copied")
                 Text(
                     tr(LocalLang.current, "Use this address on other devices"),
                     color = Mist,
@@ -295,7 +296,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                         )
                         android.widget.Toast.makeText(
                                 ctx,
-                                tr(LocalLang.current, "Copied"),
+                                copiedText,
                                 android.widget.Toast.LENGTH_SHORT,
                             )
                             .show()
