@@ -14,7 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
-## [Unreleased]
+## [1.0.22] - 2026-12-22
 
 ### Added
 - **Aether core support**: Add servers → Aether creates a named
