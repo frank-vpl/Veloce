@@ -14,7 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
-## [Unreleased]
+## [1.0.23] - 2026-12-22
 
 ### Added
 - **Connecting animation on the home power button**, like the desktop
