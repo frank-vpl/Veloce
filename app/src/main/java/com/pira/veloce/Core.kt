@@ -106,7 +106,7 @@ object Core {
             client(FRONT_PORT)
                 .Parse()
                 .executeBlocking(ParseRequest(content = content))
-        check(reply.code == ResponseCode.OK) {
+        check(reply.response_code == ResponseCode.OK) {
             reply.message.ifBlank { "parse failed" }
         }
         return JSONObject(reply.content)
