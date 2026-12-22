@@ -248,7 +248,12 @@ object Core {
     // once it is up (STARTED after a positive ping). UrlTest before that
     // fails with "service not ready" and every delay comes back -1, so
     // wait for the core like hiddify-app waits for its status stream.
-    fun realDelays(c: Context, nodes: List<Node>, p: Policy): Map<String, String> {
+    fun realDelays(
+        c: Context,
+        nodes: List<Node>,
+        p: Policy,
+        onResult: ((String, String) -> Unit)? = null,
+    ): Map<String, String> {
         if (nodes.isEmpty()) return emptyMap()
         if (bgReady) {
             val delay = coreUrlTestDelay() ?: return nodes.associate { it.id to
@@ -341,6 +346,23 @@ object Core {
                 kotlinx.coroutines.runBlocking {
                     val (send, receive) = client.OutboundsInfo().execute()
                     send.trySend(Empty())
+                    // hiddify-app just listens to the stream. Never put a
+                    // timeout on Wire's receive(): cancelling it cancels
+                    // the whole gRPC stream, and core updates are sparse
+                    // (seconds apart for slow nodes), so a 500 ms timeout
+                    // killed the stream before any result arrived and the
+                    // test sat in Testing until the deadline. Collect into
+                    // our own channel; timing out on that is harmless.
+                    val inbox =
+                        kotlinx.coroutines.channels.Channel<OutboundGroupList>(
+                            kotlinx.coroutines.channels.Channel.UNLIMITED
+                        )
+                    val collector =
+                        kotlinx.coroutines.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                while (true) inbox.trySend(receive.receive())
+                            }
+                        }
                     // Monitoring tests 10 at a time with a 10 s deadline
                     // each; scale the wait with the node count. At 4 s it
                     // reports an interim 65535 ("unavailable for now", no
@@ -354,19 +376,30 @@ object Core {
                         System.currentTimeMillis() < deadline) {
                         val message =
                             kotlinx.coroutines.withTimeoutOrNull(500) {
-                                runCatching { receive.receive() }.getOrNull()
+                                runCatching { inbox.receive() }.getOrNull()
                             } ?: continue
                         for (item in message.items.flatMap { it.items }) {
                             if (item.tag !in wanted) continue
                             val d = item.url_test_delay
                             when {
                                 d in 1..65534 -> {
-                                    delays[item.tag] = d
-                                    errors.remove(item.tag)
+                                    if (delays[item.tag] != d) {
+                                        delays[item.tag] = d
+                                        errors.remove(item.tag)
+                                        onResult?.invoke(item.tag, delayJson(d))
+                                    }
                                 }
                                 d >= 65535 && item.error.isNotBlank() -> {
-                                    delays[item.tag] = d
-                                    errors[item.tag] = item.error
+                                    if (delays[item.tag] != d) {
+                                        delays[item.tag] = d
+                                        errors[item.tag] = item.error
+                                        onResult?.invoke(
+                                            item.tag,
+                                            JSONObject()
+                                                .put("reason", item.error.take(90))
+                                                .toString(),
+                                        )
+                                    }
                                 }
                                 d < 0 && item.error.isNotBlank() -> {
                                     delays[item.tag] = d
@@ -375,6 +408,7 @@ object Core {
                             }
                         }
                     }
+                    collector.cancel()
                     runCatching { send.close() }
                     runCatching { receive.cancel() }
                 }

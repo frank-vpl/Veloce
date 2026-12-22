@@ -471,7 +471,36 @@ Core.coreVersion(app)
                 try {
                     val results =
                         withContext(Dispatchers.IO) {
-                            runCatching { Core.realDelays(app, todo, p) }
+                            runCatching {
+                                    Core.realDelays(app, todo, p) { id, json ->
+                                        // Show each result as it lands, like
+                                        // hiddify-app's proxies page.
+                                        val delay =
+                                            try {
+                                                val j = JSONObject(json)
+                                                if (j.has("reason") || !j.has("median"))
+                                                    Delay(
+                                                        problem =
+                                                            j.optString("reason", "Failed")
+                                                    )
+                                                else
+                                                    Delay(
+                                                        j.getInt("median"),
+                                                        j.getInt("success"),
+                                                        false,
+                                                        j.getInt("min").toString() +
+                                                            "\u2013" +
+                                                            j.getInt("max") +
+                                                            " ms",
+                                                    )
+                                            } catch (_: Exception) {
+                                                Delay(problem = "Failed")
+                                            }
+                                        state.update { st ->
+                                            st.copy(ping = st.ping + (id to delay))
+                                        }
+                                    }
+                                }
                                 .getOrDefault(emptyMap())
                         }
                     ensureActive()

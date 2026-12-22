@@ -14,6 +14,24 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.15] - 2026-12-22
+
+### Fixed
+- **Real Delay stream was being killed by our own timeout**: core
+  updates are sparse — seconds apart for slow nodes (measured against
+  the Hiddify core: updates at 1.2 s, 4.1 s, 5.6 s, result at 6.2 s
+  for a 6 s-handshake node) — and the app put a 500 ms timeout on
+  Wire's gRPC `receive()`. Cancelling that receive cancels the whole
+  stream, so the first gap killed it and the test sat in "Testing..."
+  until the deadline with no result. hiddify-app simply listens to
+  the stream; the app now collects it into its own channel and times
+  out on that instead. Results also appear one by one as they land,
+  like Hiddify's proxies page, instead of all at the end.
+
+### Changed
+- **IPv6 is on by default** (prefer IPv6). Existing saved settings
+  keep their old value until Reset to default.
+
 ## [1.0.14] - 2026-12-22
 
 ### Fixed
