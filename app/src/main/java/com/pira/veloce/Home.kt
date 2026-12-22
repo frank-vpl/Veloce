@@ -128,7 +128,17 @@ fun Home(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier.size(7.dp).background(if (active) tint else Mist, CircleShape))
+                    Box(
+                        Modifier.size(7.dp)
+                            .background(
+                                when {
+                                    active -> tint
+                                    phase == Phase.STARTING -> Violet
+                                    else -> Mist
+                                },
+                                CircleShape,
+                            )
+                    )
                     Text(
                         tr(lang, status).uppercase(),
                         fontSize = 11.sp,
@@ -162,12 +172,16 @@ fun Home(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            Icons.Outlined.PowerSettingsNew,
-                            tr(lang, action),
-                            tint = if (active) Ink else tint,
-                            modifier = Modifier.fillMaxSize(.46f),
-                        )
+                        if (phase == Phase.STARTING || phase == Phase.STOPPING) {
+                            ConnectingSpinner(p.policy.motion, Modifier.fillMaxSize(.58f))
+                        } else {
+                            Icon(
+                                Icons.Outlined.PowerSettingsNew,
+                                tr(lang, action),
+                                tint = if (active) Ink else tint,
+                                modifier = Modifier.fillMaxSize(.46f),
+                            )
+                        }
                     }
                 }
                 Text(
@@ -274,6 +288,69 @@ fun Home(
                 }
             }
         }
+    }
+}
+
+
+/**
+ * Connecting indicator inside the power button, like the desktop app:
+ * a rotating arc (plus a counter-rotating inner arc and a pulsing centre)
+ * so it is obvious the tunnel is still connecting. The button stays
+ * tappable to cancel. With Motion off the arcs are drawn statically.
+ */
+@Composable
+private fun ConnectingSpinner(motion: Boolean, modifier: Modifier = Modifier) {
+    val t =
+        if (motion) {
+            val transition = rememberInfiniteTransition(label = "Connecting")
+            val phase by
+                transition.animateFloat(
+                    0f,
+                    1f,
+                    infiniteRepeatable(tween(1100, easing = LinearEasing)),
+                    label = "ConnectingPhase",
+                )
+            phase
+        } else .125f
+    Canvas(modifier) {
+        val stroke = size.minDimension * .075f
+        val inset = stroke / 2f
+        val arcSize = Size(size.width - stroke, size.height - stroke)
+        val topLeft = Offset(inset, inset)
+        drawArc(
+            color = Mist.copy(.28f),
+            startAngle = 0f,
+            sweepAngle = 360f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+        drawArc(
+            brush = Brush.sweepGradient(listOf(tint, Violet, tint)),
+            startAngle = t * 360f - 90f,
+            sweepAngle = 265f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+        val innerInset = size.minDimension * .20f
+        drawArc(
+            color = Ice.copy(.85f),
+            startAngle = -t * 360f,
+            sweepAngle = 110f,
+            useCenter = false,
+            topLeft = Offset(innerInset, innerInset),
+            size = Size(size.width - innerInset * 2, size.height - innerInset * 2),
+            style = Stroke(stroke * .7f, cap = StrokeCap.Round),
+        )
+        val pulse = .5f + .5f * sin(t * 2f * PI.toFloat())
+        drawCircle(
+            color = tint.copy(.55f + .45f * pulse),
+            radius = size.minDimension * (.045f + .02f * pulse),
+            center = center,
+        )
     }
 }
 

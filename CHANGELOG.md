@@ -14,6 +14,17 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Connecting animation on the home power button**, like the desktop
+  app: while connecting (or disconnecting) the power icon is replaced
+  by a rotating spinner with a pulsing centre, so it is clear the
+  tunnel is still connecting. The button stays tappable to cancel;
+  with Motion off the spinner is drawn statically.
+
+---
+
 ## [1.0.22] - 2026-12-22
 
 ### Added
