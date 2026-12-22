@@ -75,14 +75,6 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
-      - name: Upload core library
-        uses: actions/upload-artifact@v4
-        with:
-          name: veloce-core
-          path: app/libs/hiddify-core.aar
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
 
   sign:
     name: Sign APK on isolated runner
@@ -192,11 +184,6 @@ jobs:
         with:
           name: Veloce-${{ needs.sign.outputs.version }}-universal
           path: signed
-      - name: Download core library
-        uses: actions/download-artifact@v4
-        with:
-          name: veloce-core
-          path: signed
       - name: Create GitHub release
         shell: bash
         env:
@@ -206,7 +193,5 @@ jobs:
           set -euo pipefail
           cd signed
           sha256sum -c *.apk.sha256
-          cp hiddify-core.aar "Veloce-$VERSION-core.aar"
-          sha256sum "Veloce-$VERSION-core.aar" > "Veloce-$VERSION-core.aar.sha256"
           python3 ../scripts/release_notes.py "$VERSION" "$GITHUB_REPOSITORY" > ../release-notes.md
-          gh release create "v$VERSION" *.apk *.apk.sha256 "Veloce-$VERSION-core.aar" "Veloce-$VERSION-core.aar.sha256"             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"             --title "Veloce $VERSION" --latest             --notes-file ../release-notes.md
+          gh release create "v$VERSION" *.apk *.apk.sha256             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"             --title "Veloce $VERSION" --latest             --notes-file ../release-notes.md

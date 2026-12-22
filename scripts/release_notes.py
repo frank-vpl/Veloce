@@ -28,13 +28,6 @@ def groups(version):
                  f"Veloce-{version}-x86.apk"),
             ],
         ),
-        (
-            "Core",
-            [
-                ("Hiddify-Core-AAR", "6d5df6", "github",
-                 f"Veloce-{version}-core.aar"),
-            ],
-        ),
     ]
 
 
