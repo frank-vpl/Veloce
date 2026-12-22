@@ -14,7 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
-## [Unreleased]
+## [1.0.24] - 2026-12-22
 
 ### Fixed
 - **Selected file is shown by name** in Add servers: after picking a
