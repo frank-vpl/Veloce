@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -49,12 +50,31 @@ fun ImportDialog(
             if (mode == 0) runCatching { Subscriptions.checked(value) }.getOrNull() else null
         }
     var uri by remember { mutableStateOf<Uri?>(null) }
+    var uriName by remember { mutableStateOf("") }
     var aether by remember { mutableStateOf(AetherSettings()) }
     var aetherError by remember { mutableStateOf("") }
     val ctx = LocalContext.current
     val chooser =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
-            if (it != null) uri = it
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+            if (picked != null) {
+                uri = picked
+                // Show exactly which file was picked, not just that one was.
+                uriName =
+                    runCatching {
+                        ctx.contentResolver
+                            .query(
+                                picked,
+                                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                                null,
+                                null,
+                                null,
+                            )
+                            ?.use { cursor ->
+                                if (cursor.moveToFirst()) cursor.getString(0) else null
+                            }
+                    }.getOrNull()?.takeIf { it.isNotBlank() }
+                        ?: picked.lastPathSegment.orEmpty()
+            }
         }
     var scanning by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -211,6 +231,26 @@ fun ImportDialog(
                         )
                     )
                 }
+                if (uri != null && uriName.isNotBlank())
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Outlined.CheckCircle,
+                            null,
+                            tint = tint,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            uriName,
+                            fontSize = 13.sp,
+                            color = tint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
             } else {
                 OutlinedTextField(
                     value,

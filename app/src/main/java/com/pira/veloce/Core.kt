@@ -764,14 +764,19 @@ object Core {
         return ((System.nanoTime() - started) / 1_000_000).toInt().coerceAtLeast(1)
     }
 
-    private fun httpThroughMixed(p: Policy): Int =
-        httpThroughProxy(p, Proxy.Type.HTTP, 12334)
+    private fun httpThroughMixed(p: Policy, url: String = p.probeUrl): Int =
+        httpThroughProxy(p, Proxy.Type.HTTP, 12334, url)
 
-    private fun httpThroughProxy(p: Policy, type: Proxy.Type, port: Int): Int {
+    private fun httpThroughProxy(
+        p: Policy,
+        type: Proxy.Type,
+        port: Int,
+        url: String = p.probeUrl,
+    ): Int {
         fun once(): Int {
             val started = System.nanoTime()
             val connection =
-                URL(p.probeUrl).openConnection(
+                URL(url).openConnection(
                     Proxy(type, InetSocketAddress("127.0.0.1", port))
                 ) as HttpURLConnection
             try {
@@ -845,7 +850,36 @@ object Core {
                             check(reply.code == ResponseCode.OK) {
                                 reply.message.ifBlank { "select failed" }
                             }
-                            delayJson(httpThroughMixed(p))
+                            delayJson(
+                                try {
+                                    httpThroughMixed(p)
+                                } catch (e: Exception) {
+                                    // WireGuard endpoints: the first request
+                                    // only triggers the handshake, and a
+                                    // v4-only (or v6-only) tunnel cannot
+                                    // reach the probe host when DNS answers
+                                    // with the other family. Retry once
+                                    // against an IP literal of the tunnel's
+                                    // own family, which needs no DNS and
+                                    // runs on the warmed-up handshake.
+                                    val endpoint =
+                                        JSONObject(node.outbound)
+                                            .optJSONObject("_endpoint")
+                                            ?: throw e
+                                    val addresses =
+                                        endpoint.optJSONArray("address")?.let { arr ->
+                                            List(arr.length()) { arr.optString(it) }
+                                        }.orEmpty()
+                                    val v6Only =
+                                        addresses.isNotEmpty() &&
+                                            addresses.all { ":" in it }
+                                    httpThroughMixed(
+                                        p,
+                                        if (v6Only) "http://[2606:4700:4700::1111]/"
+                                        else "http://1.1.1.1/",
+                                    )
+                                }
+                            )
                         } catch (e: Exception) {
                             reasonJson(e.message ?: "Failed")
                         }

@@ -14,6 +14,21 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Selected file is shown by name** in Add servers: after picking a
+  WireGuard `.conf` (or any import file) a check mark and the exact
+  file name appear under the picker, so it is clear which file was
+  chosen before importing.
+- **WireGuard URL delay test**: the first request through a WireGuard
+  endpoint only triggers the handshake, and a v4-only (or v6-only)
+  tunnel cannot reach the probe host when DNS answers with the other
+  family, so the test always failed. It now retries once against an
+  IP literal of the tunnel's own family on the warmed-up handshake.
+
+---
+
 ## [1.0.23] - 2026-12-22
 
 ### Added
