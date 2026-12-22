@@ -14,7 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
-## [Unreleased]
+## [1.0.25] - 2026-12-22
 
 ### Fixed
 - **Servers without a ping** now keep their clean name and show a short
