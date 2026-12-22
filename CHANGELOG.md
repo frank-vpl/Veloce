@@ -16,6 +16,10 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+---
+
+## [1.0.21] - 2026-12-22
+
 ### Added
 - **WireGuard .conf import**: Add servers now parses wg-quick
   `.conf` files natively (`[Interface]`/`[Peer]`: PrivateKey,
