@@ -134,6 +134,7 @@ message OutboundInfo {
   int64 download = 16;
   string detour = 17;
   Status status = 18; // ready / connecting / registering / … (outbound or endpoint)
+  string error = 25; // why its last URL test failed; empty while testing or when it works
 }
 
 message IpInfo {

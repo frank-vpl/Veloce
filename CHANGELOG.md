@@ -14,6 +14,20 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.13] - 2026-12-22
+
+### Fixed
+- **Real Delay, again — with evidence**: reproduced on the Hiddify core
+  itself. The core first runs its own monitoring cycle over every node
+  (10 workers, up to ~10 s each), so with many servers UrlTest still hit
+  "service not ready" after the fixed wait; the app now retries UrlTest
+  until the core accepts it. Monitoring also reports an interim 65535
+  ("unavailable for now", no error) at 4 s — recording that as final made
+  slow VLESS nodes read Failed before their real result landed; only a
+  real delay, or 65535 with an actual error, counts as final now. The
+  wait scales with the server count, and a failed test now shows the
+  core's real error message instead of a silent "Failed".
+
 ## [1.0.12] - 2026-12-22
 
 ### Fixed

@@ -202,10 +202,10 @@ object Core {
                             delay =
                                 (message.items
                                         .flatMap { it.items }
-                                        .firstOrNull { it.is_selected && it.url_test_delay > 0 }
+                                        .firstOrNull { it.is_selected && it.url_test_delay in 1..65534 }
                                     ?: message.items
                                         .flatMap { it.items }
-                                        .firstOrNull { it.url_test_delay > 0 })
+                                        .firstOrNull { it.url_test_delay in 1..65534 })
                                     ?.url_test_delay
                         }
                     }
@@ -248,26 +248,6 @@ object Core {
     // once it is up (STARTED after a positive ping). UrlTest before that
     // fails with "service not ready" and every delay comes back -1, so
     // wait for the core like hiddify-app waits for its status stream.
-    private fun waitCoreReady(client: CoreClient) {
-        kotlinx.coroutines.runBlocking {
-            val (send, receive) = client.CoreInfoListener().execute()
-            send.trySend(Empty())
-            try {
-                kotlinx.coroutines.withTimeoutOrNull(30_000) {
-                    while (!testCancelled) {
-                        val message = receive.receive()
-                        if (message.core_state == CoreStates.WAITING ||
-                            message.core_state == CoreStates.STARTED ||
-                            message.core_state == CoreStates.NO_AVAILABLE_PROXIES) break
-                    }
-                }
-            } finally {
-                runCatching { send.close() }
-                runCatching { receive.cancel() }
-            }
-        }
-    }
-
     fun realDelays(c: Context, nodes: List<Node>, p: Policy): Map<String, String> {
         if (nodes.isEmpty()) return emptyMap()
         if (bgReady) {
@@ -301,6 +281,8 @@ object Core {
             val config = JSONObject().put("outbounds", outbounds)
             if (endpoints.length() > 0) config.put("endpoints", endpoints)
             val delays = mutableMapOf<String, Int>()
+            val errors = mutableMapOf<String, String>()
+            var failure: String? = null
             try {
                 // hiddify-app sends the settings to the front core as well.
                 runCatching {
@@ -326,18 +308,42 @@ object Core {
                 coreStart("", config.toString())
                 testRunning = true
                 val client = client(BG_PORT)
-                waitCoreReady(client)
-                client
-                    .UrlTest()
-                    .executeBlocking(
-                        UrlTestRequest(tag = "select", tags = nodes.map { it.id })
-                    )
+                // The core first runs its own monitoring cycle over every
+                // node (10 workers, up to ~10 s each); with 48 nodes that
+                // outlasts a fixed wait and UrlTest then fails with
+                // "service not ready". Retry until the core accepts it,
+                // exactly as long as the nodes can take.
+                val readyDeadline =
+                    System.currentTimeMillis() +
+                        (30 + (nodes.size + 9) / 10 * 12) * 1000L
+                while (true) {
+                    try {
+                        client
+                            .UrlTest()
+                            .executeBlocking(
+                                UrlTestRequest(tag = "select", tags = nodes.map { it.id })
+                            )
+                        break
+                    } catch (e: Exception) {
+                        val msg = e.message.orEmpty()
+                        if (!msg.contains("service not ready") ||
+                            testCancelled ||
+                            System.currentTimeMillis() > readyDeadline) throw e
+                        Thread.sleep(500)
+                    }
+                }
                 val wanted = nodes.map { it.id }.toSet()
                 kotlinx.coroutines.runBlocking {
                     val (send, receive) = client.MainOutboundsInfo().execute()
                     send.trySend(Empty())
+                    // Monitoring tests 10 at a time with a 10 s deadline
+                    // each; scale the wait with the node count. At 4 s it
+                    // reports an interim 65535 ("unavailable for now", no
+                    // error yet) — recording that as final made every slow
+                    // VLESS node read Failed before its real result landed.
                     val deadline =
-                        System.currentTimeMillis() + (p.probeTimeout + 7) * 1000L
+                        System.currentTimeMillis() +
+                            (p.probeTimeout + 12 + (nodes.size + 9) / 10 * 12) * 1000L
                     while (!testCancelled &&
                         delays.keys.containsAll(wanted).not() &&
                         System.currentTimeMillis() < deadline) {
@@ -346,15 +352,30 @@ object Core {
                                 runCatching { receive.receive() }.getOrNull()
                             } ?: continue
                         for (item in message.items.flatMap { it.items }) {
-                            if (item.tag in wanted && item.url_test_delay != 0)
-                                delays[item.tag] = item.url_test_delay
+                            if (item.tag !in wanted) continue
+                            val d = item.url_test_delay
+                            when {
+                                d in 1..65534 -> {
+                                    delays[item.tag] = d
+                                    errors.remove(item.tag)
+                                }
+                                d >= 65535 && item.error.isNotBlank() -> {
+                                    delays[item.tag] = d
+                                    errors[item.tag] = item.error
+                                }
+                                d < 0 && item.error.isNotBlank() -> {
+                                    delays[item.tag] = d
+                                    errors[item.tag] = item.error
+                                }
+                            }
                         }
                     }
                     runCatching { send.close() }
                     runCatching { receive.cancel() }
                 }
-            } catch (_: Exception) {
-                // Fall through: untested nodes report Failed below.
+            } catch (e: Exception) {
+                // Surface the real error instead of a silent Failed.
+                failure = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
             } finally {
                 testRunning = false
                 runCatching { coreStop() }
@@ -363,8 +384,14 @@ object Core {
             return nodes.associate { node ->
                 val delay = delays[node.id]
                 node.id to
-                    if (delay != null && delay > 0) delayJson(delay)
-                    else JSONObject().put("reason", "Failed").toString()
+                    if (delay != null && delay in 1..65534) delayJson(delay)
+                    else
+                        JSONObject()
+                            .put(
+                                "reason",
+                                (errors[node.id] ?: failure ?: "Failed").take(90),
+                            )
+                            .toString()
             }
         }
     }
