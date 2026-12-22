@@ -26,6 +26,8 @@ Versions follow [Semantic Versioning](https://semver.org).
   one, and connecting still cancels a running test immediately.
   While connected, URL test switches the selector per server and
   restores your server afterwards.
+- **About developer** section in Settings: Hossein Pira, Telegram
+  @h3dev, email and the GitHub project page, all tappable.
 
 ---
 

@@ -743,6 +743,39 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             )
         }
         CardBox {
+            Label(tr(LocalLang.current, "About developer"))
+            Text("Hossein Pira", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            listOf(
+                "Telegram" to "https://t.me/h3dev",
+                "Email" to "mailto:h3dev.pira@gmail.com",
+                "GitHub project" to "https://github.com/frank-vpl/Veloce",
+            ).forEach { (name, url) ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                )
+                            }
+                        }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(tr(LocalLang.current, name), Modifier.weight(1f))
+                    Text(
+                        when (name) {
+                            "Telegram" -> "@h3dev"
+                            "Email" -> "h3dev.pira@gmail.com"
+                            else -> "frank-vpl/Veloce"
+                        },
+                        color = tint,
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+        CardBox {
             Label(tr(LocalLang.current, "Language"))
             Languages.forEach { lang ->
                 Row(
