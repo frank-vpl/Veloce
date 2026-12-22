@@ -220,10 +220,16 @@ object Core {
     @Volatile private var testRunning = false
     @Volatile private var testCancelled = false
 
+    // Tests serialize on their own lock, never on Core itself: startTunnel
+    // is @Synchronized on Core, so a test holding that monitor made
+    // connecting wait until the whole test finished.
+    private val testLock = Any()
+
     // Connecting must never wait for a delay test: stop the test core now.
     fun stopDelayTest() {
         testCancelled = true
-        if (testRunning) runCatching { coreStop() }
+        runCatching { coreStop() }
+        if (testRunning) runCatching { coreClose(4) }
     }
 
     private fun delayJson(delay: Int) =
@@ -269,7 +275,7 @@ object Core {
                 JSONObject().put("reason", "Failed").toString() }
             return nodes.associate { it.id to delayJson(delay) }
         }
-        synchronized(this) {
+        synchronized(testLock) {
             if (bgReady) return realDelays(c, nodes, p)
             testCancelled = false
             val outbounds = JSONArray()
