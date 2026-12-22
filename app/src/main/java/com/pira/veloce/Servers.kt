@@ -168,7 +168,25 @@ fun ImportDialog(
                     }
                 }
             }
+            OutlinedButton(
+                onClick = {
+                    mode = 2
+                    chooser.launch(arrayOf("*/*"))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy,
+            ) {
+                Icon(Icons.Outlined.FolderOpen, null)
+                Spacer(Modifier.width(8.dp))
+                Text(tr(LocalLang.current, "Import WireGuard .conf"))
+            }
             Input(name, { name = it.take(60) }, "Name (optional)")
+            if (mode == 1 && WireGuardConf.isWireGuard(value))
+                Text(
+                    tr(LocalLang.current, "WireGuard configuration detected"),
+                    color = tint,
+                    fontSize = 13.sp,
+                )
             if (mode == 2) {
                 OutlinedButton(
                     onClick = { chooser.launch(arrayOf("*/*")) },
@@ -253,7 +271,7 @@ fun ImportDialog(
             Text(
                 tr(
                     LocalLang.current,
-                    "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration.",
+                    "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard .conf. Use Add manually for a full native configuration.",
                 ),
                 fontSize = 13.sp,
                 lineHeight = 19.sp,

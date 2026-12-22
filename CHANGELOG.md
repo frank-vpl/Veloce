@@ -16,6 +16,17 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Added
+- **WireGuard .conf import**: Add servers now parses wg-quick
+  `.conf` files natively (`[Interface]`/`[Peer]`: PrivateKey,
+  Address, DNS, MTU, PublicKey, PresharedKey, Endpoint, AllowedIPs,
+  PersistentKeepalive) and converts them to a sing-box WireGuard
+  endpoint. Import works from the file picker (new **Import
+  WireGuard .conf** button, server named after the file), pasted
+  text, clipboard and QR content, with labels and messages in all
+  six languages. Interface DNS is kept as DNS servers detouring
+  through the endpoint; shell hooks (PreUp/PostUp) are rejected.
+
 ---
 
 ## [1.0.20] - 2026-12-22

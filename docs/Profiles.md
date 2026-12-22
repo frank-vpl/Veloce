@@ -14,7 +14,7 @@
 | Native client configuration | Add manually → Config | Keeps tagged outbound chains, supported endpoints, DNS, route rules and inline rule sets subject to Android restrictions. |
 | Clash YAML | Text or File | Converts common `proxies` entries. Clash-specific rules and providers remain outside the import. |
 | VMess JSON, Xray, SIP008 | Text or File | Converts recognized VMess, vnext, servers and SIP008 entries. |
-| WireGuard INI | Text or File | Reads addresses, keys, MTU, peer endpoints, allowed IPs and keepalive. Android handles DNS and interface setup. Shell hooks are rejected. |
+| WireGuard .conf | Text, File or QR | Parses `[Interface]`/`[Peer]` (PrivateKey, Address, DNS, MTU, PublicKey, PresharedKey, Endpoint, AllowedIPs, PersistentKeepalive) into a sing-box WireGuard endpoint. The **Import WireGuard .conf** button opens the file picker and names the server after the file. Interface DNS is kept as DNS servers detouring through the endpoint. Shell hooks (PreUp/PostUp) are rejected. |
 
 Limits are 4 MiB per document, 1,500 unique endpoints per source and 3,000 stored entries overall. The importer removes exact duplicates within a source and displays skipped counts. An entirely failed refresh retains the previous list. A partially successful refresh replaces the list with the parsed entries. A selected server that disappears requires a new selection.
 
@@ -29,7 +29,7 @@ Limits are 4 MiB per document, 1,500 unique endpoints per source and 3,000 store
 | TUIC and AnyTLS | URI, compatible Clash nodes and native JSON | Require a compatible server and certificate. |
 | HTTP, HTTPS, SOCKS4, SOCKS4a, SOCKS5 | Text with explicit proxy port or native JSON. Optional user and password. | A plain HTTP or SOCKS link does not encrypt the transport to the proxy. Use URL mode for a subscription. |
 | SSH, Snell and ShadowTLS | Basic URI conversion and native fields | URI SSH expects a pinned host key. ShadowTLS typically needs a detour chain in Config. |
-| WireGuard | INI, WG link, single-peer Clash and native endpoint JSON | Uses a userspace endpoint. Android system interfaces and kernel changes are excluded. |
+| WireGuard | .conf file/text/QR, WG link, single-peer Clash and native endpoint JSON | Uses a userspace endpoint. Android system interfaces and kernel changes are excluded. |
 | Tailscale, OpenConnect, OpenVPN client, IKEv2 client, SSTP client and MASQUE client | Endpoint form or JSON when present in the compiled schema | Availability depends on build tags, platform support, inline credentials and interactive authentication requirements. |
 | Selector, URLTest, Direct and Block | Named outbounds inside a reviewed Config | A group is not an individual test target. |
 | NaiveProxy, Tor, Bridge, server endpoints and services | Require additional runtimes, privileged features or a server-oriented build | The default build does not provide these runtimes. For an Android environment with the required Cronet toolchain, WITH_NAIVE=1 adds the Naive outbound tag when binding the AAR. |

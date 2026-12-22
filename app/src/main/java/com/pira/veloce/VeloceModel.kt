@@ -151,6 +151,8 @@ Core.coreVersion(app)
                     )
                 }
                 after?.invoke()
+            } catch (e: ImportError) {
+                state.update { it.copy(busy = false, message = e.message) }
             } catch (_: LinkageError) {
                 state.update {
                     it.copy(busy = false, message = "The native library is missing for this CPU.")
@@ -242,10 +244,11 @@ Core.coreVersion(app)
         }
     }
 
-    private fun parse(text: String): Pair<List<Node>, String> {
-        val data = JSONObject(Core.parseFeed(app, text))
+    private fun parse(text: String, name: String = ""): Pair<List<Node>, String> {
+        val data = JSONObject(Core.parseFeed(app, text, name))
         val nodes = data.getJSONArray("Nodes").objects().map { Node.read(it) }
         check(nodes.isNotEmpty())
+        if (data.optBoolean("WireGuard")) return nodes to "WireGuard server imported"
         return nodes to
             (nodes.size.toString() +
                 " servers · " +
@@ -272,11 +275,32 @@ Core.coreVersion(app)
                         remote -> fetch(url)
                         else -> raw
                     }
-                val (nodes, info) = parse(body)
+                // A picked WireGuard file names the server after the file
+                // (wg0.conf -> wg0) unless the user typed a name.
+                val fileName =
+                    uri?.let {
+                        runCatching {
+                            app.contentResolver
+                                .query(
+                                    it,
+                                    arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                                    null,
+                                    null,
+                                    null,
+                                )
+                                ?.use { cursor ->
+                                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                                }
+                        }.getOrNull()
+                    }.orEmpty()
+                val confName =
+                    if (fileName.endsWith(".conf", true)) fileName.dropLast(5).trim() else ""
+                val (nodes, info) = parse(body, name.trim().ifBlank { confName })
                 val prev = p.sources.find { url.isNotBlank() && it.url == url }
                 val title =
                     name.trim().take(60).ifBlank {
                         prev?.name
+                            ?: confName.takeIf { it.isNotBlank() }?.take(60)
                             ?: url.toHttpUrlOrNull()?.host
                             ?: "Local import " + (p.sources.size + 1)
                     }

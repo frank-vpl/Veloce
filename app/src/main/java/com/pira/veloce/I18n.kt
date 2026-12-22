@@ -110,8 +110,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP توکن سابسکریپشنت را افشا می‌کند و به دیگران اجازه می‌دهد این فهرست را در مسیر تغییر دهند. به‌روزرسانی‌ها هم با HTTP انجام می‌شوند.",
                 "Allow HTTP for this subscription" to "اجازه HTTP برای این سابسکریپشن",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
-                    "لینک‌های اشتراکی، Base64، ‏JSON، ‏SIP008، ‏Clash YAML و WireGuard INI. برای پیکربندی بومی کامل از «افزودن دستی» استفاده کن.",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard .conf. Use Add manually for a full native configuration." to
+                    "لینک‌های اشتراکی، Base64، ‏JSON، ‏SIP008، ‏Clash YAML و فایل WireGuard ‏.conf. برای پیکربندی بومی کامل از «افزودن دستی» استفاده کن.",
+                "Import WireGuard .conf" to
+                    "وارد کردن فایل WireGuard ‏.conf",
+                "WireGuard configuration detected" to
+                    "پیکربندی WireGuard شناسایی شد",
+                "WireGuard server imported" to
+                    "سرور WireGuard وارد شد",
+                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "پیکربندی WireGuard نامعتبر است. PrivateKey، Address، PublicKey و Endpoint را بررسی کن.",
+                "WireGuard shell hooks (PreUp/PostUp) are not supported." to
+                    "هوک‌های شل WireGuard ‏(PreUp/PostUp) پشتیبانی نمی‌شوند.",
                 "Importing…" to "در حال وارد کردن…",
                 "Import servers" to "وارد کردن سرورها",
                 " servers in " to " سرور در ",
@@ -546,8 +556,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "يُعرّض HTTP رمز اشتراكك للانكشاف ويسمح للآخرين بتغيير هذه القائمة أثناء النقل. ستستخدم التحديثات HTTP أيضًا.",
                 "Allow HTTP for this subscription" to "السماح بـ HTTP لهذا الاشتراك",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
-                    "روابط المشاركة وBase64 وJSON وSIP008 وClash YAML وWireGuard INI. استخدم «إضافة يدويًا» لإعداد أصلي كامل.",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard .conf. Use Add manually for a full native configuration." to
+                    "روابط المشاركة وBase64 وJSON وSIP008 وClash YAML وملف WireGuard ‏.conf. استخدم «إضافة يدويًا» لإعداد أصلي كامل.",
+                "Import WireGuard .conf" to
+                    "استيراد ملف WireGuard ‏.conf",
+                "WireGuard configuration detected" to
+                    "تم التعرف على إعداد WireGuard",
+                "WireGuard server imported" to
+                    "تم استيراد خادم WireGuard",
+                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "إعداد WireGuard غير صالح. تحقق من PrivateKey وAddress وPublicKey وEndpoint.",
+                "WireGuard shell hooks (PreUp/PostUp) are not supported." to
+                    "خطافات شل WireGuard ‏(PreUp/PostUp) غير مدعومة.",
                 "Importing…" to "جارٍ الاستيراد…",
                 "Import servers" to "استيراد الخوادم",
                 " servers in " to " خادمًا في ",
@@ -979,8 +999,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP 会暴露你的订阅令牌，并让他人在传输中更改此列表。刷新也会使用 HTTP。",
                 "Allow HTTP for this subscription" to "允许此订阅使用 HTTP",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
-                    "分享链接、Base64、JSON、SIP008、Clash YAML 和 WireGuard INI。完整原生配置请使用“手动添加”。",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard .conf. Use Add manually for a full native configuration." to
+                    "分享链接、Base64、JSON、SIP008、Clash YAML 和 WireGuard .conf 文件。完整原生配置请使用“手动添加”。",
+                "Import WireGuard .conf" to
+                    "导入 WireGuard .conf 文件",
+                "WireGuard configuration detected" to
+                    "已识别 WireGuard 配置",
+                "WireGuard server imported" to
+                    "WireGuard 服务器已导入",
+                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "WireGuard 配置无效。请检查 PrivateKey、Address、PublicKey 和 Endpoint。",
+                "WireGuard shell hooks (PreUp/PostUp) are not supported." to
+                    "不支持 WireGuard shell 钩子（PreUp/PostUp）。",
                 "Importing…" to "正在导入…",
                 "Import servers" to "导入服务器",
                 " servers in " to " 个服务器，位于 ",
@@ -1399,8 +1429,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP раскрывает токен вашей подписки и позволяет другим изменять этот список при передаче. Обновления также будут использовать HTTP.",
                 "Allow HTTP for this subscription" to "Разрешить HTTP для этой подписки",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
-                    "Ссылки для обмена, Base64, JSON, SIP008, Clash YAML и WireGuard INI. Для полной нативной конфигурации используйте «Добавить вручную».",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard .conf. Use Add manually for a full native configuration." to
+                    "Ссылки для обмена, Base64, JSON, SIP008, Clash YAML и файл WireGuard .conf. Для полной нативной конфигурации используйте «Добавить вручную».",
+                "Import WireGuard .conf" to
+                    "Импорт WireGuard .conf",
+                "WireGuard configuration detected" to
+                    "Конфигурация WireGuard распознана",
+                "WireGuard server imported" to
+                    "Сервер WireGuard импортирован",
+                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "Недопустимая конфигурация WireGuard. Проверьте PrivateKey, Address, PublicKey и Endpoint.",
+                "WireGuard shell hooks (PreUp/PostUp) are not supported." to
+                    "Shell-хуки WireGuard (PreUp/PostUp) не поддерживаются.",
                 "Importing…" to "Импорт…",
                 "Import servers" to "Импортировать серверы",
                 " servers in " to " серверов в ",
@@ -1837,8 +1877,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP legt dein Abonnement-Token offen und erlaubt anderen, diese Liste unterwegs zu ändern. Aktualisierungen nutzen dann ebenfalls HTTP.",
                 "Allow HTTP for this subscription" to "HTTP für dieses Abonnement erlauben",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
-                    "Share-Links, Base64, JSON, SIP008, Clash YAML und WireGuard INI. Für eine vollständige native Konfiguration „Manuell hinzufügen“ verwenden.",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard .conf. Use Add manually for a full native configuration." to
+                    "Share-Links, Base64, JSON, SIP008, Clash YAML und WireGuard-.conf-Datei. Für eine vollständige native Konfiguration „Manuell hinzufügen“ verwenden.",
+                "Import WireGuard .conf" to
+                    "WireGuard-.conf importieren",
+                "WireGuard configuration detected" to
+                    "WireGuard-Konfiguration erkannt",
+                "WireGuard server imported" to
+                    "WireGuard-Server importiert",
+                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "Ungültige WireGuard-Konfiguration. PrivateKey, Address, PublicKey und Endpoint prüfen.",
+                "WireGuard shell hooks (PreUp/PostUp) are not supported." to
+                    "WireGuard-Shell-Hooks (PreUp/PostUp) werden nicht unterstützt.",
                 "Importing…" to "Importiere…",
                 "Import servers" to "Server importieren",
                 " servers in " to " Server in ",
@@ -2278,8 +2328,18 @@ private val Strings: Map<String, Map<String, String>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP, abonelik belirtecini açığa çıkarır ve başkalarının bu listeyi aktarım sırasında değiştirmesine izin verir. Yenilemeler de HTTP kullanır.",
                 "Allow HTTP for this subscription" to "Bu abonelik için HTTP'ye izin ver",
-                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard INI. Use Add manually for a full native configuration." to
-                    "Paylaşım bağlantıları, Base64, JSON, SIP008, Clash YAML ve WireGuard INI. Tam yerel yapılandırma için Manuel ekle'yi kullan.",
+                "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard .conf. Use Add manually for a full native configuration." to
+                    "Paylaşım bağlantıları, Base64, JSON, SIP008, Clash YAML ve WireGuard .conf dosyası. Tam yerel yapılandırma için Manuel ekle'yi kullan.",
+                "Import WireGuard .conf" to
+                    "WireGuard .conf içe aktar",
+                "WireGuard configuration detected" to
+                    "WireGuard yapılandırması algılandı",
+                "WireGuard server imported" to
+                    "WireGuard sunucusu içe aktarıldı",
+                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "Geçersiz WireGuard yapılandırması. PrivateKey, Address, PublicKey ve Endpoint'i kontrol et.",
+                "WireGuard shell hooks (PreUp/PostUp) are not supported." to
+                    "WireGuard kabuk kancaları (PreUp/PostUp) desteklenmiyor.",
                 "Importing…" to "İçe aktarılıyor…",
                 "Import servers" to "Sunucuları içe aktar",
                 " servers in " to " sunucu, ",

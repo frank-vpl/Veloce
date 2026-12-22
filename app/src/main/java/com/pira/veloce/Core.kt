@@ -170,6 +170,14 @@ object Core {
             }
         }
         visit(root)
+        // DNS servers may detour through this node itself (WireGuard .conf
+        // DNS); they belong to the node even though the node does not
+        // reference them by tag.
+        val rootTag = root.optString("tag")
+        if (rootTag.isNotBlank())
+            for ((tag, dep) in dnsByTag)
+                if (dep.optString("detour") == rootTag && seen.add(tag))
+                    dnsDeps.put(JSONObject(dep.toString()))
         if (outDeps.length() == 0 && epDeps.length() == 0 && dnsDeps.length() == 0) return null
         return JSONObject()
             .put("outbounds", outDeps)
@@ -199,8 +207,25 @@ object Core {
         return Node(id, name, type, server, port, wrapped.toString())
     }
 
-    fun parseFeed(c: Context, text: String): String {
-        val config = parse(c, text)
+    fun parseFeed(c: Context, text: String, name: String = ""): String {
+        val wireGuard = WireGuardConf.isWireGuard(text)
+        val config =
+            if (!wireGuard) parse(c, text)
+            else {
+                val converted = WireGuardConf.convert(text, name)
+                val parsed =
+                    try {
+                        parse(c, converted)
+                    } catch (_: Exception) {
+                        // Retry without DNS if the core parser rejects the
+                        // DNS servers; they are re-attached below either way.
+                        parse(c, WireGuardConf.convert(text, name, includeDns = false))
+                    }
+                val dns = JSONObject(converted).optJSONObject("dns")
+                if (dns != null && parsed.optJSONObject("dns")?.optJSONArray("servers") == null)
+                    parsed.put("dns", dns)
+                parsed
+            }
         val nodes = mutableListOf<Node>()
         var skipped = 0
         val seen = mutableSetOf<String>()
@@ -218,6 +243,7 @@ object Core {
         collect("endpoints", true)
         check(nodes.isNotEmpty()) { "no compatible servers" }
         return JSONObject()
+            .put("WireGuard", wireGuard)
             .put("Nodes", JSONArray(nodes.map { it.json() }))
             .put("Skipped", skipped)
             .put("Repeated", repeated)
@@ -372,6 +398,7 @@ object Core {
     ) {
         val wrapped = JSONObject(node.outbound)
         val ep = wrapped.optJSONObject("_endpoint")
+        val originalTag = (ep ?: wrapped.optJSONObject("_out"))?.optString("tag").orEmpty()
         if (ep != null) endpoints.put(JSONObject(ep.toString()).put("tag", node.id))
         else {
             val out = wrapped.optJSONObject("_out") ?: wrapped
@@ -387,7 +414,13 @@ object Core {
                 val dep = arr.optJSONObject(i) ?: continue
                 val tag = dep.optString("tag")
                 if (tag.isBlank() || !seenTags.add(tag)) continue
-                target.put(JSONObject(dep.toString()))
+                val copy = JSONObject(dep.toString())
+                // A dependency may detour through this node under its
+                // original tag (WireGuard .conf DNS); follow the rename
+                // to the node id above.
+                if (originalTag.isNotBlank() && copy.optString("detour") == originalTag)
+                    copy.put("detour", node.id)
+                target.put(copy)
             }
         }
         addDeps("outbounds", outbounds)
