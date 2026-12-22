@@ -193,7 +193,7 @@ object Core {
                 val c = client(BG_PORT)
                 c.UrlTest().executeBlocking(UrlTestRequest(tag = "select"))
                 kotlinx.coroutines.runBlocking {
-                    val (send, receive) = c.MainOutboundsInfo().execute()
+                    val (send, receive) = c.OutboundsInfo().execute()
                     send.trySend(Empty())
                     var delay: Int? = null
                     kotlinx.coroutines.withTimeoutOrNull(10_000) {
@@ -202,10 +202,10 @@ object Core {
                             delay =
                                 (message.items
                                         .flatMap { it.items }
-                                        .firstOrNull { it.is_selected && it.url_test_delay in 1..65534 }
+                                        .firstOrNull { !it.is_group && it.is_selected && it.url_test_delay in 1..65534 }
                                     ?: message.items
                                         .flatMap { it.items }
-                                        .firstOrNull { it.url_test_delay in 1..65534 })
+                                        .firstOrNull { !it.is_group && it.url_test_delay in 1..65534 })
                                     ?.url_test_delay
                         }
                     }
@@ -332,9 +332,14 @@ object Core {
                         Thread.sleep(500)
                     }
                 }
+                // Full list, not MainOutboundsInfo: the main list carries
+                // only each group's selected proxy (select -> lowest ->
+                // one node), so every other tested node never reported a
+                // delay and read Failed. hiddify-app reads the full
+                // OutboundsInfo for its proxies page.
                 val wanted = nodes.map { it.id }.toSet()
                 kotlinx.coroutines.runBlocking {
-                    val (send, receive) = client.MainOutboundsInfo().execute()
+                    val (send, receive) = client.OutboundsInfo().execute()
                     send.trySend(Empty())
                     // Monitoring tests 10 at a time with a 10 s deadline
                     // each; scale the wait with the node count. At 4 s it
@@ -452,7 +457,7 @@ object Core {
         wrapped.optJSONObject("_config")?.let { return it.toString() }
         val config = JSONObject()
         // Hiddify's profile config always has the "select" selector group;
-        // UrlTest("select") and MainOutboundsInfo report through it.
+        // UrlTest("select") and OutboundsInfo report through it.
         val select =
             JSONObject()
                 .put("type", "selector")

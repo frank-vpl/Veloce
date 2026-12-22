@@ -14,6 +14,19 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.14] - 2026-12-22
+
+### Fixed
+- **Real Delay results were read from the wrong stream**: the app read
+  `MainOutboundsInfo`, which carries only each group's selected proxy
+  (select → lowest → a single node), so every other tested server never
+  reported a delay and read Failed. Proven against the Hiddify core
+  itself with a VLESS-WS-TLS profile: the main list showed 1 of 3
+  tested nodes, the full `OutboundsInfo` list — the one Hiddify's own
+  proxies page reads — showed all of them with their real delays and
+  errors. The app now reads the full list, for both the disconnected
+  test core and the connected ping.
+
 ## [1.0.13] - 2026-12-22
 
 ### Fixed
