@@ -28,7 +28,7 @@ Veloce does not provide servers; bring your own from a provider you trust.
   image, or tap a `veloce://import` deep link.
 - **Manual server** — **Servers → + → Add manually** opens a form for any
   supported protocol, or a JSON editor for full sing-box documents.
-- **OpenConnect / OpenVPN / IKEv2** — **Servers → + → VPN** opens a form
+- **WireGuard / OpenConnect / OpenVPN / IKEv2** — **Servers → + → VPN** opens a form
   for each protocol (server, username/password, certificates and more),
   running inside the sing-box (Hiddify) core. An `.ovpn` file, a
   strongSwan `.sswan` profile, an Apple `.mobileconfig` or an AnyConnect
@@ -68,7 +68,8 @@ to add, edit or refresh servers. See
 
 1. Pick a server in the list. Tap **Real Delay** to measure the actual
    HTTPS response time through each server and sort by the fastest.
-   IKEv2 profiles have no ping/Test and are skipped.
+   WireGuard, OpenConnect, OpenVPN and IKEv2 profiles have no
+   ping/Test and are skipped.
 2. Tap the power button on the home screen.
 3. Android asks for VPN permission the first time — accept it. One VPN
    interface and one ongoing notification are created.

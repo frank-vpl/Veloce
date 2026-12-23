@@ -1,7 +1,7 @@
-// OpenConnect / OpenVPN / IKEv2 profile form. The same form adds a
-// profile (Add servers → VPN) and edits one (the pencil on its server
-// row), prefilled with every setting. All three protocols run as
-// endpoints in the bundled sing-box (Hiddify) core.
+// WireGuard / OpenConnect / OpenVPN / IKEv2 profile form. The same
+// form adds a profile (Add servers → VPN) and edits one (the pencil
+// on its server row), prefilled with every setting. All four
+// protocols run as endpoints in the bundled sing-box (Hiddify) core.
 package com.pira.veloce
 
 import androidx.compose.foundation.*
@@ -145,7 +145,7 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
         Text(
             tr(
                 LocalLang.current,
-                "OpenConnect, OpenVPN and IKEv2 run inside the sing-box (Hiddify) core. Credentials stay in the encrypted profile storage on this device.",
+                "WireGuard, OpenConnect, OpenVPN and IKEv2 run inside the sing-box (Hiddify) core. Credentials stay in the encrypted profile storage on this device.",
             ),
             color = Mist,
             fontSize = 13.sp,
@@ -155,6 +155,7 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
             "VPN protocol",
             value.protocol,
             listOf(
+                "wireguard" to "WireGuard",
                 "openconnect" to "OpenConnect",
                 "openvpn-client" to "OpenVPN",
                 "ikev2-client" to "IKEv2",
@@ -175,8 +176,11 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
         }
         if (value.protocol != "openconnect")
             VpnText(
-                if (value.protocol == "openvpn-client") "Port (default 1194)"
-                else "Port (default 500)",
+                when (value.protocol) {
+                    "wireguard" -> "Port (default 51820)"
+                    "openvpn-client" -> "Port (default 1194)"
+                    else -> "Port (default 500)"
+                },
                 value.port,
                 enabled,
                 numeric = true,
@@ -184,6 +188,51 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
                 set(value.copy(port = it.filter(Char::isDigit).take(5)))
             }
         when (value.protocol) {
+            "wireguard" -> {
+                VpnText("Private key", value.privateKey, enabled, secret = true) {
+                    set(value.copy(privateKey = it))
+                }
+                VpnText(
+                    "Interface addresses (comma-separated)",
+                    value.addresses,
+                    enabled,
+                ) {
+                    set(value.copy(addresses = it))
+                }
+                VpnText("Peer public key", value.peerPublicKey, enabled) {
+                    set(value.copy(peerPublicKey = it))
+                }
+                VpnText("Pre-shared key (optional)", value.preSharedKey, enabled, secret = true) {
+                    set(value.copy(preSharedKey = it))
+                }
+                VpnText(
+                    "Allowed IPs (comma-separated)",
+                    value.allowedIps,
+                    enabled,
+                ) {
+                    set(value.copy(allowedIps = it))
+                }
+                VpnText("MTU (optional)", value.mtu, enabled, numeric = true) {
+                    set(value.copy(mtu = it.filter(Char::isDigit).take(4)))
+                }
+                VpnText(
+                    "Persistent keepalive seconds (optional)",
+                    value.keepalive,
+                    enabled,
+                    numeric = true,
+                ) {
+                    set(value.copy(keepalive = it.filter(Char::isDigit).take(5)))
+                }
+                Text(
+                    tr(
+                        LocalLang.current,
+                        "Tip: a .conf file imports directly from the File tab.",
+                    ),
+                    color = Mist,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                )
+            }
             "openconnect" -> {
                 VpnPick(
                     "OpenConnect flavor",
@@ -235,9 +284,11 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
                 }
             }
         }
-        VpnText("Username", value.username, enabled) { set(value.copy(username = it)) }
-        VpnText("Password", value.password, enabled, secret = true) {
-            set(value.copy(password = it))
+        if (value.protocol != "wireguard") {
+            VpnText("Username", value.username, enabled) { set(value.copy(username = it)) }
+            VpnText("Password", value.password, enabled, secret = true) {
+                set(value.copy(password = it))
+            }
         }
         if (value.protocol == "openvpn-client") {
             VpnText(
@@ -273,6 +324,7 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
                 set(value.copy(tlsKey = it))
             }
         }
+        if (value.protocol != "wireguard") {
         VpnText("CA certificate (optional, PEM)", value.ca, enabled, multiline = true) {
             set(value.copy(ca = it))
         }
@@ -292,6 +344,7 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
             multiline = true,
         ) {
             set(value.copy(clientKey = it))
+        }
         }
         if (value.protocol == "openconnect")
             Row(
@@ -321,7 +374,7 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
     }
 }
 
-// Edit dialog opened by the pencil on an OpenConnect/OpenVPN/IKEv2
+// Edit dialog opened by the pencil on a WireGuard/OpenConnect/OpenVPN/IKEv2
 // server row: every setting prefilled, id and selection preserved.
 @Composable
 fun VpnDialog(

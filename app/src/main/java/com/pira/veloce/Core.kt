@@ -623,8 +623,8 @@ object Core {
         chainPort: Int? = null,
     ): Map<String, String> {
         if (nodes.isEmpty()) return emptyMap()
-        // IKEv2 endpoints are not urltest outbounds; never test them.
-        val testable = nodes.filterNot { VpnProfiles.isIkev2(it) }
+        // VPN endpoints are not urltest outbounds; never test them.
+        val testable = nodes.filterNot { VpnProfiles.hasNoDelayTest(it) }
         if (testable.isEmpty()) return emptyMap()
         if (testable.size != nodes.size)
             return realDelays(c, testable, p, onResult, chainPort)
@@ -772,17 +772,13 @@ object Core {
     ): Map<String, String> {
         // Aether has no fixed server to ping: its delay test is always a
         // real URL request through the tunnel it scans for, whatever
-        // test type is selected in Settings. OpenConnect/OpenVPN
-        // endpoints are the same: a TCP connect to a UDP VPN port says
-        // nothing, so they always get the URL test, one at a time so
-        // several VPN endpoints never authenticate at once. While
-        // connected, only the selected VPN endpoint is in the tunnel
-        // config, so the others ask for a disconnect first. IKEv2 is
-        // excluded from every delay mode: it is a persistent sing-box
-        // endpoint with no urltest support, and its UDP port answers
-        // neither TCP nor ICMP probes, so it has no Test at all.
+        // test type is selected in Settings. WireGuard, OpenConnect,
+        // OpenVPN and IKEv2 are excluded from every delay mode: they
+        // are persistent sing-box endpoints with no urltest support,
+        // and their ports answer neither TCP nor ICMP probes
+        // reliably, so they have no ping/Test at all.
         val aether = nodes.filter { Aether.isAether(it) }
-        val vpn = nodes.filter { VpnProfiles.isVpn(it) && !VpnProfiles.isIkev2(it) }
+        val vpn = nodes.filter { VpnProfiles.isVpn(it) && !VpnProfiles.hasNoDelayTest(it) }
         // Psiphon profiles always get the URL test: alone and the
         // Aether chains through a probe child process, the server
         // chains through a one-off sing-box config holding the chain
@@ -791,7 +787,7 @@ object Core {
         val rest =
             nodes.filterNot {
                 Aether.isAether(it) || VpnProfiles.isVpn(it) || Psiphon.isPsiphon(it) ||
-                    VpnProfiles.isIkev2(it)
+                    VpnProfiles.hasNoDelayTest(it)
             }
         if (aether.isEmpty() && vpn.isEmpty() && psiphon.isEmpty())
             return when (p.testType) {

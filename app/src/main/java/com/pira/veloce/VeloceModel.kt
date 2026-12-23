@@ -485,7 +485,7 @@ Core.coreVersion(app)
         )
     }
 
-    // Add or edit an OpenConnect/OpenVPN/IKEv2 profile. The endpoint
+    // Add or edit a WireGuard/OpenConnect/OpenVPN/IKEv2 profile. The endpoint
     // JSON is validated by the sing-box (Hiddify) core parser before
     // anything is stored; credentials stay in the encrypted vault.
     fun saveVpn(
@@ -515,7 +515,40 @@ Core.coreVersion(app)
                         )
                     )
                 val saved =
-                    if (previousNode != null) parsed.copy(id = previousNode.id) else parsed
+                    if (previousNode != null) {
+                        // Keep dependencies (e.g. WireGuard .conf DNS
+                        // servers) the simple form does not show, and
+                        // point their detour at the renamed endpoint.
+                        val oldWrapped = JSONObject(previousNode.outbound)
+                        val deps = oldWrapped.optJSONObject("_deps")
+                        if (deps == null) parsed.copy(id = previousNode.id)
+                        else {
+                            val oldTag =
+                                oldWrapped.optJSONObject("_endpoint")
+                                    ?.optString("tag").orEmpty()
+                            val newTag =
+                                JSONObject(parsed.outbound)
+                                    .optJSONObject("_endpoint")
+                                    ?.optString("tag").orEmpty()
+                            for (key in listOf("outbounds", "endpoints", "dns")) {
+                                val arr = deps.optJSONArray(key) ?: continue
+                                for (i in 0 until arr.length()) {
+                                    val dep = arr.optJSONObject(i) ?: continue
+                                    if (oldTag.isNotBlank() &&
+                                        dep.optString("detour") == oldTag
+                                    )
+                                        dep.put("detour", newTag)
+                                }
+                            }
+                            parsed.copy(
+                                id = previousNode.id,
+                                outbound =
+                                    JSONObject(parsed.outbound)
+                                        .put("_deps", deps)
+                                        .toString(),
+                            )
+                        }
+                    } else parsed
                 val next =
                     if (previous != null) p.replacingNode(previous, previousNode, saved)
                     else p.withLocalNodes(listOf(saved), targetId, targetName)
@@ -723,13 +756,14 @@ Core.coreVersion(app)
     fun measure(nodes: List<Node>) {
         if (state.value.busy || nodes.isEmpty()) return
         val p = state.value.profile.policy
-        // IKEv2 has no ping/Test in any delay mode (URL, TCP or
-        // ICMP): it never enters a test, bulk or single.
-        val todo = nodes.distinctBy { it.id }.filterNot { VpnProfiles.isIkev2(it) }
+        // WireGuard/OpenConnect/OpenVPN/IKEv2 have no ping/Test in
+        // any delay mode (URL, TCP or ICMP): they never enter a
+        // test, bulk or single.
+        val todo = nodes.distinctBy { it.id }.filterNot { VpnProfiles.hasNoDelayTest(it) }
         if (todo.isEmpty()) return
         val snapshot =
             state.value.ping.filterKeys { id ->
-                nodes.none { it.id == id && VpnProfiles.isIkev2(it) }
+                nodes.none { it.id == id && VpnProfiles.hasNoDelayTest(it) }
             }
         state.update {
             it.copy(

@@ -1,6 +1,7 @@
-// OpenConnect, OpenVPN and IKEv2 profiles. These protocols run as
-// endpoints inside the bundled sing-box (Hiddify) core (openconnect,
-// openvpn-client and ikev2-client endpoint types), on every ABI the
+// WireGuard, OpenConnect, OpenVPN and IKEv2 profiles. These protocols
+// run as endpoints inside the bundled sing-box (Hiddify) core
+// (wireguard, openconnect, openvpn-client and ikev2-client endpoint
+// types), on every ABI the
 // core ships for — no extra binary is bundled. This file owns the
 // form settings, validation, endpoint JSON building and the profile
 // file parsers (.ovpn, strongSwan .sswan, Apple .mobileconfig and
@@ -14,7 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class VpnSettings(
-    val protocol: String = "openconnect", // openconnect | openvpn-client | ikev2-client
+    val protocol: String = "openconnect", // wireguard | openconnect | openvpn-client | ikev2-client
     val server: String = "",
     val port: String = "", // blank = protocol default
     val flavor: String = "anyconnect", // OpenConnect flavor
@@ -39,6 +40,13 @@ data class VpnSettings(
     val remoteCertTls: String = "", // OpenVPN remote-cert-tls
     val auth: String = "", // OpenVPN auth digest (optional)
     val insecure: Boolean = false, // OpenConnect: skip server certificate check
+    // WireGuard (manual add, Add servers -> VPN):
+    val privateKey: String = "",
+    val addresses: String = "", // interface addresses, comma-separated CIDRs
+    val peerPublicKey: String = "",
+    val allowedIps: String = "0.0.0.0/0, ::/0", // comma-separated CIDRs
+    val mtu: String = "", // blank = core default
+    val keepalive: String = "", // persistent keepalive seconds, blank = off
 )
 
 object VpnProfiles {
@@ -53,21 +61,41 @@ object VpnProfiles {
 
     fun isVpn(node: Node) = node.kind in KINDS
 
-    // IKEv2 has no delay test in any mode: it is a persistent
-    // sing-box endpoint, not a urltest outbound, and its UDP port
-    // answers neither TCP nor ICMP probes, so every Test/ping path
-    // excludes it entirely. A node imported as raw endpoint JSON may
-    // carry another kind, so the wrapped endpoint type counts too.
-    fun isIkev2(node: Node): Boolean {
-        if (node.kind == "ikev2-client") return true
-        val wrapped = runCatching { JSONObject(node.outbound) }.getOrNull() ?: return false
+    // OpenConnect, OpenVPN, WireGuard and IKEv2 have no delay test
+    // in any mode: they are persistent sing-box endpoints, not
+    // urltest outbounds, and their ports answer neither TCP nor
+    // ICMP probes reliably, so every Test/ping path excludes them
+    // entirely. A node imported as raw endpoint JSON may carry
+    // another kind, so the wrapped endpoint type counts too.
+    val NO_DELAY_KINDS = setOf("wireguard", "openconnect", "openvpn-client", "ikev2-client")
+
+    fun endpointType(node: Node): String {
+        val wrapped = runCatching { JSONObject(node.outbound) }.getOrNull() ?: return node.kind
         val ep =
             wrapped.optJSONObject("_endpoint") ?: wrapped.optJSONObject("_out") ?: wrapped
-        return ep.optString("type") == "ikev2-client"
+        return ep.optString("type", node.kind)
+    }
+
+    fun hasNoDelayTest(node: Node): Boolean =
+        node.kind in NO_DELAY_KINDS || endpointType(node) in NO_DELAY_KINDS
+
+    fun isWireGuard(node: Node): Boolean =
+        node.kind == "wireguard" || endpointType(node) == "wireguard"
+
+    // The pencil opens the VPN form for OpenConnect/OpenVPN/IKEv2 and
+    // for single-peer WireGuard; a multi-peer WireGuard endpoint
+    // keeps the full manual form so no peer is dropped.
+    fun editableInVpnForm(node: Node): Boolean {
+        if (isVpn(node)) return true
+        if (!isWireGuard(node)) return false
+        val wrapped = runCatching { JSONObject(node.outbound) }.getOrNull() ?: return false
+        val ep = wrapped.optJSONObject("_endpoint") ?: wrapped
+        return (ep.optJSONArray("peers")?.length() ?: 0) <= 1
     }
 
     fun displayName(kind: String) =
         when (kind) {
+            "wireguard" -> "WireGuard"
             "openconnect" -> "OpenConnect"
             "openvpn-client" -> "OpenVPN"
             "ikev2-client" -> "IKEv2"
@@ -76,6 +104,7 @@ object VpnProfiles {
 
     fun defaultPort(kind: String) =
         when (kind) {
+            "wireguard" -> 51820
             "openconnect" -> 443
             "openvpn-client" -> 1194
             "ikev2-client" -> 500
@@ -102,7 +131,8 @@ object VpnProfiles {
 
     // Returns a translated-message key, or "" when the settings are valid.
     fun error(s: VpnSettings): String {
-        if (s.protocol !in KINDS) return "Invalid VPN protocol"
+        if (s.protocol !in KINDS && s.protocol != "wireguard")
+            return "Invalid VPN protocol"
         val server = s.server.trim()
         if (server.isEmpty() || server.any { it.isWhitespace() }) return "Enter the VPN server"
         if (s.protocol == "openconnect" && s.flavor !in setOf("anyconnect", "gp", "fortinet", "f5", "pulse", "nc"))
@@ -117,7 +147,51 @@ object VpnProfiles {
             return "Client certificate and key must be provided together"
         if (s.tlsKey.isNotBlank() && s.tlsKeyType !in setOf("tls_auth", "tls_crypt", "tls_crypt_v2"))
             return "Invalid OpenVPN TLS key type"
+        if (s.protocol == "wireguard") {
+            val invalid =
+                "Invalid WireGuard profile. Check the keys, addresses and endpoint."
+            if (!isWgKey(s.privateKey) || !isWgKey(s.peerPublicKey)) return invalid
+            if (s.preSharedKey.isNotBlank() && !isWgKey(s.preSharedKey)) return invalid
+            if (csv(s.addresses).isEmpty() || csv(s.addresses).any { !isCidr(it) })
+                return invalid
+            if (csv(s.allowedIps).any { !isCidr(it) }) return invalid
+            val mtu = s.mtu.trim()
+            if (mtu.isNotEmpty() && (mtu.toIntOrNull() ?: 0) !in 576..9000) return invalid
+            val keepalive = s.keepalive.trim()
+            if (keepalive.isNotEmpty() && (keepalive.toIntOrNull() ?: -1) !in 0..65535)
+                return invalid
+        }
         return ""
+    }
+
+    private fun csv(value: String): List<String> =
+        value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    private fun isWgKey(value: String): Boolean =
+        runCatching { Base64.getDecoder().decode(value.trim()).size == 32 }
+            .getOrDefault(false)
+
+    private fun isCidr(value: String): Boolean {
+        val ip = value.substringBefore('/').trim()
+        val v6 = ':' in ip
+        val ipOk =
+            if (v6) ip.all { it in "0123456789abcdefABCDEF:." } && ":::" !in ip
+            else {
+                val parts = ip.split('.')
+                parts.size == 4 &&
+                    parts.all { it.isNotEmpty() && it.all(Char::isDigit) &&
+                        (it.toIntOrNull() ?: 256) in 0..255 }
+            }
+        if (!ipOk) return false
+        if ('/' !in value) return true
+        val prefix = value.substringAfter('/').trim().toIntOrNull() ?: return false
+        return prefix in 0..(if (v6) 128 else 32)
+    }
+
+    private fun cidr(value: String): String {
+        val ip = value.substringBefore('/').trim()
+        if ('/' in value) return ip + "/" + value.substringAfter('/').trim()
+        return ip + "/" + if (':' in ip) "128" else "32"
     }
 
     /** Build the sing-box endpoint JSON for one profile. */
@@ -129,6 +203,29 @@ object VpnProfiles {
         val server = s.server.trim()
         val port = s.port.trim().toIntOrNull()
         when (s.protocol) {
+            "wireguard" -> {
+                out.put("address", JSONArray(csv(s.addresses).map { cidr(it) }))
+                out.put("private_key", s.privateKey.trim())
+                s.mtu.trim().toIntOrNull()?.let { out.put("mtu", it) }
+                val peer =
+                    JSONObject()
+                        .put("address", server)
+                        .put("port", port ?: 51820)
+                        .put("public_key", s.peerPublicKey.trim())
+                        .put(
+                            "allowed_ips",
+                            JSONArray(
+                                csv(s.allowedIps).map { cidr(it) }
+                                    .ifEmpty { listOf("0.0.0.0/0", "::/0") }
+                            ),
+                        )
+                if (s.preSharedKey.isNotBlank())
+                    peer.put("pre_shared_key", s.preSharedKey.trim())
+                s.keepalive.trim().toIntOrNull()?.takeIf { it > 0 }?.let {
+                    peer.put("persistent_keepalive_interval", it)
+                }
+                out.put("peers", JSONArray().put(peer))
+            }
             "openconnect" -> {
                 // The core takes an HTTPS URL; a bare host[:port][/path]
                 // gets the scheme added, an explicit port wins over the
@@ -219,11 +316,14 @@ object VpnProfiles {
         // OpenVPN may carry a servers list (multi-remote .ovpn); the form
         // edits the first remote and saving keeps only that one.
         val firstRemote = ep.optJSONArray("servers")?.optJSONObject(0)
+        val peer = ep.optJSONArray("peers")?.optJSONObject(0)
         val server =
             ep.optString("server").ifBlank { firstRemote?.optString("server").orEmpty() }
+                .ifBlank { peer?.optString("address").orEmpty() }
         val port =
             ep.optInt("server_port").takeIf { it > 0 }
                 ?: firstRemote?.optInt("server_port")?.takeIf { it > 0 }
+                ?: peer?.optInt("port")?.takeIf { it > 0 }
         return VpnSettings(
             protocol = kind,
             server = server,
@@ -240,7 +340,9 @@ object VpnProfiles {
             authGroup = ep.optString("auth_group"),
             remoteId = ep.optString("remote_id"),
             localId = ep.optString("local_id"),
-            preSharedKey = ep.optString("pre_shared_key"),
+            preSharedKey =
+                ep.optString("pre_shared_key")
+                    .ifBlank { peer?.optString("pre_shared_key").orEmpty() },
             ca =
                 pemText(
                     tls.opt("certificate_authority") ?: tls.opt("certificate")
@@ -264,6 +366,20 @@ object VpnProfiles {
             remoteCertTls = tls.optString("remote_certificate_tls"),
             auth = ep.optString("auth"),
             insecure = tls.optBoolean("insecure"),
+            privateKey = ep.optString("private_key"),
+            addresses =
+                ep.optJSONArray("address")?.let { arr ->
+                    List(arr.length()) { arr.optString(it) }.joinToString(", ")
+                }.orEmpty(),
+            peerPublicKey = peer?.optString("public_key").orEmpty(),
+            allowedIps =
+                peer?.optJSONArray("allowed_ips")?.let { arr ->
+                    List(arr.length()) { arr.optString(it) }.joinToString(", ")
+                }?.ifBlank { "0.0.0.0/0, ::/0" } ?: "0.0.0.0/0, ::/0",
+            mtu = ep.optInt("mtu").takeIf { it > 0 }?.toString().orEmpty(),
+            keepalive =
+                peer?.optInt("persistent_keepalive_interval")?.takeIf { it > 0 }
+                    ?.toString().orEmpty(),
         )
     }
 

@@ -331,7 +331,7 @@ class VpnProfilesTest {
     }
 
     @Test
-    fun ikev2IsExcludedFromDelayTests() {
+    fun vpnEndpointsAreExcludedFromDelayTests() {
         // By kind, and by wrapped endpoint type for raw JSON imports.
         val byKind = Node("i1", "IKE", "ikev2-client", "vpn.example.com", 500, "{}")
         val wrapped =
@@ -345,9 +345,54 @@ class VpnProfilesTest {
                     .toString(),
             )
         val openVpn = Node("o1", "OVPN", "openvpn-client", "vpn.example.com", 1194, "{}")
-        assertTrue(VpnProfiles.isIkev2(byKind))
-        assertTrue(VpnProfiles.isIkev2(wrapped))
-        assertFalse(VpnProfiles.isIkev2(openVpn))
+        val openConnect = Node("c1", "OC", "openconnect", "vpn.example.com", 443, "{}")
+        val wireGuard = Node("w1", "WG", "wireguard", "vpn.example.com", 51820, "{}")
+        val vless = Node("v1", "V", "vless", "vpn.example.com", 443, "{}")
+        assertTrue(VpnProfiles.hasNoDelayTest(byKind))
+        assertTrue(VpnProfiles.hasNoDelayTest(wrapped))
+        assertTrue(VpnProfiles.hasNoDelayTest(openVpn))
+        assertTrue(VpnProfiles.hasNoDelayTest(openConnect))
+        assertTrue(VpnProfiles.hasNoDelayTest(wireGuard))
+        assertFalse(VpnProfiles.hasNoDelayTest(vless))
+    }
+
+    @Test
+    fun wireGuardManualFormBuildsEndpoint() {
+        // Documentation-only sample keys (32 zero/one bytes, Base64).
+        val settings =
+            VpnSettings(
+                protocol = "wireguard",
+                server = "vpn.example.com",
+                privateKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                addresses = "10.0.0.2/32, fd00::2/128",
+                peerPublicKey = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+                allowedIps = "0.0.0.0/0, ::/0",
+                keepalive = "25",
+            )
+        assertEquals("", VpnProfiles.error(settings))
+        val ep = VpnProfiles.endpoint("WG home", settings)
+        assertEquals("wireguard", ep.getString("type"))
+        assertEquals("10.0.0.2/32", ep.getJSONArray("address").getString(0))
+        val peer = ep.getJSONArray("peers").getJSONObject(0)
+        assertEquals("vpn.example.com", peer.getString("address"))
+        assertEquals(51820, peer.getInt("port"))
+        assertEquals(25, peer.getInt("persistent_keepalive_interval"))
+        // Read back for the pencil edit.
+        val node =
+            Node(
+                "w1", "WG home", "wireguard", "vpn.example.com", 51820,
+                JSONObject().put("_endpoint", ep).toString(),
+            )
+        val back = VpnProfiles.settingsOf(node)
+        assertEquals("wireguard", back.protocol)
+        assertEquals("vpn.example.com", back.server)
+        assertEquals(settings.privateKey, back.privateKey)
+        assertEquals(settings.peerPublicKey, back.peerPublicKey)
+        assertTrue(VpnProfiles.editableInVpnForm(node))
+        // A bad key is rejected with the translated message key.
+        assertTrue(
+            VpnProfiles.error(settings.copy(privateKey = "not-a-key")).isNotEmpty()
+        )
     }
 
     @Test

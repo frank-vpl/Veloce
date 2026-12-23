@@ -26,13 +26,24 @@ Versions follow [Semantic Versioning](https://semver.org).
   the Add servers modal with the URL type already selected. The empty
   state offers the same single button and choice.
 
+### Added
+- **WireGuard in the VPN form**: Add servers → VPN now offers
+  WireGuard alongside OpenConnect, OpenVPN and IKEv2 — server, port
+  (default 51820), private key, interface addresses, peer public
+  key, optional pre-shared key, allowed IPs, MTU and persistent
+  keepalive, validated before saving and translated in all six
+  interface languages. The pencil on a single-peer WireGuard row
+  reopens the same form (multi-peer endpoints keep the full manual
+  form, and WireGuard DNS dependencies survive an edit).
+
 ### Removed
-- **No ping/Test for IKEv2**: IKEv2 is a persistent sing-box endpoint
-  with no urltest support, and its UDP port answers neither TCP nor
-  ICMP probes, so the delay test was broken in every mode. IKEv2 rows
-  no longer show a Test button or a ping result, and bulk Real Delay
-  skips IKEv2 in URL, TCP and ICMP modes alike. Connecting, editing
-  and deleting IKEv2 profiles are unchanged.
+- **No ping/Test for WireGuard, OpenConnect, OpenVPN and IKEv2**:
+  they are persistent sing-box endpoints with no urltest support,
+  and their ports answer neither TCP nor ICMP probes reliably, so
+  the delay test was broken in every mode. Their rows no longer show
+  a Test button or a ping result, and bulk Real Delay skips them in
+  URL, TCP and ICMP modes alike. Connecting, editing and deleting
+  these profiles are unchanged.
 
 ## [1.0.28] - 2026-12-23
 

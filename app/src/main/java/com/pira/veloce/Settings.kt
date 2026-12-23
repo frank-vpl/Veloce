@@ -726,7 +726,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Text(
                 tr(
                     LocalLang.current,
-                    "Tests contact the configured target through each tested server. IKEv2 profiles have no delay test.",
+                    "Tests contact the configured target through each tested server. WireGuard, OpenConnect, OpenVPN and IKEv2 profiles have no delay test.",
                 ),
                 color = Mist,
                 fontSize = 12.sp,
@@ -857,7 +857,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 if (ui.core == Core.VERSION)
                     tr(
                         LocalLang.current,
-                        "Embedded VPN core · OpenConnect, OpenVPN and IKEv2 endpoints",
+                        "Embedded VPN core · WireGuard, OpenConnect, OpenVPN and IKEv2 endpoints",
                     )
                 else ui.core,
             )

@@ -605,9 +605,10 @@ fun Servers(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onEdit(null) }) { Text(tr(LocalLang.current, "Add manually")) }
             Spacer(Modifier.weight(1f))
-            // IKEv2 profiles have no delay test, so a list of only
-            // IKEv2 servers shows no Real Delay or sort control.
-            if (!manage && filtered.any { !VpnProfiles.isIkev2(it) }) {
+            // WireGuard/OpenConnect/OpenVPN/IKEv2 profiles have no
+            // delay test, so a list of only those shows no Real
+            // Delay or sort control.
+            if (!manage && filtered.any { !VpnProfiles.hasNoDelayTest(it) }) {
                 IconButton(onClick = { fastFirst = !fastFirst }) {
                     Icon(
                         Icons.Outlined.Sort,
@@ -811,8 +812,8 @@ fun Servers(
                     key = { it.id },
                 ) { n ->
                     val chosen = p.selected == n.id
-                    // IKEv2 has no ping/Test in any delay mode.
-                    val ms = if (VpnProfiles.isIkev2(n)) null else ui.ping[n.id]
+                    // VPN endpoints have no ping/Test in any mode.
+                    val ms = if (VpnProfiles.hasNoDelayTest(n)) null else ui.ping[n.id]
                     Row(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(19.dp))
@@ -858,14 +859,15 @@ fun Servers(
                                         LocalLang.current,
                                         when {
                                             n.kind == "aether" -> "Edit Aether settings"
-                                            VpnProfiles.isVpn(n) -> "Edit VPN profile"
+                                            VpnProfiles.editableInVpnForm(n) ->
+                                                "Edit VPN profile"
                                             else -> "Edit server"
                                         },
                                     ),
                                     tint = tint,
                                 )
                             }
-                        if (!VpnProfiles.isIkev2(n))
+                        if (!VpnProfiles.hasNoDelayTest(n))
                         TextButton(onClick = { vm.measure(listOf(n)) }) {
                             Text(
                                 ms?.label?.let { trMessage(LocalLang.current, it) }

@@ -402,7 +402,7 @@ fun Veloce(vm: VeloceModel) {
                                                 src != null && node?.kind == "psiphon" ->
                                                     editingPsiphon = src to node
                                                 src != null && node != null &&
-                                                    VpnProfiles.isVpn(node) ->
+                                                    VpnProfiles.editableInVpnForm(node) ->
                                                     editingVpn = src to node
                                                 else -> {
                                                     editing = src
@@ -418,7 +418,7 @@ fun Veloce(vm: VeloceModel) {
                                                     editingAether = src to node
                                                 node.kind == "psiphon" ->
                                                     editingPsiphon = src to node
-                                                VpnProfiles.isVpn(node) ->
+                                                VpnProfiles.editableInVpnForm(node) ->
                                                     editingVpn = src to node
                                                 else -> {
                                                     editing = src
