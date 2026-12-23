@@ -182,13 +182,18 @@ fun ImportDialog(
     link: Incoming?,
     profile: Profile,
     presetLocalId: String? = null,
+    // Preset add type (0 = URL, from Sources -> New subscription ->
+    // External link); null keeps the empty select box.
+    presetMode: Int? = null,
     onManual: (String?) -> Unit,
     dismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(link?.name.orEmpty()) }
     // No type is preselected: the user first picks one from the
     // select box, and only then does the rest of the form appear.
-    var mode by remember { mutableStateOf<Int?>(null) }
+    // The one exception is a preset from the caller (External link
+    // presets the URL type); the select box can still change it.
+    var mode by remember { mutableStateOf(presetMode) }
     var value by remember { mutableStateOf(link?.url.orEmpty()) }
     var consent by remember(value) { mutableStateOf(false) }
     val remote =
@@ -573,6 +578,9 @@ fun Servers(
     ui: ScreenState,
     vm: VeloceModel,
     onImport: (String?) -> Unit,
+    // Sources -> New subscription -> External link: the Add servers
+    // modal with the URL type already selected.
+    onImportUrl: () -> Unit = {},
     onChosen: () -> Unit,
     onEdit: (Source?) -> Unit,
     onEditNode: (Source, Node) -> Unit = { _, _ -> },
@@ -583,6 +591,7 @@ fun Servers(
     var fastFirst by rememberSaveable { mutableStateOf(false) }
     var copying by remember { mutableStateOf<Source?>(null) }
     var creatingLocal by remember { mutableStateOf(false) }
+    var choosingSubscription by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var deleting by remember { mutableStateOf<Source?>(null) }
     var editing by remember { mutableStateOf<Source?>(null) }
@@ -596,7 +605,9 @@ fun Servers(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onEdit(null) }) { Text(tr(LocalLang.current, "Add manually")) }
             Spacer(Modifier.weight(1f))
-            if (!manage && filtered.isNotEmpty()) {
+            // IKEv2 profiles have no delay test, so a list of only
+            // IKEv2 servers shows no Real Delay or sort control.
+            if (!manage && filtered.any { !VpnProfiles.isIkev2(it) }) {
                 IconButton(onClick = { fastFirst = !fastFirst }) {
                     Icon(
                         Icons.Outlined.Sort,
@@ -625,11 +636,8 @@ fun Servers(
                 )
                 Text(tr(LocalLang.current, "Bring your own server"), fontSize = 20.sp)
                 Text(tr(LocalLang.current, "Add a subscription or a configuration file from your provider."), color = Mist)
-                Button(onClick = { onImport(null) }) {
-                    Text(tr(LocalLang.current, "Add subscription"))
-                }
-                OutlinedButton(onClick = { creatingLocal = true }) {
-                    Text(tr(LocalLang.current, "New local subscription"))
+                Button(onClick = { choosingSubscription = true }) {
+                    Text(tr(LocalLang.current, "New subscription"))
                 }
             }
         } else if (manage) {
@@ -645,10 +653,13 @@ fun Servers(
                                 Text(tr(LocalLang.current, "Refresh all subscriptions"))
                             }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { creatingLocal = true }, enabled = !ui.busy) {
+                        TextButton(
+                            onClick = { choosingSubscription = true },
+                            enabled = !ui.busy,
+                        ) {
                             Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(tr(LocalLang.current, "New local subscription"))
+                            Text(tr(LocalLang.current, "New subscription"))
                         }
                     }
                 }
@@ -800,7 +811,8 @@ fun Servers(
                     key = { it.id },
                 ) { n ->
                     val chosen = p.selected == n.id
-                    val ms = ui.ping[n.id]
+                    // IKEv2 has no ping/Test in any delay mode.
+                    val ms = if (VpnProfiles.isIkev2(n)) null else ui.ping[n.id]
                     Row(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(19.dp))
@@ -853,6 +865,7 @@ fun Servers(
                                     tint = tint,
                                 )
                             }
+                        if (!VpnProfiles.isIkev2(n))
                         TextButton(onClick = { vm.measure(listOf(n)) }) {
                             Text(
                                 ms?.label?.let { trMessage(LocalLang.current, it) }
@@ -908,6 +921,61 @@ fun Servers(
                 }
             },
             dismissButton = { TextButton(onClick = { copying = null }) { Text(tr(LocalLang.current, "Cancel")) } },
+        )
+    }
+    if (choosingSubscription) {
+        // New subscription asks first: a local group, or an external
+        // subscription link (the Add servers modal preset to URL).
+        AlertDialog(
+            onDismissRequest = { choosingSubscription = false },
+            title = { Text(tr(LocalLang.current, "New subscription")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            choosingSubscription = false
+                            creatingLocal = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.Folder, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr(LocalLang.current, "Local"))
+                    }
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            "A named group with no URL. Add configs into it one by one or as a list.",
+                        ),
+                        color = Mist,
+                        fontSize = 13.sp,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            choosingSubscription = false
+                            onImportUrl()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.Link, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr(LocalLang.current, "External link"))
+                    }
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            "Add a subscription from an HTTP or HTTPS link.",
+                        ),
+                        color = Mist,
+                        fontSize = 13.sp,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { choosingSubscription = false }) {
+                    Text(tr(LocalLang.current, "Cancel"))
+                }
+            },
         )
     }
     if (creatingLocal) {

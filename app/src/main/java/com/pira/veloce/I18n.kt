@@ -327,8 +327,8 @@ private val Strings: Map<String, Map<String, String>> =
                     "تست‌های گرم بعد از گرم شدن، سه درخواست را روی یک اتصال استفاده‌شده اندازه می‌گیرند.",
                 "Cold tests include the HTTPS connection to the test target. Three samples per server." to
                     "تست‌های سرد اتصال HTTPS به مقصد تست را شامل می‌شوند. سه نمونه برای هر سرور.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
-                    "تست‌ها از طریق هر سرور تست‌شده با مقصد پیکربندی‌شده تماس می‌گیرند. گروه‌ها و اندپوینت‌های پایدار N/A نشان می‌دهند.",
+                "Tests contact the configured target through each tested server. IKEv2 profiles have no delay test." to
+                    "تست‌ها از طریق هر سرور تست‌شده با مقصد پیکربندی‌شده تماس می‌گیرند. پروفایل‌های IKEv2 تست تأخیر ندارند.",
                 "Language" to "زبان",
                 "Appearance" to "ظاهر",
                 "Lagoon" to "تالاب",
@@ -617,6 +617,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "Local subscription" to "سابسکریپشن محلی",
                 "Local configs live in a named group with no URL. Pick one, or create a new local subscription." to "کانفیگ‌های محلی در یک گروه نام‌دار بدون URL زندگی می‌کنند. یکی را انتخاب کن یا یک سابسکریپشن محلی جدید بساز.",
                 "New local subscription" to "سابسکریپشن محلی جدید",
+                "New subscription" to "سابسکریپشن جدید",
+                "External link" to "لینک خارجی",
+                "Add a subscription from an HTTP or HTTPS link." to "یک سابسکریپشن از لینک HTTP یا HTTPS اضافه کن.",
                 "New local subscription name" to "نام سابسکریپشن محلی جدید",
                 "Local subscription created" to "سابسکریپشن محلی ساخته شد",
                 "Could not create the local subscription." to "سابسکریپشن محلی ساخته نشد.",
@@ -966,8 +969,8 @@ private val Strings: Map<String, Map<String, String>> =
                     "تقيس الاختبارات الدافئة ثلاثة طلبات على اتصال معاد استخدامه بعد الإحماء.",
                 "Cold tests include the HTTPS connection to the test target. Three samples per server." to
                     "تشمل الاختبارات الباردة اتصال HTTPS بهدف الاختبار. ثلاث عينات لكل خادم.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
-                    "تتصل الاختبارات بالهدف المكون عبر كل خادم مختبر. تعرض المجموعات ونقاط النهاية الدائمة N/A.",
+                "Tests contact the configured target through each tested server. IKEv2 profiles have no delay test." to
+                    "تتصل الاختبارات بالهدف المكون عبر كل خادم مختبر. ملفات IKEv2 ليس لها اختبار تأخير.",
                 "Language" to "اللغة",
                 "Appearance" to "المظهر",
                 "Lagoon" to "البحيرة",
@@ -1253,6 +1256,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "Local subscription" to "اشتراك محلي",
                 "Local configs live in a named group with no URL. Pick one, or create a new local subscription." to "تعيش الإعدادات المحلية في مجموعة مسماة بلا رابط. اختر واحدة أو أنشئ اشتراكًا محليًا جديدًا.",
                 "New local subscription" to "اشتراك محلي جديد",
+                "New subscription" to "اشتراك جديد",
+                "External link" to "رابط خارجي",
+                "Add a subscription from an HTTP or HTTPS link." to "أضف اشتراكًا من رابط HTTP أو HTTPS.",
                 "New local subscription name" to "اسم الاشتراك المحلي الجديد",
                 "Local subscription created" to "تم إنشاء الاشتراك المحلي",
                 "Could not create the local subscription." to "تعذر إنشاء الاشتراك المحلي.",
@@ -1598,8 +1604,8 @@ private val Strings: Map<String, Map<String, String>> =
                     "热测试在预热后测量复用连接上的三个请求。",
                 "Cold tests include the HTTPS connection to the test target. Three samples per server." to
                     "冷测试包括到测试目标的 HTTPS 连接。每个服务器三个样本。",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
-                    "测试通过每个受测服务器联系配置的目标。组和持久端点显示 N/A。",
+                "Tests contact the configured target through each tested server. IKEv2 profiles have no delay test." to
+                    "测试通过每个受测服务器联系配置的目标。IKEv2 配置没有延迟测试。",
                 "Language" to "语言",
                 "Appearance" to "外观",
                 "Lagoon" to "泻湖",
@@ -1876,6 +1882,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "Local subscription" to "本地订阅",
                 "Local configs live in a named group with no URL. Pick one, or create a new local subscription." to "本地配置存放在一个没有 URL 的命名分组中。选择一个，或创建一个新的本地订阅。",
                 "New local subscription" to "新建本地订阅",
+                "New subscription" to "新建订阅",
+                "External link" to "外部链接",
+                "Add a subscription from an HTTP or HTTPS link." to "通过 HTTP 或 HTTPS 链接添加订阅。",
                 "New local subscription name" to "新本地订阅名称",
                 "Local subscription created" to "本地订阅已创建",
                 "Could not create the local subscription." to "无法创建本地订阅。",
@@ -2225,8 +2234,8 @@ private val Strings: Map<String, Map<String, String>> =
                     "Тёплые тесты измеряют три запроса по повторно используемому соединению после прогрева.",
                 "Cold tests include the HTTPS connection to the test target. Three samples per server." to
                     "Холодные тесты включают HTTPS-подключение к тестовой цели. Три образца на сервер.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
-                    "Тесты обращаются к настроенной цели через каждый проверяемый сервер. Группы и постоянные конечные точки показывают N/A.",
+                "Tests contact the configured target through each tested server. IKEv2 profiles have no delay test." to
+                    "Тесты обращаются к настроенной цели через каждый проверяемый сервер. У профилей IKEv2 нет теста задержки.",
                 "Language" to "Язык",
                 "Appearance" to "Внешний вид",
                 "Lagoon" to "Лагуна",
@@ -2516,6 +2525,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "Local subscription" to "Локальная подписка",
                 "Local configs live in a named group with no URL. Pick one, or create a new local subscription." to "Локальные конфигурации хранятся в именованной группе без URL. Выберите одну или создайте новую локальную подписку.",
                 "New local subscription" to "Новая локальная подписка",
+                "New subscription" to "Новая подписка",
+                "External link" to "Внешняя ссылка",
+                "Add a subscription from an HTTP or HTTPS link." to "Добавьте подписку по ссылке HTTP или HTTPS.",
                 "New local subscription name" to "Название новой локальной подписки",
                 "Local subscription created" to "Локальная подписка создана",
                 "Could not create the local subscription." to "Не удалось создать локальную подписку.",
@@ -2868,8 +2880,8 @@ private val Strings: Map<String, Map<String, String>> =
                     "Warme Tests messen drei Anfragen über eine wiederverwendete Verbindung nach dem Aufwärmen.",
                 "Cold tests include the HTTPS connection to the test target. Three samples per server." to
                     "Kalte Tests umfassen die HTTPS-Verbindung zum Testziel. Drei Proben pro Server.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
-                    "Tests kontaktieren das konfigurierte Ziel über jeden getesteten Server. Gruppen und persistente Endpunkte zeigen N/A.",
+                "Tests contact the configured target through each tested server. IKEv2 profiles have no delay test." to
+                    "Tests kontaktieren das konfigurierte Ziel über jeden getesteten Server. IKEv2-Profile haben keinen Verzögerungstest.",
                 "Language" to "Sprache",
                 "Appearance" to "Aussehen",
                 "Lagoon" to "Lagune",
@@ -3161,6 +3173,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "Local subscription" to "Lokales Abonnement",
                 "Local configs live in a named group with no URL. Pick one, or create a new local subscription." to "Lokale Konfigurationen liegen in einer benannten Gruppe ohne URL. Wähle eine oder erstelle ein neues lokales Abonnement.",
                 "New local subscription" to "Neues lokales Abonnement",
+                "New subscription" to "Neues Abonnement",
+                "External link" to "Externer Link",
+                "Add a subscription from an HTTP or HTTPS link." to "Füge ein Abonnement über einen HTTP- oder HTTPS-Link hinzu.",
                 "New local subscription name" to "Name des neuen lokalen Abonnements",
                 "Local subscription created" to "Lokales Abonnement erstellt",
                 "Could not create the local subscription." to "Lokales Abonnement konnte nicht erstellt werden.",
@@ -3510,8 +3525,8 @@ private val Strings: Map<String, Map<String, String>> =
                     "Sıcak testler, ısınmanın ardından yeniden kullanılan bağlantıda üç isteği ölçer.",
                 "Cold tests include the HTTPS connection to the test target. Three samples per server." to
                     "Soğuk testler, test hedefine HTTPS bağlantısını içerir. Sunucu başına üç örnek.",
-                "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A." to
-                    "Testler, yapılandırılan hedefe test edilen her sunucu üzerinden ulaşır. Gruplar ve kalıcı uç noktalar N/A gösterir.",
+                "Tests contact the configured target through each tested server. IKEv2 profiles have no delay test." to
+                    "Testler, yapılandırılan hedefe test edilen her sunucu üzerinden ulaşır. IKEv2 profillerinin gecikme testi yoktur.",
                 "Language" to "Dil",
                 "Appearance" to "Görünüm",
                 "Lagoon" to "Lagün",
@@ -3800,6 +3815,9 @@ private val Strings: Map<String, Map<String, String>> =
                 "Local subscription" to "Yerel abonelik",
                 "Local configs live in a named group with no URL. Pick one, or create a new local subscription." to "Yerel yapılandırmalar URL'si olmayan adlandırılmış bir grupta durur. Birini seç veya yeni bir yerel abonelik oluştur.",
                 "New local subscription" to "Yeni yerel abonelik",
+                "New subscription" to "Yeni abonelik",
+                "External link" to "Harici bağlantı",
+                "Add a subscription from an HTTP or HTTPS link." to "HTTP veya HTTPS bağlantısından abonelik ekle.",
                 "New local subscription name" to "Yeni yerel abonelik adı",
                 "Local subscription created" to "Yerel abonelik oluşturuldu",
                 "Could not create the local subscription." to "Yerel abonelik oluşturulamadı.",

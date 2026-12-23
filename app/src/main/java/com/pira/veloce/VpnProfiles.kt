@@ -53,6 +53,19 @@ object VpnProfiles {
 
     fun isVpn(node: Node) = node.kind in KINDS
 
+    // IKEv2 has no delay test in any mode: it is a persistent
+    // sing-box endpoint, not a urltest outbound, and its UDP port
+    // answers neither TCP nor ICMP probes, so every Test/ping path
+    // excludes it entirely. A node imported as raw endpoint JSON may
+    // carry another kind, so the wrapped endpoint type counts too.
+    fun isIkev2(node: Node): Boolean {
+        if (node.kind == "ikev2-client") return true
+        val wrapped = runCatching { JSONObject(node.outbound) }.getOrNull() ?: return false
+        val ep =
+            wrapped.optJSONObject("_endpoint") ?: wrapped.optJSONObject("_out") ?: wrapped
+        return ep.optString("type") == "ikev2-client"
+    }
+
     fun displayName(kind: String) =
         when (kind) {
             "openconnect" -> "OpenConnect"

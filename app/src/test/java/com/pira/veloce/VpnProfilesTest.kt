@@ -331,6 +331,26 @@ class VpnProfilesTest {
     }
 
     @Test
+    fun ikev2IsExcludedFromDelayTests() {
+        // By kind, and by wrapped endpoint type for raw JSON imports.
+        val byKind = Node("i1", "IKE", "ikev2-client", "vpn.example.com", 500, "{}")
+        val wrapped =
+            Node(
+                "i2", "IKE raw", "native", "vpn.example.com", 500,
+                JSONObject()
+                    .put(
+                        "_endpoint",
+                        JSONObject().put("type", "ikev2-client").put("tag", "IKE raw"),
+                    )
+                    .toString(),
+            )
+        val openVpn = Node("o1", "OVPN", "openvpn-client", "vpn.example.com", 1194, "{}")
+        assertTrue(VpnProfiles.isIkev2(byKind))
+        assertTrue(VpnProfiles.isIkev2(wrapped))
+        assertFalse(VpnProfiles.isIkev2(openVpn))
+    }
+
+    @Test
     fun deletingAConfigFromItsEditDialog() {
         fun node(id: String) =
             Node(id, id, "vless", "vpn.example.com", 443, "{}")

@@ -28,7 +28,7 @@ Use API 23 and 37 as the endpoints. Include 26 for service channels, 30 for pack
 | Manual edit | Validate a nested TLS field, convert to JSON and back, save, reopen, change the name and remove it. |
 | Routing | Compare egress at controlled endpoints for every app mode, both region lists, private IPs, IPv6 and Private DNS. |
 | FakeDNS | Inspect A and AAAA responses and confirm proxy-side domain resolution. Test exclusions and IP-based rules. |
-| Real Delay | Verify traffic at a controlled HTTPS 204 endpoint and the selected server. Block the server. No local direct success should replace the failure. |
+| Real Delay | Verify traffic at a controlled HTTPS 204 endpoint and the selected server. Block the server. No local direct success should replace the failure. IKEv2 rows show no Test button and bulk Real Delay skips IKEv2 in URL, TCP and ICMP modes. Sources → New subscription offers Local (local creation flow) and External link (Add servers preset to URL). |
 | Warm mode | A server closing every connection should show a failure instead of an invented warm result. |
 | LAN | Verify that sharing is off by default. Check wrong credentials, an authorized device, private binding, a changed Wi-Fi address and Android 17 permission denial. |
 | GitHub | Test stable, older, unknown, missing and inaccessible releases. Confirm that only the target repository opens. |

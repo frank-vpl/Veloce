@@ -16,6 +16,24 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.29] - 2026-12-23
+
+### Changed
+- **New subscription on the Sources page**: the button is now simply
+  "New subscription" (translated in all six interface languages).
+  Tapping it offers two choices: **Local**, which opens the existing
+  local-subscription creation flow, and **External link**, which opens
+  the Add servers modal with the URL type already selected. The empty
+  state offers the same single button and choice.
+
+### Removed
+- **No ping/Test for IKEv2**: IKEv2 is a persistent sing-box endpoint
+  with no urltest support, and its UDP port answers neither TCP nor
+  ICMP probes, so the delay test was broken in every mode. IKEv2 rows
+  no longer show a Test button or a ping result, and bulk Real Delay
+  skips IKEv2 in URL, TCP and ICMP modes alike. Connecting, editing
+  and deleting IKEv2 profiles are unchanged.
+
 ## [1.0.28] - 2026-12-23
 
 ### Fixed

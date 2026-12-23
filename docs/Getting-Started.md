@@ -36,8 +36,10 @@ Veloce does not provide servers; bring your own from a provider you trust.
   detected by content, so the same tab also takes WireGuard `.conf`,
   `.txt`, `.json`, Clash YAML, Base64 and share links.
 - **Local subscription** — a named group with no URL. Create one under
-  **Servers → Sources**, then add configs into it one by one or as a
-  list; every local import asks which local subscription it belongs to.
+  **Servers → Sources → New subscription → Local** (or pick
+  **External link** there for a subscription URL), then add configs
+  into it one by one or as a list; every local import asks which
+  local subscription it belongs to.
 - **Aether (Cloudflare WARP)** — **Servers → + → Aether** creates a named
   WARP profile with no server or config file: the bundled Aether core
   registers a free identity and scans for a gateway (MASQUE / WireGuard /
@@ -66,6 +68,7 @@ to add, edit or refresh servers. See
 
 1. Pick a server in the list. Tap **Real Delay** to measure the actual
    HTTPS response time through each server and sort by the fastest.
+   IKEv2 profiles have no ping/Test and are skipped.
 2. Tap the power button on the home screen.
 3. Android asks for VPN permission the first time — accept it. One VPN
    interface and one ongoing notification are created.

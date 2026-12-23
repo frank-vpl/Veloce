@@ -119,11 +119,13 @@ fun Veloce(vm: VeloceModel) {
     var credentialPrompt by remember { mutableStateOf<Node?>(null) }
     var editingNode by remember { mutableStateOf<Node?>(null) }
     var importLocalId by remember { mutableStateOf<String?>(null) }
+    var importPresetMode by remember { mutableStateOf<Int?>(null) }
     var manualLocalId by remember { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var importing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(link, ui.loading) {
         if (link != null && !ui.loading) {
+            importPresetMode = null
             importing = true
             manual = false
             editing = null
@@ -185,8 +187,9 @@ fun Veloce(vm: VeloceModel) {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         else afterNotification()
     }
-    fun add(localId: String? = null) {
+    fun add(localId: String? = null, presetMode: Int? = null) {
         importLocalId = localId
+        importPresetMode = presetMode
         importing = true
     }
     // The connect flow after any credential prompt: plain-link
@@ -388,6 +391,8 @@ fun Veloce(vm: VeloceModel) {
                                         ui,
                                         vm,
                                         onImport = { localId -> add(localId) },
+                                        // External link presets URL (type 0).
+                                        onImportUrl = { add(null, 0) },
                                         onChosen = { tab = 0 },
                                         onEdit = { src ->
                                             val node = src?.nodes?.singleOrNull()
@@ -441,13 +446,14 @@ fun Veloce(vm: VeloceModel) {
                 }
             }
             if (importing)
-                key(link) {
+                key(link, importPresetMode) {
                     ImportDialog(
                         ui.busy,
                         vm,
                         link,
                         ui.profile,
                         presetLocalId = importLocalId,
+                        presetMode = importPresetMode,
                         onManual = { localId ->
                             importing = false
                             vm.clearLink()

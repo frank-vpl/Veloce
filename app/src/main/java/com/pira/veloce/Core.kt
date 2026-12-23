@@ -623,6 +623,11 @@ object Core {
         chainPort: Int? = null,
     ): Map<String, String> {
         if (nodes.isEmpty()) return emptyMap()
+        // IKEv2 endpoints are not urltest outbounds; never test them.
+        val testable = nodes.filterNot { VpnProfiles.isIkev2(it) }
+        if (testable.isEmpty()) return emptyMap()
+        if (testable.size != nodes.size)
+            return realDelays(c, testable, p, onResult, chainPort)
         val waitMs = (p.probeTimeout + 12 + (nodes.size + 9) / 10 * 12) * 1000L
         if (bgReady) {
             // Connected: the tunnel config holds every profile node (like
@@ -767,14 +772,17 @@ object Core {
     ): Map<String, String> {
         // Aether has no fixed server to ping: its delay test is always a
         // real URL request through the tunnel it scans for, whatever
-        // test type is selected in Settings. OpenConnect/OpenVPN/IKEv2
+        // test type is selected in Settings. OpenConnect/OpenVPN
         // endpoints are the same: a TCP connect to a UDP VPN port says
         // nothing, so they always get the URL test, one at a time so
         // several VPN endpoints never authenticate at once. While
         // connected, only the selected VPN endpoint is in the tunnel
-        // config, so the others ask for a disconnect first.
+        // config, so the others ask for a disconnect first. IKEv2 is
+        // excluded from every delay mode: it is a persistent sing-box
+        // endpoint with no urltest support, and its UDP port answers
+        // neither TCP nor ICMP probes, so it has no Test at all.
         val aether = nodes.filter { Aether.isAether(it) }
-        val vpn = nodes.filter { VpnProfiles.isVpn(it) }
+        val vpn = nodes.filter { VpnProfiles.isVpn(it) && !VpnProfiles.isIkev2(it) }
         // Psiphon profiles always get the URL test: alone and the
         // Aether chains through a probe child process, the server
         // chains through a one-off sing-box config holding the chain
@@ -782,7 +790,8 @@ object Core {
         val psiphon = nodes.filter { Psiphon.isPsiphon(it) }
         val rest =
             nodes.filterNot {
-                Aether.isAether(it) || VpnProfiles.isVpn(it) || Psiphon.isPsiphon(it)
+                Aether.isAether(it) || VpnProfiles.isVpn(it) || Psiphon.isPsiphon(it) ||
+                    VpnProfiles.isIkev2(it)
             }
         if (aether.isEmpty() && vpn.isEmpty() && psiphon.isEmpty())
             return when (p.testType) {

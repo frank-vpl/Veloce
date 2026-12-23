@@ -726,7 +726,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Text(
                 tr(
                     LocalLang.current,
-                    "Tests contact the configured target through each tested server. Groups and persistent endpoints show N/A.",
+                    "Tests contact the configured target through each tested server. IKEv2 profiles have no delay test.",
                 ),
                 color = Mist,
                 fontSize = 12.sp,

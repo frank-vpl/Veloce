@@ -723,8 +723,14 @@ Core.coreVersion(app)
     fun measure(nodes: List<Node>) {
         if (state.value.busy || nodes.isEmpty()) return
         val p = state.value.profile.policy
-        val todo = nodes.distinctBy { it.id }
-        val snapshot = state.value.ping
+        // IKEv2 has no ping/Test in any delay mode (URL, TCP or
+        // ICMP): it never enters a test, bulk or single.
+        val todo = nodes.distinctBy { it.id }.filterNot { VpnProfiles.isIkev2(it) }
+        if (todo.isEmpty()) return
+        val snapshot =
+            state.value.ping.filterKeys { id ->
+                nodes.none { it.id == id && VpnProfiles.isIkev2(it) }
+            }
         state.update {
             it.copy(
                 testing = true,
