@@ -506,7 +506,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 tr(LocalLang.current, "Android · ") + BuildConfig.APPLICATION_ID,
             )
             TwoLines(
-                "Hiddify Core " + Core.VERSION,
+                "sing-box (Hiddify) Core " + Core.VERSION,
                 if (ui.core == Core.VERSION) "Embedded VPN core" else ui.core,
             )
             TwoLines(

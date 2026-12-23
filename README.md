@@ -10,7 +10,7 @@
 
 # Veloce
 
-**A fast, modern VPN client for Android, powered by the Hiddify and Aether cores.**
+**A fast, modern VPN client for Android, powered by the sing-box (Hiddify) and Aether cores.**
 
 [![Latest release](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,21 +26,21 @@
 ## Overview
 
 Veloce is a native Android VPN client built with Kotlin and Jetpack Compose,
-with the [Hiddify core](https://github.com/hiddify/hiddify-core) v6.1.1
+with the [sing-box (Hiddify) core](https://github.com/hiddify/hiddify-core) v6.1.1
 embedded directly in the app, plus the bundled
 [Aether core](https://github.com/CluvexStudio/Aether) **v2.5.0** for
-Cloudflare WARP profiles. No separate Hiddify or Aether installation is
+Cloudflare WARP profiles. No separate sing-box (Hiddify) or Aether installation is
 needed — install the APK and connect.
 
 It imports subscriptions and share links, measures real delay through the
 proxy, and routes traffic with smart rules, including dedicated routing
 regions — Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil
-and Other, like Hiddify
+and Other, like sing-box (Hiddify)
 with bundled geoip/geosite rule sets.
 
 ## Features
 
-- **Embedded Hiddify core v6.1.1 and Aether core v2.5.0** — both cores ship inside the APK as native libraries, downloaded and SHA-256-verified at build time
+- **Embedded sing-box (Hiddify) core v6.1.1 and Aether core v2.5.0** — both cores ship inside the APK as native libraries, downloaded and SHA-256-verified at build time
 - **Aether WARP profiles** — Add servers → Aether: connect through Cloudflare WARP with no server or config file; the bundled [Aether core](https://github.com/CluvexStudio/Aether) v2.5.0 (AGPL-3.0) registers a free identity and scans for a gateway (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE), editable any time from the pencil on its server row. Not available on 32-bit x86, which has no upstream Aether binary
 - **Subscriptions & share links** — import profiles from URLs or pasted links
 - **Real-delay testing** — measures actual HTTPS response time through each server
@@ -76,7 +76,7 @@ export ANDROID_HOME=/path/to/android-sdk
 bash build.sh
 ```
 
-This downloads the pinned Hiddify core library into
+This downloads the pinned sing-box (Hiddify) core library into
 `app/libs/hiddify-core.aar` and the pinned Aether core binaries into
 `app/src/main/jniLibs/<abi>/libaether.so` (SHA-256-verified, arm64-v8a /
 armeabi-v7a / x86_64), runs the Kotlin tests, and assembles the APK.
@@ -89,7 +89,7 @@ see `.github/workflows/android.yml`.
 | Layer | Technology |
 | --- | --- |
 | UI | Kotlin · Jetpack Compose · Material 3 |
-| Cores | Hiddify Core v6.1.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) |
+| Cores | sing-box (Hiddify) Core v6.1.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) |
 | Networking | OkHttp · coroutines |
 | Build | Gradle · GitHub Actions |
 
@@ -100,7 +100,7 @@ see `.github/workflows/android.yml`.
 ## License
 
 Veloce is free software licensed under the
-[GNU General Public License v3.0](LICENSE). The tunneling engine is [Hiddify core](https://github.com/hiddify/hiddify-core); every third-party component and its license text is listed in [licenses/README.md](licenses/README.md).
+[GNU General Public License v3.0](LICENSE). The tunneling engine is [sing-box (Hiddify) core](https://github.com/hiddify/hiddify-core); every third-party component and its license text is listed in [licenses/README.md](licenses/README.md).
 
 
 ## Changelog

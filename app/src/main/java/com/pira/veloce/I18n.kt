@@ -420,7 +420,7 @@ private val Strings: Map<String, Map<String, String>> =
                 "IPv6" to "IPv6",
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "ترافیک IPv6 را وقتی سرور پشتیبانی می‌کند از تونل عبور بده",
-                "Hiddify core " to "هسته Hiddify ",
+                "sing-box (Hiddify) core " to "هسته sing-box (Hiddify) ",
                 "Embedded VPN core" to "هسته داخلی VPN",
                 "Only " to "فقط ",
                 " excluded" to " حذف‌شده",
@@ -952,7 +952,7 @@ private val Strings: Map<String, Map<String, String>> =
                 "IPv6" to "IPv6",
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "مرّر حركة IPv6 عبر النفق عندما يدعمها الخادم",
-                "Hiddify core " to "نواة Hiddify ",
+                "sing-box (Hiddify) core " to "نواة sing-box (Hiddify) ",
                 "Embedded VPN core" to "نواة VPN المضمنة",
                 "Only " to "فقط ",
                 " excluded" to " مستبعد",
@@ -1476,7 +1476,7 @@ private val Strings: Map<String, Map<String, String>> =
                 "IPv6" to "IPv6",
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "当服务器支持时，通过隧道传输 IPv6 流量",
-                "Hiddify core " to "Hiddify 核心 ",
+                "sing-box (Hiddify) core " to "sing-box (Hiddify) 核心 ",
                 "Embedded VPN core" to "内置 VPN 核心",
                 "Only " to "仅 ",
                 " excluded" to " 个已排除",
@@ -2001,7 +2001,7 @@ private val Strings: Map<String, Map<String, String>> =
                 "IPv6" to "IPv6",
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "Направлять трафик IPv6 через туннель, если сервер его поддерживает",
-                "Hiddify core " to "Ядро Hiddify ",
+                "sing-box (Hiddify) core " to "Ядро sing-box (Hiddify) ",
                 "Embedded VPN core" to "Встроенное ядро VPN",
                 "Only " to "Только ",
                 " excluded" to " исключено",
@@ -2538,7 +2538,7 @@ private val Strings: Map<String, Map<String, String>> =
                 "IPv6" to "IPv6",
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "IPv6-Verkehr durch den Tunnel leiten, wenn der Server ihn unterstützt",
-                "Hiddify core " to "Hiddify-Kern ",
+                "sing-box (Hiddify) core " to "sing-box (Hiddify)-Kern ",
                 "Embedded VPN core" to "Eingebetteter VPN-Kern",
                 "Only " to "Nur ",
                 " excluded" to " ausgeschlossen",
@@ -3074,7 +3074,7 @@ private val Strings: Map<String, Map<String, String>> =
                 "IPv6" to "IPv6",
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "Sunucu desteklediğinde IPv6 trafiğini tünelden geçir",
-                "Hiddify core " to "Hiddify çekirdeği ",
+                "sing-box (Hiddify) core " to "sing-box (Hiddify) çekirdeği ",
                 "Embedded VPN core" to "Gömülü VPN çekirdeği",
                 "Only " to "Yalnızca ",
                 " excluded" to " hariç tutuldu",

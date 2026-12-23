@@ -2,6 +2,10 @@
 
 # Changelog
 
+## Unreleased
+
+- The core is now named **sing-box (Hiddify) Core** in the READMEs and the About section.
+
 **Every Veloce release and what changed in it.**
 
 [![Latest release](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
