@@ -121,6 +121,61 @@ fun LocalSubscriptionPicker(
 }
 
 @Composable
+private fun AddTypePick(mode: Int?, enabled: Boolean, select: (Int) -> Unit) {
+    val options = listOf("URL", "Text", "File", "Aether", "VPN", "Psiphon")
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            tr(LocalLang.current, "Type"),
+            fontSize = 15.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+        )
+        Box {
+            OutlinedButton(
+                onClick = { open = true },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(15.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            mode?.let { options[it] } ?: "Select type",
+                        ),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        fontSize = 14.sp,
+                        color = if (mode == null) Mist else Ice,
+                    )
+                    Icon(Icons.Outlined.ArrowDropDown, null)
+                }
+            }
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                modifier = Modifier.heightIn(max = 380.dp),
+            ) {
+                options.forEachIndexed { index, label ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                tr(LocalLang.current, label),
+                                color = if (index == mode) tint else Ice,
+                            )
+                        },
+                        onClick = {
+                            open = false
+                            select(index)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun ImportDialog(
     busy: Boolean,
     vm: VeloceModel,
@@ -131,7 +186,9 @@ fun ImportDialog(
     dismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(link?.name.orEmpty()) }
-    var mode by remember { mutableIntStateOf(0) }
+    // No type is preselected: the user first picks one from the
+    // select box, and only then does the rest of the form appear.
+    var mode by remember { mutableStateOf<Int?>(null) }
     var value by remember { mutableStateOf(link?.url.orEmpty()) }
     var consent by remember(value) { mutableStateOf(false) }
     val remote =
@@ -240,6 +297,11 @@ fun ImportDialog(
                     Icon(Icons.Outlined.Close, tr(LocalLang.current, "Close"))
                 }
             }
+            AddTypePick(mode, enabled = !busy) {
+                if (mode != null && mode != it) value = ""
+                mode = it
+            }
+            if (mode != null) {
             if (link != null)
                 Text(
                     tr(
@@ -248,12 +310,6 @@ fun ImportDialog(
                     ),
                     color = tint,
                 )
-            Choices(listOf("URL", "Text", "File", "Aether", "VPN", "Psiphon"), mode) {
-                if (mode != it) {
-                    mode = it
-                    value = ""
-                }
-            }
             if (link == null && mode != 3 && mode != 4 && mode != 5) {
                 OutlinedButton(
                     onClick = { onManual(localId) },
@@ -494,6 +550,7 @@ fun ImportDialog(
                 Text(
                     tr(LocalLang.current, if (busy) "Importing…" else "Import servers")
                 )
+            }
             }
         }
     }

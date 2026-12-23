@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -25,7 +26,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 @Composable
-private fun Pick(label: String, value: String, options: List<String>, select: (String) -> Unit) {
+private fun Pick(
+    label: String,
+    value: String,
+    options: List<String>,
+    emptyLabel: String = "Default",
+    select: (String) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(
@@ -44,7 +51,7 @@ private fun Pick(label: String, value: String, options: List<String>, select: (S
                     fontSize = 13.sp,
                 )
                 Text(
-                    "\u2066" + tr(LocalLang.current, value.ifBlank { "Default" }) + "\u2069",
+                    "\u2066" + tr(LocalLang.current, value.ifBlank { emptyLabel }) + "\u2069",
                     maxLines = 1,
                     fontSize = 14.sp,
                 )
@@ -61,7 +68,7 @@ private fun Pick(label: String, value: String, options: List<String>, select: (S
                 DropdownMenuItem(
                     text = {
                         Text(
-                            tr(LocalLang.current, v.ifBlank { "Default" }),
+                            tr(LocalLang.current, v.ifBlank { emptyLabel }),
                             color = if (v == value) tint else Ice,
                         )
                     },
@@ -452,9 +459,12 @@ fun ManualDialog(
                 ?: old?.optJSONObject("_out")
         }
     val kinds = listOf("outbound", "endpoint", "config")
+    // Adding starts with no type chosen (select box only); editing
+    // keeps the existing profile's kind preselected.
     var kind by remember {
-        mutableStateOf(
+        mutableStateOf<String?>(
             when {
+                previous == null && previousNode == null -> null
                 old?.has("_config") == true -> "config"
                 old?.has("_endpoint") == true -> "endpoint"
                 else -> "outbound"
@@ -462,7 +472,7 @@ fun ManualDialog(
         )
     }
     var title by remember { mutableStateOf(previousNode?.name ?: previous?.name.orEmpty()) }
-    var data by remember { mutableStateOf(original ?: JSONObject().put("type", "vless")) }
+    var data by remember { mutableStateOf(original ?: JSONObject()) }
     var raw by remember { mutableStateOf(data.toString(2)) }
     var code by remember { mutableStateOf(kind == "config") }
     var showAll by remember { mutableStateOf(false) }
@@ -474,8 +484,11 @@ fun ManualDialog(
         invalid.clear()
         error = ""
         data =
-            if (k == "config") JSONObject().put("outbounds", JSONArray())
-            else JSONObject().put("type", type)
+            when {
+                k == "config" -> JSONObject().put("outbounds", JSONArray())
+                type.isBlank() -> JSONObject()
+                else -> JSONObject().put("type", type)
+            }
         raw = data.toString(2)
         code = k == "config"
     }
@@ -510,14 +523,74 @@ fun ManualDialog(
                 )
                 if (busy) CircularProgressIndicator(Modifier.size(24.dp))
             }
-            Choices(listOf("Server", "Endpoint", "Config"), kinds.indexOf(kind)) { index ->
-                if (kinds[index] != kind)
-                    reset(kinds[index], if (index == 0) "vless" else "wireguard")
+            // Type select box (no preselection when adding). Until a
+            // type is chosen, only this selector and Close are shown.
+            run {
+                var typeOpen by remember { mutableStateOf(false) }
+                val labels = listOf("Server", "Endpoint", "Config")
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        tr(LocalLang.current, "Type"),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Box {
+                        OutlinedButton(
+                            onClick = { typeOpen = true },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(15.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    tr(
+                                        LocalLang.current,
+                                        kind?.let { labels[kinds.indexOf(it)] }
+                                            ?: "Select type",
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    fontSize = 14.sp,
+                                    color = if (kind == null) Mist else Ice,
+                                )
+                                Icon(Icons.Outlined.ArrowDropDown, null)
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = typeOpen,
+                            onDismissRequest = { typeOpen = false },
+                        ) {
+                            labels.forEachIndexed { index, label ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            tr(LocalLang.current, label),
+                                            color =
+                                                if (kinds[index] == kind) tint else Ice,
+                                        )
+                                    },
+                                    onClick = {
+                                        typeOpen = false
+                                        if (kinds[index] != kind)
+                                            reset(kinds[index], "")
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
             }
             val cat = catalog
             val protocol = data.optString("type")
-            val schema = cat?.protocol(kind, protocol)
-            val useJson = code || schema == null || kind == "config"
+            val schema = kind?.let { cat?.protocol(it, protocol) }
+            val useJson =
+                code || kind == "config" || (loaded && cat == null) ||
+                    (schema == null && protocol.isNotBlank())
+            val activeKind = kind
+            if (activeKind != null) {
             Column(
                 Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 15.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -565,12 +638,13 @@ fun ManualDialog(
                     Pick(
                         "Protocol",
                         displayNames[protocol] ?: protocol.uppercase(),
-                        cat.names(kind).map { displayNames[it] ?: it.uppercase() },
+                        cat.names(activeKind).map { displayNames[it] ?: it.uppercase() },
+                        emptyLabel = "Select type",
                     ) { picked ->
                         val newType =
                             displayNames.entries.find { it.value == picked }?.key
                                 ?: picked.lowercase()
-                        if (newType != protocol) reset(kind, newType)
+                        if (newType != protocol) reset(activeKind, newType)
                     }
                     if (kind == "endpoint")
                         Text(
@@ -592,7 +666,7 @@ fun ManualDialog(
                                 } else error = "Fix the highlighted fields first."
                             } else if (destination == 0 && code) {
                                 val v = runCatching { JSONObject(raw) }.getOrNull()
-                                if (v != null && cat.protocol(kind, v.optString("type")) != null) {
+                                if (v != null && cat.protocol(activeKind, v.optString("type")) != null) {
                                     data = v
                                     code = false
                                     invalid.clear()
@@ -697,7 +771,7 @@ fun ManualDialog(
                             vm.saveManual(
                                 title,
                                 doc.toString(),
-                                kind,
+                                activeKind,
                                 previous,
                                 previousNode,
                                 localId,
@@ -709,6 +783,7 @@ fun ManualDialog(
                 Text(
                     tr(LocalLang.current, if (busy) "Checking…" else "Validate and save")
                 )
+            }
             }
         }
     }

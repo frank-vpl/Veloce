@@ -505,44 +505,6 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 tr(LocalLang.current, "Veloce ") + BuildConfig.VERSION_NAME,
                 tr(LocalLang.current, "Android · ") + BuildConfig.APPLICATION_ID,
             )
-            TwoLines(
-                "sing-box (Hiddify) Core " + Core.VERSION,
-                if (ui.core == Core.VERSION)
-                    tr(
-                        LocalLang.current,
-                        "Embedded VPN core · OpenConnect, OpenVPN and IKEv2 endpoints",
-                    )
-                else ui.core,
-            )
-            TwoLines(
-                "Aether Core " + Aether.VERSION,
-                when {
-                    Aether.available(context) -> "Embedded VPN core"
-                    !Aether.cpuSupported() ->
-                        "Aether is not available on this CPU architecture. Other servers still work."
-                    else -> "Missing core"
-                },
-            )
-            TwoLines(
-                "Psiphon Core " + Psiphon.VERSION,
-                when {
-                    Psiphon.binary(context).isFile ->
-                        tr(
-                            LocalLang.current,
-                            "Official psiphon-tunnel-core · free Psiphon profiles and chains",
-                        )
-                    !Aether.cpuSupported() ->
-                        tr(
-                            LocalLang.current,
-                            "Psiphon is not available on this CPU architecture. Other servers still work.",
-                        )
-                    else -> tr(LocalLang.current, "Missing core")
-                },
-            )
-            TwoLines(
-                tr(LocalLang.current, "CPU architecture"),
-                android.os.Build.SUPPORTED_ABIS.joinToString(" · "),
-            )
             HorizontalDivider(color = Line)
             Text(
                 trMessage(LocalLang.current, ui.update.note),
@@ -772,49 +734,16 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             )
         }
         CardBox {
-            Label(tr(LocalLang.current, "About developer"))
-            Text("Hossein Pira", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            listOf(
-                "Telegram" to "https://t.me/h3dev",
-                "Email" to "mailto:h3dev.pira@gmail.com",
-                "GitHub project" to "https://github.com/frank-vpl/Veloce",
-            ).forEach { (name, url) ->
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clickable {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                )
-                            }
-                        }
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(tr(LocalLang.current, name), Modifier.weight(1f))
-                    Text(
-                        when (name) {
-                            "Telegram" -> "@h3dev"
-                            "Email" -> "h3dev.pira@gmail.com"
-                            else -> "frank-vpl/Veloce"
-                        },
-                        color = tint,
-                        fontSize = 13.sp,
-                    )
-                }
-            }
-        }
-        CardBox {
             Label(tr(LocalLang.current, "Language"))
             Languages.forEach { lang ->
                 Row(
                     Modifier.fillMaxWidth()
-                        .clickable { vm.save(p.copy(language = lang.code)) {} }
+                        .clickable { d = d.copy(language = lang.code) }
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(lang.label, Modifier.weight(1f))
-                    if (p.language == lang.code) Icon(Icons.Outlined.Check, null, tint = tint)
+                    if (d.language == lang.code) Icon(Icons.Outlined.Check, null, tint = tint)
                 }
             }
         }
@@ -893,5 +822,83 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             lineHeight = 17.sp,
             modifier = Modifier.padding(bottom = 18.dp),
         )
+        CardBox {
+            Label(tr(LocalLang.current, "About developer"))
+            Text("Hossein Pira", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            listOf(
+                "Telegram" to "https://t.me/h3dev",
+                "Email" to "mailto:h3dev.pira@gmail.com",
+                "GitHub project" to "https://github.com/frank-vpl/Veloce",
+            ).forEach { (name, url) ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                )
+                            }
+                        }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(tr(LocalLang.current, name), Modifier.weight(1f))
+                    Text(
+                        when (name) {
+                            "Telegram" -> "@h3dev"
+                            "Email" -> "h3dev.pira@gmail.com"
+                            else -> "frank-vpl/Veloce"
+                        },
+                        color = tint,
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+        CardBox {
+            Label(tr(LocalLang.current, "Core versions"))
+            TwoLines(
+                "sing-box (Hiddify) Core " + Core.VERSION,
+                if (ui.core == Core.VERSION)
+                    tr(
+                        LocalLang.current,
+                        "Embedded VPN core · OpenConnect, OpenVPN and IKEv2 endpoints",
+                    )
+                else ui.core,
+            )
+            TwoLines(
+                "Aether Core " + Aether.VERSION,
+                when {
+                    Aether.available(context) -> tr(LocalLang.current, "Embedded VPN core")
+                    !Aether.cpuSupported() ->
+                        tr(
+                            LocalLang.current,
+                            "Aether is not available on this CPU architecture. Other servers still work.",
+                        )
+                    else -> tr(LocalLang.current, "Missing core")
+                },
+            )
+            TwoLines(
+                "Psiphon Core " + Psiphon.VERSION,
+                when {
+                    Psiphon.binary(context).isFile ->
+                        tr(
+                            LocalLang.current,
+                            "Official psiphon-tunnel-core · free Psiphon profiles and chains",
+                        )
+                    !Aether.cpuSupported() ->
+                        tr(
+                            LocalLang.current,
+                            "Psiphon is not available on this CPU architecture. Other servers still work.",
+                        )
+                    else -> tr(LocalLang.current, "Missing core")
+                },
+            )
+            TwoLines(
+                tr(LocalLang.current, "CPU architecture"),
+                android.os.Build.SUPPORTED_ABIS.joinToString(" · "),
+            )
+        }
+        Spacer(Modifier.height(18.dp))
     }
 }

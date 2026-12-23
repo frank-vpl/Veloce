@@ -183,6 +183,37 @@ data class Policy(
             .put("chainRegion", chainRegion)
             .put("chainAsk", chainAsk)
 
+    // True when [other] would build the same running tunnel, so a
+    // settings save while connected needs no reconnect. Appearance
+    // (theme, accent, motion), language, update checks, delay-test
+    // options and the Psiphon chain question never touch the tunnel;
+    // DNS, routing, per-app mode, transport and LAN sharing do.
+    fun tunnelConfigEquals(other: Policy): Boolean =
+        dns == other.dns &&
+            bootstrap == other.bootstrap &&
+            dnsDirect == other.dnsDirect &&
+            noCache == other.noCache &&
+            strategy == other.strategy &&
+            mtu == other.mtu &&
+            stack == other.stack &&
+            bypassLan == other.bypassLan &&
+            regionRoutingMode == other.regionRoutingMode &&
+            region == other.region &&
+            geoIp == other.geoIp &&
+            geoSite == other.geoSite &&
+            mode == other.mode &&
+            packages == other.packages &&
+            fakeDns == other.fakeDns &&
+            mux == other.mux &&
+            muxStreams == other.muxStreams &&
+            muxPadding == other.muxPadding &&
+            fragment == other.fragment &&
+            fragmentDelay == other.fragmentDelay &&
+            logLevel == other.logLevel &&
+            shareLan == other.shareLan &&
+            lanPort == other.lanPort &&
+            lanPassword == other.lanPassword
+
     val appSummary
         get() =
             when (mode) {

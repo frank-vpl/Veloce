@@ -53,13 +53,27 @@ var darkTheme by mutableStateOf(true)
 val Ink: Color get() = if (darkTheme) Color(0xff080a14) else Color(0xfff4f6fb)
 val Panel: Color get() = if (darkTheme) Color(0xff141826) else Color(0xffffffff)
 val Line: Color get() = if (darkTheme) Color(0xff2a3043) else Color(0xffd8deeb)
-val Mist: Color get() = if (darkTheme) Color(0xffabb2c8) else Color(0xff5b6478)
+val Mist: Color get() = if (darkTheme) Color(0xffabb2c8) else Color(0xff4f586c)
 val Ice: Color get() = if (darkTheme) Color(0xfff5f7ff) else Color(0xff141826)
-val Violet: Color get() = if (darkTheme) Color(0xffaa99ff) else Color(0xff6d5df6)
-val Coral: Color get() = if (darkTheme) Color(0xffff8c9d) else Color(0xffd93a52)
-// Text/icons drawn on the pastel accent stay dark in both themes.
+val Violet: Color get() = if (darkTheme) Color(0xffaa99ff) else Color(0xff5b4bd6)
+val Coral: Color get() = if (darkTheme) Color(0xffff8c9d) else Color(0xffc81e3a)
+// Text/icons drawn on a pastel accent swatch stay dark in both themes.
 val OnAccent = Color(0xff080a14)
 val swatches = listOf(Color(0xff80f4da), Color(0xff9ec7ff), Color(0xffffb3ce))
+
+// The pastel accents are readable as text/icons on the dark theme
+// (contrast > 10:1) but not on white (mint is ~1.3:1), so the light
+// theme uses deep variants of the same hues as the foreground accent
+// (tint / primary): teal, blue and pink, each > 5:1 on white and on
+// the light background, with white text on filled accent surfaces.
+val lightAccents = listOf(Color(0xff0f766e), Color(0xff1d4ed8), Color(0xffbe185d))
+fun accentFor(index: Int): Color =
+    if (darkTheme) swatches.getOrElse(index) { swatches[0] }
+    else lightAccents.getOrElse(index) { lightAccents[0] }
+
+// Foreground on a filled accent (buttons, power icon): dark on the
+// pastel dark-theme accent, white on the deep light-theme accent.
+val OnTint: Color get() = if (darkTheme) OnAccent else Color.White
 val tint: Color
     @Composable get() = MaterialTheme.colorScheme.primary
 
@@ -92,7 +106,8 @@ fun Veloce(vm: VeloceModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val session by Tunnel.live.collectAsStateWithLifecycle()
     val c = LocalContext.current
-    val accent = swatches.getOrElse(ui.profile.policy.accent) { swatches[0] }
+    val accent = accentFor(ui.profile.policy.accent)
+    val pastel = swatches.getOrElse(ui.profile.policy.accent) { swatches[0] }
     SideEffect { darkTheme = ui.profile.policy.theme != "light" }
     val chosen = ui.profile.current
     val link by vm.incoming.collectAsStateWithLifecycle()
@@ -228,29 +243,53 @@ fun Veloce(vm: VeloceModel) {
                 darkColorScheme(
                     primary = accent,
                     onPrimary = OnAccent,
+                    primaryContainer = accent.copy(alpha = .22f),
+                    onPrimaryContainer = Ice,
                     secondary = Violet,
+                    onSecondary = OnAccent,
+                    secondaryContainer = Violet.copy(alpha = .22f),
+                    onSecondaryContainer = Ice,
+                    tertiary = Coral,
+                    onTertiary = OnAccent,
                     background = Ink,
                     surface = Panel,
                     surfaceVariant = Line,
+                    surfaceContainer = Panel,
+                    surfaceContainerHigh = Panel,
+                    surfaceContainerHighest = Panel,
                     onBackground = Ice,
                     onSurface = Ice,
                     onSurfaceVariant = Mist,
                     outline = Line,
+                    outlineVariant = Line,
                     error = Coral,
+                    onError = OnAccent,
                 )
             else
                 lightColorScheme(
                     primary = accent,
-                    onPrimary = OnAccent,
+                    onPrimary = Color.White,
+                    primaryContainer = pastel,
+                    onPrimaryContainer = Ice,
                     secondary = Violet,
+                    onSecondary = Color.White,
+                    secondaryContainer = Color(0xffe3deff),
+                    onSecondaryContainer = Ice,
+                    tertiary = Coral,
+                    onTertiary = Color.White,
                     background = Ink,
                     surface = Panel,
                     surfaceVariant = Line,
+                    surfaceContainer = Panel,
+                    surfaceContainerHigh = Panel,
+                    surfaceContainerHighest = Panel,
                     onBackground = Ice,
                     onSurface = Ice,
                     onSurfaceVariant = Mist,
                     outline = Line,
+                    outlineVariant = Line,
                     error = Coral,
+                    onError = Color.White,
                 ),
     ) {
         CompositionLocalProvider(

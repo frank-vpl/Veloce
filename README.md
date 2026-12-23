@@ -45,8 +45,8 @@ with bundled geoip/geosite rule sets.
 - **OpenConnect, OpenVPN and IKEv2 profiles** — Add servers → VPN: full form (server, flavor/transport, username/password, auth group, identities, pre-shared key, CA/client certificates, OpenVPN TLS key) running as endpoints inside the sing-box (Hiddify) core on every ABI, editable from the pencil on its server row; `.ovpn`, strongSwan `.sswan`, Apple `.mobileconfig` and AnyConnect XML profile files import from the File/Text tabs
 - **Local subscriptions** — named groups with no URL: create one, then add configs into it one by one or as a list (paste, file, QR, manual, Aether, VPN, Psiphon); every local import asks which local subscription it belongs to
 - ✏️ **Manual add & pencil edit for every protocol** — WireGuard, OpenConnect, OpenVPN and IKEv2 field by field; every server (VLESS included) editable in place
-- 🌀 **Psiphon & proxy chaining** — free Psiphon alone, or chain any server (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard, …) or Aether behind/before Psiphon, chosen at connect time or saved as a profile; exit country selectable
-- 🌗 **Dark / Light theme** — Settings → Appearance, applied app-wide and remembered
+- 🌀 **Psiphon & proxy chaining** — free Psiphon alone, or chain any server (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard, …) or Aether behind/before Psiphon, chosen at connect time or saved as a profile; exit country picked from a localized select box
+- 🌗 **Dark / Light theme** — Settings → Appearance, applied app-wide (also while connected, no disconnect needed) and remembered, with readable accent contrast in both themes
 - **One File tab for everything** — WireGuard `.conf`, OpenVPN `.ovpn`, `.txt`, `.json`, Clash `.yaml`/`.yml`, Base64, share links, SIP008 and VPN profile files are detected automatically by content
 - **Subscriptions & share links** — import profiles from URLs or pasted links
 - **Real-delay testing** — measures actual HTTPS response time through each server

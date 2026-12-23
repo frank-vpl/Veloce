@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import java.util.Locale
 
 // Mode value -> label shown in pickers. Wording names the hop order,
 // never only VLESS: any sing-box server protocol can be the partner.
@@ -109,6 +110,31 @@ private fun PsiphonPick(
 }
 
 @Composable
+fun PsiphonCountryPick(
+    region: String,
+    enabled: Boolean,
+    select: (String) -> Unit,
+) {
+    val lang = LocalLang.current
+    val codes =
+        (Psiphon.EGRESS_COUNTRIES +
+                region.trim().uppercase().takeIf { it.length == 2 }
+                    ?.let { listOf(it) }.orEmpty())
+            .distinct()
+    val options =
+        listOf("" to "Automatic") +
+            codes
+                .map { code ->
+                    val name =
+                        Locale("", code).getDisplayCountry(Locale(lang))
+                            .ifBlank { code }
+                    code to (name + " (" + code + ")")
+                }
+                .sortedBy { it.second }
+    PsiphonPick("Exit country", region.trim().uppercase(), options, enabled, select)
+}
+
+@Composable
 fun PsiphonForm(
     value: PsiphonSettings,
     profile: Profile,
@@ -171,11 +197,9 @@ fun PsiphonForm(
                     )
                 }
         }
-        Input(
-            value.region,
-            { change(value.copy(region = it.filter { ch -> ch.isLetter() }.take(2).uppercase())) },
-            "Exit country (optional, e.g. DE)",
-        )
+        PsiphonCountryPick(value.region, enabled) {
+            change(value.copy(region = it))
+        }
         if (value.mode != "psiphon-after")
             PsiphonPick(
                 "Psiphon transport",
@@ -332,14 +356,7 @@ fun ChainPickerDialog(
                     }
                 }
                 if (mode != "off")
-                    Input(
-                        region,
-                        {
-                            region =
-                                it.filter { ch -> ch.isLetter() }.take(2).uppercase()
-                        },
-                        "Exit country (optional, e.g. DE)",
-                    )
+                    PsiphonCountryPick(region, enabled = true) { region = it }
             }
         },
         confirmButton = {

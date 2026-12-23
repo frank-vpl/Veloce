@@ -44,6 +44,48 @@ class PsiphonTest {
     }
 
     @Test
+    fun egressCountrySelectOptions() {
+        // Automatic (empty) plus the comprehensive egress list; the
+        // stored value stays the ISO code.
+        assertEquals("", PsiphonSettings().region)
+        assertEquals("", Psiphon.error(PsiphonSettings(region = "")))
+        val codes = Psiphon.EGRESS_COUNTRIES
+        assertEquals(codes.size, codes.distinct().size)
+        assertTrue(codes.size >= 30)
+        for (code in listOf("DE", "NL", "US", "GB", "JP", "SG", "AU", "BR"))
+            assertTrue(code, code in codes)
+        for (code in codes) {
+            assertTrue(code, Regex("^[A-Z]{2}$").matches(code))
+            assertEquals(code, "", Psiphon.error(PsiphonSettings(region = code)))
+        }
+    }
+
+    @Test
+    fun appearanceSettingsDoNotTouchTunnel() {
+        val base = Policy()
+        // Theme, language, accent, motion, update checks, delay-test
+        // options and the Psiphon chain question apply live while
+        // connected, with no reconnect.
+        assertTrue(base.tunnelConfigEquals(base.copy(theme = "light")))
+        assertTrue(base.tunnelConfigEquals(base.copy(language = "fa")))
+        assertTrue(base.tunnelConfigEquals(base.copy(accent = 2, motion = false)))
+        assertTrue(base.tunnelConfigEquals(base.copy(autoUpdate = true, chainAsk = false)))
+        assertTrue(
+            base.tunnelConfigEquals(
+                base.copy(testType = "tcp", probeTimeout = 3, warmDelay = true)
+            )
+        )
+        // Tunnel-affecting changes reconnect seamlessly instead of
+        // asking for a manual disconnect.
+        assertFalse(base.tunnelConfigEquals(base.copy(dns = "tcp://1.1.1.1")))
+        assertFalse(base.tunnelConfigEquals(base.copy(mtu = 1400)))
+        assertFalse(base.tunnelConfigEquals(base.copy(mode = "except")))
+        assertFalse(base.tunnelConfigEquals(base.copy(regionRoutingMode = "auto")))
+        assertFalse(base.tunnelConfigEquals(base.copy(shareLan = true)))
+        assertFalse(base.tunnelConfigEquals(base.copy(strategy = "ipv4_only")))
+    }
+
+    @Test
     fun themeAndChainPolicyRoundTrip() {
         val p = Policy(theme = "light", chainMode = "server-after", chainRegion = "DE")
         val read = Policy.read(p.json())

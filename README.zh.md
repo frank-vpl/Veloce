@@ -41,7 +41,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 - **OpenConnect、OpenVPN 和 IKEv2 配置** — 添加服务器 → VPN：完整表单（服务器、类型/传输、用户名/密码、认证组、标识、预共享密钥、CA/客户端证书、OpenVPN TLS 密钥），作为端点在 sing-box (Hiddify) 核心内运行，支持所有 ABI，可通过服务器行上的铅笔图标编辑；`.ovpn`、strongSwan `.sswan`、Apple `.mobileconfig` 和 AnyConnect XML 配置文件可从文件/文本选项卡导入
 - **本地订阅** — 没有 URL 的命名分组：创建一个，然后逐个或以列表形式向其中添加配置（粘贴、文件、QR、手动、Aether、VPN）；每次本地导入都会询问配置属于哪个本地订阅
 - ✏️ **所有协议均可手动添加和铅笔编辑** — WireGuard、OpenConnect、OpenVPN、IKEv2 逐字段填写；每个服务器（包括 VLESS）都可原地编辑
-- 🌀 **Psiphon 与代理链** — 免费 Psiphon 单独使用，或将任意服务器（VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC、WireGuard 等）或 Aether 串联在 Psiphon 之前/之后，连接时选择或保存为配置；可选出口国家
+- 🌀 **Psiphon 与代理链** — 免费 Psiphon 单独使用，或将任意服务器（VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC、WireGuard 等）或 Aether 串联在 Psiphon 之前/之后，连接时选择或保存为配置；出口国家可从本地化下拉框中选择
 - 🌗 **深色 / 浅色主题** — 设置 → 外观，全应用生效并记住选择
 - **一个文件选项卡搞定一切** — WireGuard `.conf`、OpenVPN `.ovpn`、`.txt`、`.json`、Clash `.yaml`/`.yml`、Base64、分享链接、SIP008 和 VPN 配置文件都会按内容自动识别
 - **订阅和分享链接** — 通过 URL 或链接导入配置

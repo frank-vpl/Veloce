@@ -16,6 +16,37 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.27] - 2026-12-23
+
+### Changed
+- **Psiphon exit country is a select box**: the Psiphon profile form
+  (add and pencil edit) and the connect-time chain picker now offer
+  Automatic plus the Psiphon egress countries with localized names in
+  all six interface languages, instead of typing a two-letter code.
+  The stored value stays the ISO country code, and a previously saved
+  code outside the list is kept as an option.
+- **Add servers starts with no type chosen**: Add servers (and Add
+  manually) show only a type select box and Close until you pick a
+  type — URL, Text, File, Aether, VPN or Psiphon (Server, Endpoint or
+  Config when adding manually, then its protocol) — instead of
+  pre-selected tabs. Every existing add flow works as before once a
+  type is chosen; editing a profile still opens on its own type.
+- **Settings order**: only the app version and update controls are at
+  the top now; About developer sits near the end, immediately before
+  the core versions (sing-box (Hiddify), Aether, Psiphon and CPU
+  architecture), which are the last card.
+- **Settings never require disconnecting**: theme, language, accent
+  and other appearance or non-tunnel settings apply live while
+  connected; a tunnel-affecting change (DNS, routing, per-app mode,
+  transport, LAN sharing, …) reconnects seamlessly by itself instead
+  of asking you to disconnect first.
+- **Light theme contrast**: the pastel accent (mint, glacier, rose)
+  is unreadable as text on white, so the light theme uses deep
+  variants of the same hues for accent text, icons, tabs, selects,
+  buttons and dialogs, with white text on filled accent surfaces;
+  violet, coral and muted text are deepened too. The dark theme is
+  unchanged.
+
 ## [1.0.26] - 2026-12-23
 
 ### Added

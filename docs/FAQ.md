@@ -26,6 +26,13 @@ Yes. Tap another server and Veloce reconnects automatically. Importing
 subscriptions and links, editing servers and refreshing feeds also work
 while connected.
 
+## Can I change settings while connected?
+
+Yes. Theme, language, accent and other appearance settings apply live
+with no disconnect. A setting that affects the tunnel itself (DNS,
+routing, per-app mode, transport, LAN sharing, …) reconnects
+seamlessly by itself — you never have to disconnect first.
+
 ## How do I update?
 
 Veloce checks GitHub Releases (Settings → Check updates, optionally on

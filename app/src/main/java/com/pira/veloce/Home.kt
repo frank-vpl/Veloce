@@ -178,7 +178,7 @@ fun Home(
                             Icon(
                                 Icons.Outlined.PowerSettingsNew,
                                 tr(lang, action),
-                                tint = if (active) OnAccent else tint,
+                                tint = if (active) OnTint else tint,
                                 modifier = Modifier.fillMaxSize(.46f),
                             )
                         }
@@ -505,7 +505,7 @@ fun bytes(n: Long): String {
 @Preview(showBackground = true, backgroundColor = 0xff080a14, widthDp = 393, heightDp = 760)
 @Composable
 private fun HomePreview() {
-    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(primary = swatches[0], onBackground = Ice) else lightColorScheme(primary = swatches[0], onBackground = Ice)) {
+    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(primary = accentFor(0), onBackground = Ice) else lightColorScheme(primary = accentFor(0), onBackground = Ice)) {
         CompositionLocalProvider(LocalContentColor provides Ice) {
             Home(Profile(policy = Policy(motion = false)), Session(), false, {}, {}, {}, {})
         }

@@ -65,6 +65,17 @@ object Psiphon {
     val MODES =
         listOf("alone", "server-after", "psiphon-after", "aether-after", "psiphon-aether")
 
+    // Psiphon egress countries offered in the exit-country select box
+    // (ISO 3166-1 alpha-2; "" = Automatic, Psiphon chooses). The stored
+    // value stays the ISO code; names are localized at display time.
+    val EGRESS_COUNTRIES =
+        listOf(
+            "AT", "AU", "BE", "BG", "BR", "CA", "CH", "CZ", "DE", "DK",
+            "EE", "ES", "FI", "FR", "GB", "HR", "HU", "ID", "IE", "IN",
+            "IT", "JP", "LT", "LV", "NL", "NO", "PL", "PT", "RO", "RS",
+            "SE", "SG", "SK", "UA", "US",
+        )
+
     fun cleanName(name: String) =
         name
             .replace(Regex("[\\u0000-\\u001f\\u202a-\\u202e\\u2066-\\u2069]"), "")

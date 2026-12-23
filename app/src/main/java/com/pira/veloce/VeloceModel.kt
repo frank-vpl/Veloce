@@ -55,6 +55,21 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
     private val state = MutableStateFlow(ScreenState())
     val ui = state.asStateFlow()
     private val pending = MutableStateFlow<Incoming?>(null)
+    private var reconnectJob: Job? = null
+
+    // Seamless reconnect after a tunnel-affecting settings change
+    // while connected: coalesce rapid edits (typing, toggles) into
+    // one reconnect, and never reconnect a tunnel the user stopped.
+    private fun scheduleReconnect() {
+        reconnectJob?.cancel()
+        reconnectJob =
+            viewModelScope.launch {
+                delay(1200)
+                val phase = Tunnel.live.value.phase
+                if (phase == Phase.ON || phase == Phase.STARTING)
+                    Tunnel.reconnect(app)
+            }
+    }
     val incoming = pending.asStateFlow()
 
     fun clearLink() {
@@ -173,6 +188,11 @@ Core.coreVersion(app)
             )
             return
         }
+        // Settings never require a manual disconnect: appearance,
+        // language and other non-tunnel changes apply live, and a
+        // tunnel-affecting change reconnects seamlessly by itself.
+        val oldPolicy = state.value.profile.policy
+        val wasConnected = Tunnel.live.value.phase != Phase.OFF
         change(
             "Check DNS, MTU, Mux, fragment delay, test URL and app selection.",
             { p ->
@@ -180,7 +200,12 @@ Core.coreVersion(app)
                 Core.validatePolicy(policy.json().toString())
                 p.copy(policy = policy) to "Settings saved"
             },
-            after,
+            {
+                after()
+                if (wasConnected && !oldPolicy.tunnelConfigEquals(policy))
+                    scheduleReconnect()
+            },
+            allowConnected = true,
         )
     }
 
@@ -196,6 +221,7 @@ Core.coreVersion(app)
                 ) to null
             },
             after,
+            allowConnected = true,
         )
     }
 
