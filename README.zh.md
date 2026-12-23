@@ -10,7 +10,7 @@
 
 # Veloce
 
-**快速、现代的 Android VPN 客户端，内置 sing-box (Hiddify) 和 Aether 内核。**
+**快速、现代的 Android VPN 客户端，内置 sing-box (Hiddify) 、Aether (WARP) 和 Psiphon 内核。**
 
 [![最新版本](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![下载量](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)

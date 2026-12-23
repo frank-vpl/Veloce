@@ -10,7 +10,7 @@
 
 # ولوچه (Veloce)
 
-**کلاینت VPN سریع و مدرن اندروید، با هسته‌های sing-box (Hiddify)، Aether و Psiphon.**
+**کلاینت VPN سریع و مدرن اندروید، با هسته‌های sing-box (Hiddify)، Aether (WARP) و Psiphon.**
 
 [![آخرین نسخه](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![دانلودها](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)

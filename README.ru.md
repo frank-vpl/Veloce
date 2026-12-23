@@ -10,7 +10,7 @@
 
 # Veloce
 
-**Быстрый и современный VPN-клиент для Android на ядрах sing-box (Hiddify) и Aether.**
+**Быстрый и современный VPN-клиент для Android на ядрах sing-box (Hiddify) и Aether (WARP) и Psiphon.**
 
 [![Последняя версия](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Загрузки](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
