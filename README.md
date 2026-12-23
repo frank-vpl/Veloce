@@ -10,7 +10,7 @@
 
 # Veloce
 
-**A fast, modern VPN client for Android, powered by the sing-box (Hiddify) and Aether cores.**
+**A fast, modern VPN client for Android, powered by the sing-box (Hiddify), Aether and Psiphon cores.**
 
 [![Latest release](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -64,6 +64,7 @@ with bundled geoip/geosite rule sets.
 | --- | --- |
 | Proxy | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
 | VPN endpoints | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
+| Psiphon | Psiphon (free, exit-country select, proxy chaining) |
 | Transports | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
 | Security | TLS · REALITY · uTLS fingerprinting |
 
@@ -95,7 +96,7 @@ see `.github/workflows/android.yml`.
 | Layer | Technology |
 | --- | --- |
 | UI | Kotlin · Jetpack Compose · Material 3 |
-| Cores | sing-box (Hiddify) Core v6.2.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) |
+| Cores | sing-box (Hiddify) Core v6.2.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 |
 | Networking | OkHttp · coroutines |
 | Build | Gradle · GitHub Actions |
 

@@ -62,6 +62,7 @@ geoip и geosite.
 | --- | --- |
 | Прокси | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
 | VPN-эндпоинты | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
+| Psiphon | Psiphon (free, exit-country select, proxy chaining) |
 | Транспорты | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
 | Безопасность | TLS · REALITY · отпечаток uTLS |
 
@@ -95,7 +96,7 @@ GitHub Actions; см. `.github/workflows/android.yml`.
 | Слой | Технологии |
 | --- | --- |
 | Интерфейс | Kotlin · Jetpack Compose · Material 3 |
-| Ядра | sing-box (Hiddify) Core v6.2.1 (прокси) · Aether Core v2.5.0 (Cloudflare WARP) |
+| Ядра | sing-box (Hiddify) Core v6.2.1 (прокси) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 |
 | Сеть | OkHttp · coroutines |
 | Сборка | Gradle · GitHub Actions |
 

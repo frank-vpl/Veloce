@@ -10,7 +10,7 @@
 
 # ولوچه (Veloce)
 
-**کلاینت VPN سریع و مدرن اندروید، با هسته‌های sing-box (Hiddify) و Aether.**
+**کلاینت VPN سریع و مدرن اندروید، با هسته‌های sing-box (Hiddify)، Aether و Psiphon.**
 
 [![آخرین نسخه](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![دانلودها](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -61,6 +61,7 @@
 | --- | --- |
 | پروکسی | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
 | اندپوینت VPN | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
+| Psiphon | Psiphon (free, exit-country select, proxy chaining) |
 | ترنسپورت | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
 | امنیت | TLS · REALITY · اثر انگشت uTLS |
 
@@ -94,7 +95,7 @@ APK را می‌سازد.
 | لایه | تکنولوژی |
 | --- | --- |
 | رابط کاربری | Kotlin · Jetpack Compose · Material 3 |
-| هسته‌ها | sing-box (Hiddify) Core v6.2.1 (پروکسی) · Aether Core v2.5.0 (Cloudflare WARP) |
+| هسته‌ها | sing-box (Hiddify) Core v6.2.1 (پروکسی) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 |
 | شبکه | OkHttp · coroutines |
 | بیلد | Gradle · GitHub Actions |
 

@@ -59,6 +59,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 | --- | --- |
 | 代理 | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
 | VPN 端点 | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
+| Psiphon | Psiphon (free, exit-country select, proxy chaining) |
 | 传输 | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
 | 安全 | TLS · REALITY · uTLS 指纹 |
 
@@ -90,7 +91,7 @@ armeabi-v7a / x86_64），运行 Kotlin 测试，并构建 APK。
 | 层 | 技术 |
 | --- | --- |
 | 界面 | Kotlin · Jetpack Compose · Material 3 |
-| 内核 | sing-box (Hiddify) Core v6.2.1（代理）· Aether Core v2.5.0（Cloudflare WARP）|
+| 内核 | sing-box (Hiddify) Core v6.2.1（代理）· Aether Core v2.5.0（Cloudflare WARP） · Psiphon Core v2.0.44 |
 | 网络 | OkHttp · coroutines |
 | 构建 | Gradle · GitHub Actions |
 
