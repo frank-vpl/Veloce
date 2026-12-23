@@ -19,6 +19,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 ## [1.0.26] - 2026-12-23
 
 ### Added
+- **About lists every bundled core with its version**: sing-box (Hiddify) Core 6.2.1, Aether Core 2.5.0 and Psiphon Core 2.0.44.
 - **OpenConnect, OpenVPN and IKEv2 profiles**: Add servers → VPN has a
   full form per protocol — server and port, OpenConnect flavor
   (AnyConnect / GlobalProtect / Fortinet / F5 / Pulse / Network

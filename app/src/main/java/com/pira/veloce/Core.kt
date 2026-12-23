@@ -620,6 +620,7 @@ object Core {
         nodes: List<Node>,
         p: Policy,
         onResult: ((String, String) -> Unit)? = null,
+        chainPort: Int? = null,
     ): Map<String, String> {
         if (nodes.isEmpty()) return emptyMap()
         val waitMs = (p.probeTimeout + 12 + (nodes.size + 9) / 10 * 12) * 1000L
@@ -646,7 +647,7 @@ object Core {
             }
         }
         synchronized(testLock) {
-            if (bgReady) return realDelays(c, nodes, p, onResult)
+            if (bgReady) return realDelays(c, nodes, p, onResult, chainPort)
             testCancelled = false
             val outbounds = JSONArray()
             val endpoints = JSONArray()
