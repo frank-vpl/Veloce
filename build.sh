@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Downloads the pinned Hiddify and Aether cores and builds the app.
+# Downloads the pinned sing-box (Hiddify) and Aether cores and builds the app.
 set -euo pipefail
 cd "$(dirname "$0")"
-HIDDIFY_CORE_VERSION="${HIDDIFY_CORE_VERSION:-v6.1.1}"
+HIDDIFY_CORE_VERSION="${HIDDIFY_CORE_VERSION:-v6.2.1}"
 mkdir -p app/libs
 if [[ ! -s app/libs/hiddify-core.aar || "${UPDATE_CORE:-0}" == 1 ]]; then
     tmp="$(mktemp -d)"

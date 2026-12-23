@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Downloads the pinned Aether core (CluvexStudio/Aether v2.5.0,
 # AGPL-3.0) Android binaries, verifies each archive against the
-# SHA-256 published with the upstream release, and installs only the
-# `aether` executable as app/src/main/jniLibs/<abi>/libaether.so.
-# Legacy native-library packaging extracts it at install time so it
-# stays executable; the Tor/Psiphon helpers in the archive are not
-# used. There is no upstream 32-bit x86 Android binary, so the x86
-# split ships without Aether and the app disables it there.
+# SHA-256 published with the upstream release, and installs the
+# `aether` executable as app/src/main/jniLibs/<abi>/libaether.so plus
+# the archive's official psiphon-tunnel-core helper (Psiphon-Labs,
+# GPL-3.0, v2.0.44) as libpsiphon.so, which the Aether core drives
+# for Psiphon profiles and chains. Legacy native-library packaging
+# extracts both at install time so they stay executable; the Tor
+# helper in the archive is not used. There is no upstream 32-bit x86
+# Android binary, so the x86 split ships without Aether/Psiphon and
+# the app disables them there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 AETHER_VERSION="${AETHER_VERSION:-v2.5.0}"
@@ -22,6 +25,7 @@ missing=0
 for entry in "${assets[@]}"; do
     read -r abi _ _ <<<"$entry"
     [[ -s "app/src/main/jniLibs/$abi/libaether.so" ]] || missing=1
+    [[ -s "app/src/main/jniLibs/$abi/libpsiphon.so" ]] || missing=1
 done
 if [[ "$missing" == 0 && "${UPDATE_CORE:-0}" != 1 ]]; then
     echo "Aether core $AETHER_VERSION already installed"
@@ -46,5 +50,7 @@ for entry in "${assets[@]}"; do
     mkdir -p "app/src/main/jniLibs/$abi"
     tar xOzf "$tmp/$archive" aether >"app/src/main/jniLibs/$abi/libaether.so"
     chmod 755 "app/src/main/jniLibs/$abi/libaether.so"
-    echo "Installed libaether.so ($abi) $AETHER_VERSION"
+    tar xOzf "$tmp/$archive" pt/psiphon-tunnel-core >"app/src/main/jniLibs/$abi/libpsiphon.so"
+    chmod 755 "app/src/main/jniLibs/$abi/libpsiphon.so"
+    echo "Installed libaether.so + libpsiphon.so ($abi) $AETHER_VERSION"
 done

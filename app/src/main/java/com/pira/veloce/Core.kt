@@ -1,4 +1,4 @@
-// Hiddify core adapter: setup, gRPC settings/parse, start/stop, delay probe.
+// sing-box (Hiddify) core adapter: setup, gRPC settings/parse, start/stop, delay probe.
 package com.pira.veloce
 
 import android.app.ActivityManager
@@ -43,7 +43,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object Core {
-    const val VERSION = "6.1.1"
+    const val VERSION = "6.2.1"
     private const val FRONT_PORT = 17078
     private const val BG_PORT = 17079
     @Volatile private var frontReady = false
@@ -189,13 +189,33 @@ object Core {
         val type = out.optString("type")
         if (type in setOf("", "selector", "urltest", "direct", "block", "dns")) return null
         val name = out.optString("tag").ifBlank { type }
-        val server =
+        val rawServer =
             out.optString("server").ifBlank {
+                out.optJSONArray("servers")?.optJSONObject(0)?.optString("server").orEmpty()
+            }.ifBlank {
                 out.optJSONArray("peers")?.optJSONObject(0)?.optString("address").orEmpty()
             }
+        // OpenConnect servers are HTTPS URLs; keep the bare host for
+        // display and delay tests.
+        val server =
+            if (type == "openconnect") {
+                val authority = rawServer.substringAfter("://").substringBefore('/')
+                if (authority.startsWith("["))
+                    authority.substringAfter('[').substringBefore(']')
+                else authority.substringBefore(':')
+            } else rawServer
         val port =
             out.optInt("server_port").takeIf { it > 0 }
-                ?: out.optJSONArray("peers")?.optJSONObject(0)?.optInt("port") ?: 0
+                ?: out.optJSONArray("servers")?.optJSONObject(0)?.optInt("server_port")
+                    ?.takeIf { it > 0 }
+                ?: out.optJSONArray("peers")?.optJSONObject(0)?.optInt("port")
+                ?: if (type in VpnProfiles.KINDS) {
+                    // Explicit port in an OpenConnect URL wins.
+                    val urlPort =
+                        rawServer.substringAfter("://").substringBefore('/')
+                            .substringAfterLast(':', "").toIntOrNull()
+                    urlPort?.takeIf { it in 1..65535 } ?: VpnProfiles.defaultPort(type)
+                } else 0
         val wrapped =
             if (endpoint) JSONObject().put("_endpoint", out) else JSONObject().put("_out", out)
         if (config != null) dependencies(config, out)?.let { wrapped.put("_deps", it) }
@@ -219,8 +239,14 @@ object Core {
                 .toString()
         }
         val wireGuard = WireGuardConf.isWireGuard(text)
+        // OpenVPN .ovpn, strongSwan .sswan, Apple .mobileconfig and
+        // AnyConnect XML profiles are converted locally to sing-box
+        // endpoints (by content, whatever the file extension was) and
+        // then validated by the core parser like everything else.
+        val vpnConfig = if (wireGuard) null else VpnProfiles.convert(text, name)
         val config =
-            if (!wireGuard) parse(c, text)
+            if (vpnConfig != null) parse(c, vpnConfig)
+            else if (!wireGuard) parse(c, text)
             else {
                 val converted = WireGuardConf.convert(text, name)
                 val parsed =
@@ -254,6 +280,13 @@ object Core {
         check(nodes.isNotEmpty()) { "no compatible servers" }
         return JSONObject()
             .put("WireGuard", wireGuard)
+            .put(
+                "VpnKind",
+                if (vpnConfig != null)
+                    config.optJSONArray("endpoints")?.optJSONObject(0)?.optString("type")
+                        .orEmpty()
+                else "",
+            )
             .put("Nodes", JSONArray(nodes.map { it.json() }))
             .put("Skipped", skipped)
             .put("Repeated", repeated)
@@ -262,6 +295,20 @@ object Core {
 
     fun manualNode(c: Context, raw: String, kind: String, title: String): String {
         val value = JSONObject(raw)
+        if (kind != "endpoint" && value.optString("type") == "psiphon" &&
+            value.optJSONObject("psiphon") != null
+        ) {
+            val settings = PsiphonSettings.read(value)
+            val problem = Psiphon.error(settings)
+            check(problem.isEmpty()) { problem }
+            return Psiphon.node(
+                    title.ifBlank { value.optString("tag") },
+                    settings,
+                    Psiphon.idOf(value),
+                )
+                .json()
+                .toString()
+        }
         if (kind != "endpoint" && value.optString("type") == "aether") {
             check(value.optJSONObject("aether") != null) { "Invalid Aether profile" }
             val settings = AetherSettings.read(value)
@@ -292,6 +339,28 @@ object Core {
             } ?: error("invalid configuration")
         val named = if (title.isBlank()) node else node.copy(name = title)
         return named.json().toString()
+    }
+
+    // Psiphon-after-server runs on the core's own psiphon outbound;
+    // ask the core parser before saving so an unsupported core fails
+    // here with a clear message instead of at connect time.
+    fun validatePsiphonOutbound(c: Context, settings: PsiphonSettings) {
+        val config =
+            JSONObject()
+                .put(
+                    "outbounds",
+                    JSONArray()
+                        .put(JSONObject().put("type", "direct").put("tag", "partner"))
+                        .put(Psiphon.outbound(settings, "psiphon", "partner")),
+                )
+        try {
+            parse(c, config.toString())
+        } catch (e: Exception) {
+            error(
+                "Psiphon after server needs the sing-box (Hiddify) core's Psiphon outbound, which this core rejected: " +
+                    (e.message ?: "unsupported")
+            )
+        }
     }
 
     fun validatePolicy(raw: String) {
@@ -420,6 +489,8 @@ object Core {
         dnsServers: JSONArray,
         seenTags: MutableSet<String>,
         aetherPort: Int? = null,
+        partner: Node? = null,
+        detourOverride: String? = null,
     ) {
         // Aether is not a sing-box outbound: the app runs the bundled
         // Aether core itself and points sing-box at its loopback SOCKS5.
@@ -439,15 +510,72 @@ object Core {
             seenTags += node.id
             return
         }
+        if (Psiphon.isPsiphon(node)) {
+            val settings = Psiphon.settingsOf(node)
+            when (settings.mode) {
+                // Psiphon dials through the chosen server: the core's
+                // own psiphon outbound with that server as detour.
+                "psiphon-after" -> {
+                    val partnerId = partner?.id ?: settings.partnerId
+                    check(partnerId.isNotBlank()) { "Choose the other hop for this Psiphon chain" }
+                    outbounds.put(Psiphon.outbound(settings, node.id, partnerId))
+                }
+                // The chosen server dials through Psiphon's local
+                // SOCKS5 (the partner outbound carries the detour,
+                // injected by the caller); this node is a selector
+                // over that partner so the chain keeps its own tag.
+                "server-after" -> {
+                    check(aetherPort != null) { "Psiphon core is not running" }
+                    val partnerId = partner?.id ?: settings.partnerId
+                    check(partnerId.isNotBlank()) { "Choose the other hop for this Psiphon chain" }
+                    outbounds.put(
+                        JSONObject()
+                            .put("type", "socks")
+                            .put("tag", node.id + "-psiphon")
+                            .put("server", "127.0.0.1")
+                            .put("server_port", aetherPort)
+                            .put("version", "5")
+                    )
+                    seenTags += node.id + "-psiphon"
+                    outbounds.put(
+                        JSONObject()
+                            .put("type", "selector")
+                            .put("tag", node.id)
+                            .put("outbounds", JSONArray().put(partnerId))
+                            .put("default", partnerId)
+                    )
+                }
+                // Alone and the Aether chains exit through the child
+                // process's SOCKS5 port.
+                else -> {
+                    if (aetherPort == null) return
+                    outbounds.put(
+                        JSONObject()
+                            .put("type", "socks")
+                            .put("tag", node.id)
+                            .put("server", "127.0.0.1")
+                            .put("server_port", aetherPort)
+                            .put("version", "5")
+                    )
+                }
+            }
+            seenTags += node.id
+            return
+        }
         val wrapped = JSONObject(node.outbound)
         val ep = wrapped.optJSONObject("_endpoint")
         val originalTag = (ep ?: wrapped.optJSONObject("_out"))?.optString("tag").orEmpty()
-        if (ep != null) endpoints.put(JSONObject(ep.toString()).put("tag", node.id))
-        else {
+        if (ep != null) {
+            val clean = JSONObject(ep.toString()).put("tag", node.id)
+            if (detourOverride != null) clean.put("detour", detourOverride)
+            endpoints.put(clean)
+        } else {
             val out = wrapped.optJSONObject("_out") ?: wrapped
             val clean = JSONObject(out.toString())
             clean.remove("_deps")
-            outbounds.put(clean.put("tag", node.id))
+            clean.put("tag", node.id)
+            if (detourOverride != null) clean.put("detour", detourOverride)
+            outbounds.put(clean)
         }
         seenTags += node.id
         val deps = wrapped.optJSONObject("_deps") ?: return
@@ -524,7 +652,23 @@ object Core {
             val endpoints = JSONArray()
             val dnsServers = JSONArray()
             val seenTags = mutableSetOf<String>()
-            for (node in nodes) addNode(node, outbounds, endpoints, dnsServers, seenTags)
+            val chain = nodes.firstOrNull { Psiphon.isPsiphon(it) }
+            val chainSettings = chain?.let { Psiphon.settingsOf(it) }
+            val chainPartner =
+                chainSettings?.partnerId?.let { id -> nodes.find { it.id == id } }
+            for (node in nodes)
+                addNode(
+                    node, outbounds, endpoints, dnsServers, seenTags,
+                    aetherPort = if (node.id == chain?.id) chainPort else null,
+                    partner = if (node.id == chain?.id) chainPartner else null,
+                    detourOverride =
+                        if (
+                            chainSettings?.mode == "server-after" &&
+                                node.id == chainPartner?.id
+                        )
+                            chain.id + "-psiphon"
+                        else null,
+                )
             outbounds.put(
                 JSONObject()
                     .put("type", "selector")
@@ -617,14 +761,29 @@ object Core {
         nodes: List<Node>,
         p: Policy,
         selectedId: String = "",
+        all: List<Node> = nodes,
         onResult: ((String, String) -> Unit)? = null,
     ): Map<String, String> {
         // Aether has no fixed server to ping: its delay test is always a
         // real URL request through the tunnel it scans for, whatever
-        // test type is selected in Settings.
+        // test type is selected in Settings. OpenConnect/OpenVPN/IKEv2
+        // endpoints are the same: a TCP connect to a UDP VPN port says
+        // nothing, so they always get the URL test, one at a time so
+        // several VPN endpoints never authenticate at once. While
+        // connected, only the selected VPN endpoint is in the tunnel
+        // config, so the others ask for a disconnect first.
         val aether = nodes.filter { Aether.isAether(it) }
-        val rest = nodes.filterNot { Aether.isAether(it) }
-        if (aether.isEmpty())
+        val vpn = nodes.filter { VpnProfiles.isVpn(it) }
+        // Psiphon profiles always get the URL test: alone and the
+        // Aether chains through a probe child process, the server
+        // chains through a one-off sing-box config holding the chain
+        // and its partner server.
+        val psiphon = nodes.filter { Psiphon.isPsiphon(it) }
+        val rest =
+            nodes.filterNot {
+                Aether.isAether(it) || VpnProfiles.isVpn(it) || Psiphon.isPsiphon(it)
+            }
+        if (aether.isEmpty() && vpn.isEmpty() && psiphon.isEmpty())
             return when (p.testType) {
                 "tcp" -> directDelays(rest, p, onResult, icmp = false)
                 "icmp" -> directDelays(rest, p, onResult, icmp = true)
@@ -639,7 +798,63 @@ object Core {
                     "icmp" -> directDelays(rest, p, onResult, icmp = true)
                     else -> urlDelays(c, rest, p, selectedId, onResult)
                 }
-        results += aetherDelays(c, aether, p, onResult)
+        for (node in vpn) {
+            if (bgReady && node.id != selectedId) {
+                val json = reasonJson("Disconnect to test this VPN profile")
+                results[node.id] = json
+                onResult?.invoke(node.id, json)
+            } else {
+                results += urlDelays(c, listOf(node), p, selectedId, onResult)
+            }
+        }
+        if (aether.isNotEmpty()) results += aetherDelays(c, aether, p, onResult, all)
+        for (node in psiphon) {
+            val settings = Psiphon.settingsOf(node)
+            val partner = all.find { it.id == settings.partnerId }
+            when {
+                settings.exitsViaChild ->
+                    results += aetherDelays(c, listOf(node), p, onResult, all)
+                bgReady && node.id != selectedId -> {
+                    val json = reasonJson("Disconnect to test this Psiphon chain")
+                    results[node.id] = json
+                    onResult?.invoke(node.id, json)
+                }
+                partner == null -> {
+                    val json =
+                        reasonJson(
+                            "The other hop for this Psiphon chain was not found"
+                        )
+                    results[node.id] = json
+                    onResult?.invoke(node.id, json)
+                }
+                settings.mode == "server-after" -> {
+                    // Probe Psiphon first, then URL-test the chain
+                    // (partner detouring through its local SOCKS5).
+                    val json =
+                        try {
+                            val session = AetherRuntime.startProbe(c, node, partner)
+                            try {
+                                urlDelays(
+                                    c, listOf(node, partner), p, selectedId,
+                                    onResult, chainPort = session.port,
+                                )[node.id] ?: reasonJson("Failed")
+                            } finally {
+                                AetherRuntime.stopProbe(session)
+                            }
+                        } catch (_: AetherCancelled) {
+                            reasonJson("Stopped")
+                        } catch (e: Exception) {
+                            reasonJson(e.message ?: "Failed")
+                        }
+                    results[node.id] = json
+                    onResult?.invoke(node.id, json)
+                }
+                else ->
+                    results +=
+                        urlDelays(c, listOf(node, partner), p, selectedId, onResult)
+                            .filterKeys { it == node.id }
+            }
+        }
         return results
     }
 
@@ -648,6 +863,7 @@ object Core {
         nodes: List<Node>,
         p: Policy,
         onResult: ((String, String) -> Unit)?,
+        all: List<Node> = nodes,
     ): Map<String, String> {
         val results = mutableMapOf<String, String>()
         fun record(node: Node, json: String) {
@@ -670,7 +886,14 @@ object Core {
                         if (livePort != null)
                             delayJson(httpThroughProxy(p, Proxy.Type.SOCKS, livePort))
                         else {
-                            val session = AetherRuntime.startProbe(c, node)
+                            val session =
+                                AetherRuntime.startProbe(
+                                    c, node,
+                                    all.find {
+                                        it.id ==
+                                            Psiphon.settingsOf(node).partnerId
+                                    },
+                                )
                             try {
                                 delayJson(httpThroughProxy(p, Proxy.Type.SOCKS, session.port))
                             } finally {
@@ -821,6 +1044,7 @@ object Core {
         p: Policy,
         selectedId: String,
         onResult: ((String, String) -> Unit)?,
+        chainPort: Int? = null,
     ): Map<String, String> {
         if (nodes.isEmpty()) return emptyMap()
         synchronized(testLock) {
@@ -916,7 +1140,23 @@ object Core {
             val endpoints = JSONArray()
             val dnsServers = JSONArray()
             val seenTags = mutableSetOf<String>()
-            for (node in nodes) addNode(node, outbounds, endpoints, dnsServers, seenTags)
+            val chain = nodes.firstOrNull { Psiphon.isPsiphon(it) }
+            val chainSettings = chain?.let { Psiphon.settingsOf(it) }
+            val chainPartner =
+                chainSettings?.partnerId?.let { id -> nodes.find { it.id == id } }
+            for (node in nodes)
+                addNode(
+                    node, outbounds, endpoints, dnsServers, seenTags,
+                    aetherPort = if (node.id == chain?.id) chainPort else null,
+                    partner = if (node.id == chain?.id) chainPartner else null,
+                    detourOverride =
+                        if (
+                            chainSettings?.mode == "server-after" &&
+                                node.id == chainPartner?.id
+                        )
+                            chain.id + "-psiphon"
+                        else null,
+                )
             outbounds.put(
                 JSONObject()
                     .put("type", "selector")
@@ -1089,12 +1329,28 @@ object Core {
         check(!Aether.isAether(node) || aetherPort != null) {
             "Aether core is not running"
         }
+        // A Psiphon chain's partner server stays in the config even
+        // when it is a VPN endpoint; every other Aether/Psiphon/VPN
+        // profile stays out, as below.
+        val psiphon = if (Psiphon.isPsiphon(node)) Psiphon.settingsOf(node) else null
+        val partner =
+            psiphon?.partnerId?.takeIf { it.isNotBlank() }
+                ?.let { id -> all.find { it.id == id } }
+        if (psiphon != null && (psiphon.needsServer || psiphon.needsAether))
+            check(partner != null) {
+                "The other hop for this Psiphon chain was not found. Edit the profile and choose it again."
+            }
         // Only the selected Aether profile is in the config, rewritten
         // to its loopback SOCKS5; other Aether profiles have no running
-        // core to dial.
+        // core to dial. The same holds for OpenConnect/OpenVPN/IKEv2
+        // endpoints: including every saved one would make the core
+        // authenticate to all of them at connect time, so only the
+        // selected VPN endpoint is included.
         val nodes =
             (listOf(node) + all).distinctBy { it.id }.filter {
-                !Aether.isAether(it) || it.id == node.id
+                (!Aether.isAether(it) && !Psiphon.isPsiphon(it) &&
+                    !VpnProfiles.isVpn(it)) ||
+                    it.id == node.id || it.id == partner?.id
             }
         val outbounds = JSONArray()
         val endpoints = JSONArray()
@@ -1108,12 +1364,19 @@ object Core {
                 dnsServers,
                 seenTags,
                 if (n.id == node.id) aetherPort else null,
+                partner = if (n.id == node.id) partner else null,
+                // Server-after-Psiphon: the partner dials through
+                // Psiphon's local SOCKS5 hop.
+                detourOverride =
+                    if (psiphon?.mode == "server-after" && n.id == partner?.id)
+                        node.id + "-psiphon"
+                    else null,
             )
         outbounds.put(
             JSONObject()
                 .put("type", "selector")
                 .put("tag", "select")
-                .put("outbounds", JSONArray(nodes.map { it.id }))
+                .put("outbounds", JSONArray(nodes.filter { it.id in seenTags }.map { it.id }))
                 .put("default", node.id)
         )
         val config = JSONObject().put("outbounds", outbounds)

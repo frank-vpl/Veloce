@@ -254,6 +254,60 @@ private fun Field(
                     Text(tr(LocalLang.current, "Add item"))
                 }
             }
+        type == "array" && arr != null && arr.optJSONObject("properties") == null -> {
+            // Lists of plain values (WireGuard addresses/allowed IPs,
+            // certificate PEM lines, …) as comma- or line-separated
+            // text instead of raw JSON.
+            val lineList =
+                name.contains("certificate") || name.contains("client_key") ||
+                    name == "key" || name.contains("static_key")
+            val initial =
+                (current as? JSONArray)?.let { a ->
+                    List(a.length()) { a.opt(it)?.toString().orEmpty() }
+                        .joinToString(if (lineList) "\n" else ", ")
+                }.orEmpty()
+            var text by remember(path) { mutableStateOf(initial) }
+            LaunchedEffect(current == null) { if (current == null) text = "" }
+            OutlinedTextField(
+                text,
+                { input ->
+                    text = input
+                    val items =
+                        input.split(if (lineList) '\n' else ',')
+                            .map { it.trim() }
+                            .filter { it.isNotEmpty() }
+                    if (items.isEmpty()) clear()
+                    else {
+                        errors.remove(path)
+                        edit(JSONArray(items))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(trLabel(LocalLang.current, label)) },
+                singleLine = !lineList,
+                minLines = if (lineList) 3 else 1,
+                maxLines = if (lineList) 6 else 1,
+                placeholder = {
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            if (lineList) "One PEM line per row" else "Comma-separated list",
+                        )
+                    )
+                },
+                shape = RoundedCornerShape(14.dp),
+                keyboardOptions =
+                    KeyboardOptions(
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Text,
+                    ),
+                textStyle =
+                    LocalTextStyle.current.copy(
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Left,
+                    ),
+            )
+        }
         type == "boolean" ->
             Pick(label, current?.toString().orEmpty(), listOf("", "true", "false")) {
                 if (it.isEmpty()) clear() else edit(it.toBoolean())
@@ -364,7 +418,15 @@ private fun Field(
 }
 
 @Composable
-fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () -> Unit) {
+fun ManualDialog(
+    busy: Boolean,
+    previous: Source?,
+    vm: VeloceModel,
+    profile: Profile = Profile(),
+    previousNode: Node? = null,
+    presetLocalId: String? = null,
+    dismiss: () -> Unit,
+) {
     var catalog by remember { mutableStateOf<Catalog?>(null) }
     var loaded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -374,7 +436,15 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
             }
         loaded = true
     }
-    val old = remember(previous) { previous?.nodes?.firstOrNull()?.let { JSONObject(it.outbound) } }
+    val old =
+        remember(previous, previousNode) {
+            (previousNode ?: previous?.nodes?.firstOrNull())?.let { JSONObject(it.outbound) }
+        }
+    var localId by remember {
+        mutableStateOf(presetLocalId ?: profile.localSubscriptions.firstOrNull()?.id)
+    }
+    var newLocalName by remember { mutableStateOf("") }
+    val localReady = previous != null || localId != null || newLocalName.isNotBlank()
     val original =
         remember(old) {
             old?.optJSONObject("_config")
@@ -391,7 +461,7 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
             }
         )
     }
-    var title by remember { mutableStateOf(previous?.name.orEmpty()) }
+    var title by remember { mutableStateOf(previousNode?.name ?: previous?.name.orEmpty()) }
     var data by remember { mutableStateOf(original ?: JSONObject().put("type", "vless")) }
     var raw by remember { mutableStateOf(data.toString(2)) }
     var code by remember { mutableStateOf(kind == "config") }
@@ -453,6 +523,25 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Input(title, { title = it.take(80) }, "Display name (optional)")
+                if (previous == null)
+                    LocalSubscriptionPicker(
+                        profile,
+                        localId,
+                        newLocalName,
+                        enabled = !busy,
+                        onSelect = { localId = it },
+                        onNewName = { newLocalName = it },
+                    )
+                if (previous != null && previous.url.isNotBlank())
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            "Editing a subscription server keeps it in this subscription; the next refresh may overwrite your changes.",
+                        ),
+                        color = Violet,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
                 if (!loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (loaded && cat == null)
                     Text(
@@ -463,9 +552,36 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                         color = Violet,
                     )
                 if (kind != "config" && cat != null) {
-                    Pick("Protocol", protocol.uppercase(), cat.names(kind)) { newType ->
+                    val displayNames =
+                        mapOf(
+                            "wireguard" to "WireGuard",
+                            "openconnect" to "OpenConnect",
+                            "openvpn-client" to "OpenVPN",
+                            "ikev2-client" to "IKEv2",
+                            "sstp-client" to "SSTP",
+                            "masque-client" to "MASQUE",
+                            "tailscale" to "Tailscale",
+                        )
+                    Pick(
+                        "Protocol",
+                        displayNames[protocol] ?: protocol.uppercase(),
+                        cat.names(kind).map { displayNames[it] ?: it.uppercase() },
+                    ) { picked ->
+                        val newType =
+                            displayNames.entries.find { it.value == picked }?.key
+                                ?: picked.lowercase()
                         if (newType != protocol) reset(kind, newType)
                     }
+                    if (kind == "endpoint")
+                        Text(
+                            tr(
+                                LocalLang.current,
+                                "WireGuard, OpenConnect, OpenVPN and IKEv2 can all be created manually here, field by field.",
+                            ),
+                            color = Mist,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                        )
                     if (schema != null)
                         Choices(listOf("Form", "JSON"), if (code) 1 else 0) { destination ->
                             if (destination == 1 && !code) {
@@ -570,14 +686,23 @@ fun ManualDialog(busy: Boolean, previous: Source?, vm: VeloceModel, dismiss: () 
                 )
             Button(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(52.dp),
-                enabled = loaded && !busy && invalid.isEmpty(),
+                enabled = loaded && !busy && invalid.isEmpty() && localReady,
                 onClick = {
                     val doc = if (useJson) runCatching { JSONObject(raw) }.getOrNull() else data
                     when {
                         doc == null -> error = "Check your JSON."
                         kind != "config" && doc.optString("type").isBlank() ->
                             error = "Choose a protocol."
-                        else -> vm.saveManual(title, doc.toString(), kind, previous)
+                        else ->
+                            vm.saveManual(
+                                title,
+                                doc.toString(),
+                                kind,
+                                previous,
+                                previousNode,
+                                localId,
+                                newLocalName,
+                            )
                     }
                 },
             ) {

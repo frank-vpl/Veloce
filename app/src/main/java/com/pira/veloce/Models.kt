@@ -1,6 +1,7 @@
 // Data models shared across the app: nodes, profiles and settings.
 package com.pira.veloce
 
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -29,6 +30,11 @@ data class Node(
                 "vmess" -> "VMess"
                 "trojan" -> "Trojan"
                 "aether" -> "Aether"
+                "psiphon" -> "Psiphon"
+                "openconnect" -> "OpenConnect"
+                "openvpn-client" -> "OpenVPN"
+                "ikev2-client" -> "IKEv2"
+                "wireguard" -> "WireGuard"
                 else -> kind.uppercase()
             }
 
@@ -62,6 +68,10 @@ data class Source(
     val updated: Long,
     val nodes: List<Node>,
     val manual: Boolean = false,
+    // A local subscription: a named group with no URL that the user
+    // fills by hand (paste, file, QR, manual form). Older profiles
+    // have no such flag and read as false, so nothing migrates.
+    val local: Boolean = false,
 ) {
     fun json() =
         JSONObject()
@@ -69,6 +79,7 @@ data class Source(
             .put("name", name)
             .put("url", url)
             .put("manual", manual)
+            .put("local", local)
             .put("updated", updated)
             .put("nodes", JSONArray(nodes.map { it.json() }))
 
@@ -81,6 +92,7 @@ data class Source(
                 j.getLong("updated"),
                 j.getJSONArray("nodes").objects().map { Node.read(it) },
                 j.optBoolean("manual", false),
+                j.optBoolean("local", false),
             )
     }
 }
@@ -121,6 +133,15 @@ data class Policy(
     val lanPort: Int = 2080,
     val lanPassword: String = "",
     val language: String = "en",
+    val theme: String = "dark", // dark | light
+    // Last Psiphon chain chosen at connect time, preselected in the
+    // picker next time: off | alone | server-after | psiphon-after |
+    // aether-after | psiphon-aether.
+    val chainMode: String = "off",
+    val chainRegion: String = "",
+    // Ask the chain direction on every connect; off reuses the last
+    // saved chainMode/chainRegion without showing the picker.
+    val chainAsk: Boolean = true,
 ) {
     fun json() =
         JSONObject()
@@ -157,6 +178,10 @@ data class Policy(
             .put("LANPort", lanPort)
             .put("LANPassword", lanPassword)
             .put("language", language)
+            .put("theme", theme)
+            .put("chainMode", chainMode)
+            .put("chainRegion", chainRegion)
+            .put("chainAsk", chainAsk)
 
     val appSummary
         get() =
@@ -243,6 +268,10 @@ data class Policy(
                 j.optInt("LANPort", 2080),
                 j.optString("LANPassword", ""),
                 j.optString("language", "en"),
+                j.optString("theme", "dark"),
+                j.optString("chainMode", "off"),
+                j.optString("chainRegion", ""),
+                j.optBoolean("chainAsk", true),
             )
         }
     }
@@ -254,6 +283,7 @@ data class Profile(
     val policy: Policy = Policy(),
 ) {
     val nodes by lazy { sources.flatMap { it.nodes }.distinctBy { it.id } }
+    val localSubscriptions get() = sources.filter { it.local }
     val current
         get() = nodes.find { it.id == selected }
 
@@ -272,3 +302,69 @@ data class Profile(
             )
     }
 }
+
+// Put freshly imported local configs into the chosen local
+// subscription, creating it first when the user named a new one.
+// Configs with an id already in the group are replaced in place,
+// so re-importing a list updates it instead of duplicating it.
+internal fun Profile.withLocalNodes(
+    nodes: List<Node>,
+    targetId: String?,
+    targetName: String,
+): Profile {
+    val existing = localSubscriptions.find { it.id == targetId }
+    val merged =
+        if (existing == null) nodes
+        else {
+            val fresh = nodes.associateBy { it.id }
+            existing.nodes.map { fresh[it.id] ?: it } +
+                nodes.filter { node -> existing.nodes.none { it.id == node.id } }
+        }
+    val source =
+        Source(
+            existing?.id ?: UUID.randomUUID().toString(),
+            existing?.name
+                ?: targetName.trim().take(60).ifBlank { "Local subscription" },
+            "",
+            System.currentTimeMillis(),
+            merged,
+            manual = false,
+            local = true,
+        )
+    return copy(
+        sources = listOf(source) + sources.filterNot { it.id == source.id },
+        selected =
+            if (this.nodes.isEmpty() && nodes.isNotEmpty()) nodes.first().id
+            else selected,
+    )
+}
+
+// Replace one node inside its own source (pencil edit), keeping
+// the source, the other configs in it and the selection.
+internal fun Profile.replacingNode(
+    source: Source,
+    previousNode: Node?,
+    saved: Node,
+): Profile {
+    val oldId = previousNode?.id ?: source.nodes.firstOrNull()?.id
+    return copy(
+        sources =
+            sources.map {
+                if (it.id != source.id) it
+                else
+                    it.copy(
+                        name =
+                            if (it.local || it.nodes.size > 1) it.name else saved.name,
+                        updated = System.currentTimeMillis(),
+                        nodes =
+                            if (it.nodes.any { node -> node.id == oldId })
+                                it.nodes.map { node ->
+                                    if (node.id == oldId) saved else node
+                                }
+                            else it.nodes + saved,
+                    )
+            },
+        selected = if (selected == oldId) saved.id else selected,
+    )
+}
+

@@ -338,7 +338,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 )
             }
         }
-        Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent) }
+        Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent, theme = d.theme) }
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -507,7 +507,12 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             )
             TwoLines(
                 "sing-box (Hiddify) Core " + Core.VERSION,
-                if (ui.core == Core.VERSION) "Embedded VPN core" else ui.core,
+                if (ui.core == Core.VERSION)
+                    tr(
+                        LocalLang.current,
+                        "Embedded VPN core · OpenConnect, OpenVPN and IKEv2 endpoints",
+                    )
+                else ui.core,
             )
             TwoLines(
                 "Aether Core " + Aether.VERSION,
@@ -516,6 +521,22 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                     !Aether.cpuSupported() ->
                         "Aether is not available on this CPU architecture. Other servers still work."
                     else -> "Missing core"
+                },
+            )
+            TwoLines(
+                "Psiphon Core " + Psiphon.VERSION,
+                when {
+                    Psiphon.binary(context).isFile ->
+                        tr(
+                            LocalLang.current,
+                            "Official psiphon-tunnel-core · free Psiphon profiles and chains",
+                        )
+                    !Aether.cpuSupported() ->
+                        tr(
+                            LocalLang.current,
+                            "Psiphon is not available on this CPU architecture. Other servers still work.",
+                        )
+                    else -> tr(LocalLang.current, "Missing core")
                 },
             )
             TwoLines(
@@ -799,6 +820,44 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
         }
         CardBox {
             Label(tr(LocalLang.current, "Appearance"))
+            Label(tr(LocalLang.current, "Theme"))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("dark" to "Dark", "light" to "Light").forEach { (value, label) ->
+                    val selected = d.theme == value
+                    Box(
+                        Modifier.weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) tint.copy(.22f) else Ink.copy(.85f))
+                            .border(
+                                1.dp,
+                                if (selected) tint else Line,
+                                RoundedCornerShape(14.dp),
+                            )
+                            .clickable { d = d.copy(theme = value) }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            Icon(
+                                if (value == "dark") Icons.Outlined.DarkMode
+                                else Icons.Outlined.LightMode,
+                                null,
+                                tint = if (selected) tint else Mist,
+                                modifier = Modifier.size(19.dp),
+                            )
+                            Text(
+                                tr(LocalLang.current, label),
+                                color = if (selected) Ice else Mist,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            }
+            Label(tr(LocalLang.current, "Accent color"))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 swatches.forEachIndexed { i, color ->
                     val name = tr(LocalLang.current, listOf("Lagoon", "Glacier", "Rose")[i])
@@ -812,13 +871,18 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                             .clickable { d = d.copy(accent = i) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (i == d.accent) Icon(Icons.Outlined.Check, null, tint = Ink)
+                        if (i == d.accent) Icon(Icons.Outlined.Check, null, tint = OnAccent)
                     }
                 }
             }
             Toggle("Motion", "Animate the home screen", d.motion) { d = d.copy(motion = it) }
+            Toggle(
+                "Ask Psiphon chain on connect",
+                "Show the chain picker every time you connect; off reuses your last choice",
+                d.chainAsk,
+            ) { d = d.copy(chainAsk = it) }
         }
-        Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent) }
+        Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent, theme = d.theme) }
         Text(
             tr(
                 LocalLang.current,

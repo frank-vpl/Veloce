@@ -184,6 +184,21 @@ Core.coreVersion(app)
         )
     }
 
+    // Persist the connect-time Psiphon chain choice without a toast,
+    // then connect with it.
+    fun saveChain(mode: String, region: String, after: () -> Unit) {
+        change(
+            "Could not save the Psiphon chain choice.",
+            { p ->
+                p.copy(
+                    policy =
+                        p.policy.copy(chainMode = mode, chainRegion = region)
+                ) to null
+            },
+            after,
+        )
+    }
+
     fun select(id: String, after: () -> Unit) {
         val wasConnected = Tunnel.live.value.phase == Phase.ON
         change(
@@ -205,10 +220,36 @@ Core.coreVersion(app)
                     sources =
                         p.sources.map {
                             if (it.id == src.id)
-                                it.copy(name = name.ifBlank { it.name }, url = url.trim())
+                                it.copy(
+                                    name = name.ifBlank { it.name },
+                                    // A local subscription never gains a URL.
+                                    url = if (it.local) "" else url.trim(),
+                                )
                             else it
                         }
                 ) to "Subscription updated"
+            },
+            allowConnected = true,
+        )
+
+    // Create an empty local subscription (a named group with no URL).
+    // Configs are added into it afterwards, one by one or as a list.
+    fun createLocalSubscription(name: String) =
+        change(
+            "Could not create the local subscription.",
+            { p ->
+                val source =
+                    Source(
+                        UUID.randomUUID().toString(),
+                        name.trim().take(60).ifBlank { "Local subscription" },
+                        "",
+                        System.currentTimeMillis(),
+                        emptyList(),
+                        manual = false,
+                        local = true,
+                    )
+                p.copy(sources = listOf(source) + p.sources) to
+                    "Local subscription created"
             },
             allowConnected = true,
         )
@@ -250,6 +291,9 @@ Core.coreVersion(app)
         check(nodes.isNotEmpty())
         if (data.optBoolean("WireGuard")) return nodes to "WireGuard server imported"
         if (data.optBoolean("Aether")) return nodes to "Aether profile imported"
+        val vpnKind = data.optString("VpnKind")
+        if (vpnKind.isNotBlank())
+            return nodes to (VpnProfiles.displayName(vpnKind) + " profile imported")
         return nodes to
             (nodes.size.toString() +
                 " servers · " +
@@ -259,7 +303,18 @@ Core.coreVersion(app)
                 " duplicates")
     }
 
-    fun add(name: String, raw: String, uri: Uri?, remote: Boolean, consentHttp: Boolean) {
+    // Remote subscriptions become their own source. Every local import
+    // (text, file, QR, clipboard) goes into the local subscription the
+    // user picked, or a new one they named.
+    fun add(
+        name: String,
+        raw: String,
+        uri: Uri?,
+        remote: Boolean,
+        consentHttp: Boolean,
+        targetId: String? = null,
+        targetName: String = "",
+    ) {
         change(
             "Import failed. Check the URL, server format and size (4 MiB per feed, 3,000 total servers).",
             { p ->
@@ -276,8 +331,9 @@ Core.coreVersion(app)
                         remote -> fetch(url)
                         else -> raw
                     }
-                // A picked WireGuard file names the server after the file
-                // (wg0.conf -> wg0) unless the user typed a name.
+                // A picked file names the server after the file
+                // (wg0.conf -> wg0, home.ovpn -> home) unless the user
+                // typed a name. Detection itself is by content.
                 val fileName =
                     uri?.let {
                         runCatching {
@@ -295,53 +351,74 @@ Core.coreVersion(app)
                         }.getOrNull()
                     }.orEmpty()
                 val confName =
-                    if (fileName.endsWith(".conf", true)) fileName.dropLast(5).trim() else ""
+                    listOf(
+                            ".conf", ".ovpn", ".txt", ".json", ".yaml", ".yml",
+                            ".sswan", ".mobileconfig", ".xml",
+                        )
+                        .firstOrNull { fileName.endsWith(it, true) }
+                        ?.let { fileName.dropLast(it.length).trim() }
+                        .orEmpty()
                 val (nodes, info) = parse(body, name.trim().ifBlank { confName })
-                val prev = p.sources.find { url.isNotBlank() && it.url == url }
-                val title =
-                    name.trim().take(60).ifBlank {
-                        prev?.name
-                            ?: confName.takeIf { it.isNotBlank() }?.take(60)
-                            ?: url.toHttpUrlOrNull()?.host
-                            ?: "Local import " + (p.sources.size + 1)
-                    }
-                val src =
-                    Source(
-                        prev?.id ?: UUID.randomUUID().toString(),
-                        title,
-                        url,
-                        System.currentTimeMillis(),
-                        nodes,
-                    )
-                p.copy(
-                    sources = listOf(src) + p.sources.filterNot { it.id == src.id },
-                    selected = if (p.sources.isEmpty()) nodes.first().id else p.selected,
-                ) to info
+                if (!remote) {
+                    p.withLocalNodes(nodes, targetId, targetName) to info
+                } else {
+                    val prev = p.sources.find { it.url == url }
+                    val title =
+                        name.trim().take(60).ifBlank {
+                            prev?.name
+                                ?: url.toHttpUrlOrNull()?.host
+                                ?: "Local import " + (p.sources.size + 1)
+                        }
+                    val src =
+                        Source(
+                            prev?.id ?: UUID.randomUUID().toString(),
+                            title,
+                            url,
+                            System.currentTimeMillis(),
+                            nodes,
+                        )
+                    p.copy(
+                        sources = listOf(src) + p.sources.filterNot { it.id == src.id },
+                        selected =
+                            if (p.nodes.isEmpty()) nodes.first().id else p.selected,
+                    ) to info
+                }
             },
             { state.update { it.copy(imports = it.imports + 1) } },
             allowConnected = true,
         )
     }
 
-    fun saveManual(title: String, raw: String, kind: String, previous: Source?) {
+    fun saveManual(
+        title: String,
+        raw: String,
+        kind: String,
+        previous: Source?,
+        previousNode: Node? = null,
+        targetId: String? = null,
+        targetName: String = "",
+    ) {
         val wasConnected = Tunnel.live.value.phase == Phase.ON
         change(
             "Invalid configuration. Check required fields, types and references. Local files, extra listeners and services are unavailable.",
             { p ->
-                val saved =
+                val parsed =
                     Node.read(JSONObject(Core.manualNode(app, raw, kind, title.trim().take(80))))
-                val source =
-                    Source(
-                        previous?.id ?: UUID.randomUUID().toString(),
-                        saved.name,
-                        "",
-                        System.currentTimeMillis(),
-                        listOf(saved),
-                        true,
-                    )
-                p.copy(
-                    sources = listOf(source) + p.sources.filterNot { it.id == source.id },
-                    selected = saved.id,
+                // Editing keeps the node id, so the selection and the
+                // rest of its local subscription stay exactly as they were.
+                val saved =
+                    if (previousNode != null) parsed.copy(id = previousNode.id) else parsed
+                val next =
+                    if (previous != null) p.replacingNode(previous, previousNode, saved)
+                    else p.withLocalNodes(listOf(saved), targetId, targetName)
+                next.copy(
+                    selected =
+                        when {
+                            previous == null && p.nodes.isEmpty() -> saved.id
+                            previous != null && p.selected == (previousNode?.id ?: previous.nodes.firstOrNull()?.id) ->
+                                saved.id
+                            else -> next.selected
+                        }
                 ) to "Profile saved"
             },
             {
@@ -352,14 +429,17 @@ Core.coreVersion(app)
         )
     }
 
-    // Add or edit an Aether profile. Editing preserves the source id,
-    // the stable aether_id and the current selection; settings apply
-    // on reconnect, so a live session is left alone.
+    // Add or edit an Aether profile. Editing preserves the source, the
+    // stable aether_id and the current selection; settings apply on
+    // reconnect, so a live session is left alone. A new profile goes
+    // into the chosen local subscription.
     fun saveAether(
         name: String,
         settings: AetherSettings,
         previous: Source?,
         previousNode: Node?,
+        targetId: String? = null,
+        targetName: String = "",
     ) {
         change(
             "Invalid Aether profile",
@@ -368,38 +448,104 @@ Core.coreVersion(app)
                 check(problem.isEmpty()) { problem }
                 val id = previousNode?.id ?: UUID.randomUUID().toString()
                 val saved = Aether.node(name, settings, id)
-                // Editing one Aether node of a multi-node import splits
-                // it into its own manual source; the rest stay put.
-                val split = previous != null && previous.nodes.size > 1
-                val source =
-                    Source(
-                        if (previous == null || split)
-                            UUID.randomUUID().toString()
-                        else previous.id,
-                        saved.name,
-                        "",
-                        System.currentTimeMillis(),
-                        listOf(saved),
-                        true,
-                    )
-                val others =
-                    if (split)
-                        p.sources.mapNotNull {
-                            if (it.id != previous.id) it
-                            else
-                                it.copy(
-                                        nodes =
-                                            it.nodes.filterNot { n -> n.id == saved.id }
-                                    )
-                                    .takeIf { src -> src.nodes.isNotEmpty() }
-                        }
-                    else p.sources.filterNot { it.id == source.id }
-                p.copy(
-                    sources = listOf(source) + others,
-                    selected = if (previous == null) saved.id else p.selected,
-                ) to "Profile saved"
+                val next =
+                    if (previous != null) p.replacingNode(previous, previousNode, saved)
+                    else p.withLocalNodes(listOf(saved), targetId, targetName)
+                next to "Profile saved"
             },
             { state.update { it.copy(imports = it.imports + 1) } },
+            allowConnected = true,
+        )
+    }
+
+    // Add or edit an OpenConnect/OpenVPN/IKEv2 profile. The endpoint
+    // JSON is validated by the sing-box (Hiddify) core parser before
+    // anything is stored; credentials stay in the encrypted vault.
+    fun saveVpn(
+        name: String,
+        settings: VpnSettings,
+        previous: Source?,
+        previousNode: Node?,
+        targetId: String?,
+        targetName: String,
+    ) {
+        val wasConnected = Tunnel.live.value.phase == Phase.ON
+        change(
+            "Invalid VPN profile. Check the server and credentials.",
+            { p ->
+                val problem = VpnProfiles.error(settings)
+                check(problem.isEmpty()) { problem }
+                val endpoint = VpnProfiles.endpoint(name, settings)
+                val parsed =
+                    Node.read(
+                        JSONObject(
+                            Core.manualNode(
+                                app,
+                                endpoint.toString(),
+                                "endpoint",
+                                name.trim().take(60),
+                            )
+                        )
+                    )
+                val saved =
+                    if (previousNode != null) parsed.copy(id = previousNode.id) else parsed
+                val next =
+                    if (previous != null) p.replacingNode(previous, previousNode, saved)
+                    else p.withLocalNodes(listOf(saved), targetId, targetName)
+                next to "Profile saved"
+            },
+            {
+                state.update { it.copy(imports = it.imports + 1) }
+                if (wasConnected && previous != null) Tunnel.reconnect(app)
+            },
+            allowConnected = true,
+        )
+    }
+
+    // Add or edit a Psiphon profile/chain. Editing preserves the node
+    // id, its source and the selection; a new profile goes into the
+    // chosen local subscription.
+    fun savePsiphon(
+        name: String,
+        settings: PsiphonSettings,
+        previous: Source?,
+        previousNode: Node?,
+        targetId: String?,
+        targetName: String,
+    ) {
+        val wasConnected = Tunnel.live.value.phase == Phase.ON
+        change(
+            "Invalid Psiphon profile. Check the chain direction and partner.",
+            { p ->
+                val problem = Psiphon.error(settings)
+                check(problem.isEmpty()) { problem }
+                if (settings.needsServer || settings.needsAether) {
+                    val partner = p.nodes.find { it.id == settings.partnerId }
+                    check(partner != null) {
+                        "The other hop for this Psiphon chain was not found. Edit the profile and choose it again."
+                    }
+                    check(
+                        if (settings.needsAether) Aether.isAether(partner)
+                        else Psiphon.isServerPartner(partner)
+                    ) { "Choose the other hop for this Psiphon chain" }
+                }
+                if (settings.mode == "psiphon-after")
+                    Core.validatePsiphonOutbound(app, settings)
+                val saved =
+                    Psiphon.node(
+                        name,
+                        settings,
+                        previousNode?.id ?: UUID.randomUUID().toString(),
+                    )
+                val next =
+                    if (previous != null) p.replacingNode(previous, previousNode, saved)
+                    else p.withLocalNodes(listOf(saved), targetId, targetName)
+                next to "Profile saved"
+            },
+            {
+                state.update { it.copy(imports = it.imports + 1) }
+                if (wasConnected && previous != null) Tunnel.reconnect(app)
+            },
             allowConnected = true,
         )
     }
@@ -534,7 +680,7 @@ Core.coreVersion(app)
                     val results =
                         withContext(Dispatchers.IO) {
                             runCatching {
-                                    Core.delays(app, todo, p, state.value.profile.selected) { id, json ->
+                                    Core.delays(app, todo, p, state.value.profile.selected, all = state.value.profile.nodes) { id, json ->
                                         // Show each result as it lands, like
                                         // hiddify-app's proxies page.
                                         val delay =

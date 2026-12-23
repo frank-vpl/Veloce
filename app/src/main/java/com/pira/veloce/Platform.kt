@@ -1,4 +1,4 @@
-// Platform interface for the Hiddify core, adapted from hiddify-app (GPL-3.0).
+// Platform interface for the sing-box (Hiddify) core, adapted from hiddify-app (GPL-3.0).
 package com.pira.veloce
 
 import android.content.Context

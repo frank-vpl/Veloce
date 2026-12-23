@@ -4,8 +4,6 @@
 
 ## Unreleased
 
-- The core is now named **sing-box (Hiddify) Core** in the READMEs and the About section.
-
 **Every Veloce release and what changed in it.**
 
 [![Latest release](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
@@ -15,6 +13,79 @@
 
 All notable changes to Veloce are documented here, newest first.
 Versions follow [Semantic Versioning](https://semver.org).
+
+---
+
+## [1.0.26] - 2026-12-23
+
+### Added
+- **OpenConnect, OpenVPN and IKEv2 profiles**: Add servers → VPN has a
+  full form per protocol — server and port, OpenConnect flavor
+  (AnyConnect / GlobalProtect / Fortinet / F5 / Pulse / Network
+  Connect) and auth group, OpenVPN transport, cipher, auth digest and
+  tls-auth/tls-crypt key, IKEv2 server/client identity and pre-shared
+  key, username/password and CA/client certificates everywhere —
+  translated in all six interface languages and editable any time from
+  the pencil on its server row. All three run as endpoints inside the
+  bundled sing-box (Hiddify) core on every ABI (arm64-v8a,
+  armeabi-v7a, x86_64 and x86); no extra binary is bundled. Only the
+  selected VPN endpoint is included in the tunnel config, so
+  connecting never authenticates to every saved VPN at once, and the
+  app's own traffic stays outside the VPN so the endpoint cannot loop
+  into its own tunnel. Credentials live only in the encrypted profile
+  storage. Delay tests for these profiles always use the URL test,
+  one profile at a time.
+- **Manual add and pencil edit for every protocol**: Add manually
+  creates WireGuard, OpenConnect, OpenVPN and IKEv2 field by field
+  (addresses and allowed IPs as comma lists, certificates as PEM
+  lines), and every server row — VLESS included, from any
+  subscription — has a pencil that opens its full form and saves in
+  place, preserving its id, the current selection and its
+  subscription assignment.
+- **Psiphon profiles and proxy chaining**: Add servers → Psiphon
+  creates a free Psiphon profile — Psiphon alone, your chosen server
+  (any sing-box protocol: VLESS, VMess, Trojan, Shadowsocks,
+  Hysteria2, TUIC, WireGuard, OpenConnect/OpenVPN/IKEv2 endpoints, …)
+  after Psiphon, Psiphon after that server, Aether after Psiphon, or
+  Psiphon after Aether — with exit-country and transport choices,
+  pencil edit and URL delay tests. Connecting any server or Aether
+  profile also asks the chain direction at connect time (none,
+  behind or before Psiphon, or Psiphon alone) and remembers the last
+  choice (Settings → Appearance can turn the every-connect
+  question off and reuse the last choice). Psiphon is the official psiphon-tunnel-core v2.0.44
+  (Psiphon-Labs, GPL-3.0), shipped as `libpsiphon.so` from the same
+  pinned, SHA-256-verified archives as the Aether core and driven
+  through its local SOCKS5 port with sing-box detours
+  (arm64-v8a, armeabi-v7a, x86_64; no 32-bit x86 binary, so Psiphon
+  child-process modes are disabled there). Psiphon-after-server uses
+  the sing-box (Hiddify) core's own Psiphon outbound detouring
+  through the chosen server, validated against the core at save time.
+- **Dark / Light theme**: Settings → Appearance picks the app theme,
+  applied app-wide and persisted; dark stays the default.
+- **Local subscriptions**: named groups with no URL. Create one under
+  Servers → Sources (or name a new one while importing), then add
+  configs into it one by one or as a whole list from its tab — paste,
+  file, QR, manual form, Aether, VPN and Psiphon profiles all ask which local
+  subscription a new local config belongs to. Re-importing a config
+  that is already in the group updates it instead of duplicating it,
+  local subscriptions rename and delete like other sources, and every
+  config keeps its pencil edit. Existing profiles keep working
+  exactly as before.
+
+### Changed
+- **One File tab for every format**: the separate **Import WireGuard
+  .conf** button is gone. The File (and Text) import now detects by
+  content — WireGuard `.conf`, OpenVPN `.ovpn` (inline certificates,
+  tls-crypt/tls-auth, multi-remote), strongSwan `.sswan` and Apple
+  `.mobileconfig` IKEv2 profiles, AnyConnect XML profiles, `.txt`,
+  `.json`, Clash `.yaml`/`.yml`, Base64, share links and SIP008 —
+  whatever the file extension says, with the picked file still shown
+  by name with a check mark and toast.
+- The core is now named **sing-box (Hiddify) Core** in the READMEs and the About section.
+- The bundled sing-box (Hiddify) core is updated from v6.1.1 to
+  v6.2.1 (the v6.1.1 Android archive is no longer published
+  upstream); the OpenConnect/OpenVPN/IKEv2 endpoints and the
+  Psiphon outbound ship in this core on every ABI.
 
 ---
 

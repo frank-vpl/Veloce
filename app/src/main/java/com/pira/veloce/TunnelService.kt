@@ -199,10 +199,63 @@ class TunnelService : VpnService(), CorePlatform {
                 // button cancels), then sing-box dials its loopback
                 // SOCKS5. Our own UID is excluded from the VPN in
                 // openTun, so its traffic goes direct.
+                // Connect-time Psiphon chain: the picker saved the
+                // chosen direction in the policy; the selected server
+                // or Aether profile becomes the other hop of an
+                // ephemeral Psiphon chain node. A saved Psiphon
+                // profile connects exactly as it was saved.
+                val effective =
+                    if (
+                        policy.chainMode != "off" && !Psiphon.isPsiphon(selected) &&
+                            policy.chainMode in Psiphon.MODES &&
+                            // The direction must fit the selected hop:
+                            // server chains need a sing-box server,
+                            // Aether chains an Aether profile.
+                            (policy.chainMode == "alone" ||
+                                (Aether.isAether(selected) &&
+                                    policy.chainMode in
+                                        setOf("aether-after", "psiphon-aether")) ||
+                                (Psiphon.isServerPartner(selected) &&
+                                    policy.chainMode in
+                                        setOf("server-after", "psiphon-after")))
+                    )
+                        Psiphon.node(
+                            selected.name,
+                            PsiphonSettings(
+                                mode = policy.chainMode,
+                                region = policy.chainRegion,
+                                partnerId =
+                                    if (policy.chainMode == "alone") ""
+                                    else selected.id,
+                                partnerName = selected.name,
+                            ),
+                            "chain:" + selected.id,
+                        )
+                    else selected
+                val partner =
+                    if (Psiphon.isPsiphon(effective))
+                        profile.nodes.find {
+                            it.id == Psiphon.settingsOf(effective).partnerId
+                        }
+                    else null
+                // Aether (and Psiphon, through the same child process)
+                // runs before sing-box starts: it scans for a gateway
+                // (status shows scanning, power button cancels), then
+                // sing-box dials its loopback SOCKS5. Our own UID is
+                // excluded from the VPN in openTun, so its traffic
+                // goes direct and cannot loop into its own tunnel.
                 var aetherPort: Int? = null
-                if (Aether.isAether(selected)) {
+                val needsChild =
+                    Aether.isAether(effective) ||
+                        (Psiphon.isPsiphon(effective) &&
+                            Psiphon.settingsOf(effective).mode != "psiphon-after")
+                if (needsChild) {
                     Tunnel.live.value = Session(Phase.STARTING, id = selected.id)
-                    notifyState("Aether is scanning for a gateway…")
+                    notifyState(
+                        if (Psiphon.isPsiphon(effective))
+                            "Psiphon is connecting…"
+                        else "Aether is scanning for a gateway…"
+                    )
                     AetherRuntime.onTunnelStopped = { log ->
                         if (!ending)
                             finishSession(
@@ -211,10 +264,10 @@ class TunnelService : VpnService(), CorePlatform {
                                 else "Aether stopped during startup: $log"
                             )
                     }
-                    aetherPort = AetherRuntime.startTunnel(this, selected)
+                    aetherPort = AetherRuntime.startTunnel(this, effective, partner)
                     if (ending) return@execute
                 }
-                Core.startTunnel(this, this, policy, selected, profile.nodes, aetherPort)
+                Core.startTunnel(this, this, policy, effective, profile.nodes, aetherPort)
                 running = true
                 check(descriptor != null)
                 if (ending) return@execute

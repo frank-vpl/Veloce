@@ -43,13 +43,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-val Ink = Color(0xff080a14)
-val Panel = Color(0xff141826)
-val Line = Color(0xff2a3043)
-val Mist = Color(0xffabb2c8)
-val Ice = Color(0xfff5f7ff)
-val Violet = Color(0xffaa99ff)
-val Coral = Color(0xffff8c9d)
+// App theme: dark by default, light when the user picks it in
+// Settings → Appearance (Policy.theme, persisted). The palette names
+// keep their dark-theme meanings (Ink = background, Ice = main text)
+// and flip values, so every screen follows the choice app-wide.
+// darkTheme is snapshot state: reading it in composition or in a
+// Canvas draw block re-runs that block when the theme changes.
+var darkTheme by mutableStateOf(true)
+val Ink: Color get() = if (darkTheme) Color(0xff080a14) else Color(0xfff4f6fb)
+val Panel: Color get() = if (darkTheme) Color(0xff141826) else Color(0xffffffff)
+val Line: Color get() = if (darkTheme) Color(0xff2a3043) else Color(0xffd8deeb)
+val Mist: Color get() = if (darkTheme) Color(0xffabb2c8) else Color(0xff5b6478)
+val Ice: Color get() = if (darkTheme) Color(0xfff5f7ff) else Color(0xff141826)
+val Violet: Color get() = if (darkTheme) Color(0xffaa99ff) else Color(0xff6d5df6)
+val Coral: Color get() = if (darkTheme) Color(0xffff8c9d) else Color(0xffd93a52)
+// Text/icons drawn on the pastel accent stay dark in both themes.
+val OnAccent = Color(0xff080a14)
 val swatches = listOf(Color(0xff80f4da), Color(0xff9ec7ff), Color(0xffffb3ce))
 val tint: Color
     @Composable get() = MaterialTheme.colorScheme.primary
@@ -84,11 +93,18 @@ fun Veloce(vm: VeloceModel) {
     val session by Tunnel.live.collectAsStateWithLifecycle()
     val c = LocalContext.current
     val accent = swatches.getOrElse(ui.profile.policy.accent) { swatches[0] }
+    SideEffect { darkTheme = ui.profile.policy.theme != "light" }
     val chosen = ui.profile.current
     val link by vm.incoming.collectAsStateWithLifecycle()
     var manual by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Source?>(null) }
     var editingAether by remember { mutableStateOf<Pair<Source, Node>?>(null) }
+    var editingVpn by remember { mutableStateOf<Pair<Source, Node>?>(null) }
+    var editingPsiphon by remember { mutableStateOf<Pair<Source, Node>?>(null) }
+    var chainPicker by remember { mutableStateOf(false) }
+    var editingNode by remember { mutableStateOf<Node?>(null) }
+    var importLocalId by remember { mutableStateOf<String?>(null) }
+    var manualLocalId by remember { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var importing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(link, ui.loading) {
@@ -97,6 +113,8 @@ fun Veloce(vm: VeloceModel) {
             manual = false
             editing = null
             editingAether = null
+            editingVpn = null
+            editingPsiphon = null
         }
     }
     var showApps by rememberSaveable { mutableStateOf(false) }
@@ -152,7 +170,8 @@ fun Veloce(vm: VeloceModel) {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         else afterNotification()
     }
-    fun add() {
+    fun add(localId: String? = null) {
+        importLocalId = localId
         importing = true
     }
     LaunchedEffect(ui.message) {
@@ -168,7 +187,10 @@ fun Veloce(vm: VeloceModel) {
             importing = false
             manual = false
             editing = null
+            editingNode = null
             editingAether = null
+            editingVpn = null
+            editingPsiphon = null
             vm.clearLink()
             tab = 1
         }
@@ -202,19 +224,34 @@ fun Veloce(vm: VeloceModel) {
                 )
             else Typography(),
         colorScheme =
-            darkColorScheme(
-                primary = accent,
-                onPrimary = Ink,
-                secondary = Violet,
-                background = Ink,
-                surface = Panel,
-                surfaceVariant = Line,
-                onBackground = Ice,
-                onSurface = Ice,
-                onSurfaceVariant = Mist,
-                outline = Line,
-                error = Coral,
-            ),
+            if (darkTheme)
+                darkColorScheme(
+                    primary = accent,
+                    onPrimary = OnAccent,
+                    secondary = Violet,
+                    background = Ink,
+                    surface = Panel,
+                    surfaceVariant = Line,
+                    onBackground = Ice,
+                    onSurface = Ice,
+                    onSurfaceVariant = Mist,
+                    outline = Line,
+                    error = Coral,
+                )
+            else
+                lightColorScheme(
+                    primary = accent,
+                    onPrimary = OnAccent,
+                    secondary = Violet,
+                    background = Ink,
+                    surface = Panel,
+                    surfaceVariant = Line,
+                    onBackground = Ice,
+                    onSurface = Ice,
+                    onSurfaceVariant = Mist,
+                    outline = Line,
+                    error = Coral,
+                ),
     ) {
         CompositionLocalProvider(
             LocalContentColor provides Ice,
@@ -235,7 +272,11 @@ fun Veloce(vm: VeloceModel) {
             Box(
                 Modifier.fillMaxSize()
                     .background(
-                        Brush.verticalGradient(listOf(Color(0xff101426), Ink, Color(0xff0a0c17)))
+                        Brush.verticalGradient(
+                            if (darkTheme)
+                                listOf(Color(0xff101426), Ink, Color(0xff0a0c17))
+                            else listOf(Color(0xffeef2fa), Ink, Color(0xffe6ebf5))
+                        )
                     )
             ) {
                 if (ui.loading) {
@@ -281,6 +322,14 @@ fun Veloce(vm: VeloceModel) {
                                                             if (ui.profile.nodes.isEmpty()) add()
                                                             else tab = 1
                                                         chosen.plain -> plainDialog = true
+                                                        // A saved Psiphon profile
+                                                        // connects as saved; every
+                                                        // other server/Aether pick
+                                                        // asks the chain direction.
+                                                        Psiphon.isPsiphon(chosen) ->
+                                                            connect()
+                                                        ui.profile.policy.chainAsk ->
+                                                            chainPicker = true
                                                         else -> connect()
                                                     }
                                                 else -> Unit
@@ -291,21 +340,40 @@ fun Veloce(vm: VeloceModel) {
                                     Servers(
                                         ui,
                                         vm,
-                                        onImport = { add() },
+                                        onImport = { localId -> add(localId) },
                                         onChosen = { tab = 0 },
                                         onEdit = { src ->
-                                            val node =
-                                                src?.nodes?.singleOrNull()
-                                                    ?.takeIf { it.kind == "aether" }
-                                            if (src != null && node != null)
-                                                editingAether = src to node
-                                            else {
-                                                editing = src
-                                                manual = true
+                                            val node = src?.nodes?.singleOrNull()
+                                            when {
+                                                src != null && node?.kind == "aether" ->
+                                                    editingAether = src to node
+                                                src != null && node?.kind == "psiphon" ->
+                                                    editingPsiphon = src to node
+                                                src != null && node != null &&
+                                                    VpnProfiles.isVpn(node) ->
+                                                    editingVpn = src to node
+                                                else -> {
+                                                    editing = src
+                                                    editingNode = node
+                                                    manualLocalId = null
+                                                    manual = true
+                                                }
                                             }
                                         },
-                                        onEditAether = { src, node ->
-                                            editingAether = src to node
+                                        onEditNode = { src, node ->
+                                            when {
+                                                node.kind == "aether" ->
+                                                    editingAether = src to node
+                                                node.kind == "psiphon" ->
+                                                    editingPsiphon = src to node
+                                                VpnProfiles.isVpn(node) ->
+                                                    editingVpn = src to node
+                                                else -> {
+                                                    editing = src
+                                                    editingNode = node
+                                                    manual = true
+                                                }
+                                            }
                                         },
                                     )
                                 2 ->
@@ -331,11 +399,17 @@ fun Veloce(vm: VeloceModel) {
                         ui.busy,
                         vm,
                         link,
-                        onManual = {
+                        ui.profile,
+                        presetLocalId = importLocalId,
+                        onManual = { localId ->
                             importing = false
                             vm.clearLink()
                             editing = null
+                            editingNode = null
                             editingAether = null
+                            editingVpn = null
+                            editingPsiphon = null
+                            manualLocalId = localId
                             manual = true
                         },
                     ) {
@@ -344,13 +418,40 @@ fun Veloce(vm: VeloceModel) {
                     }
                 }
             if (manual)
-                ManualDialog(ui.busy, editing, vm) {
+                ManualDialog(
+                    ui.busy,
+                    editing,
+                    vm,
+                    profile = ui.profile,
+                    previousNode = editingNode,
+                    presetLocalId = manualLocalId,
+                ) {
                     manual = false
                     editing = null
+                    editingNode = null
                 }
             editingAether?.let { (src, node) ->
                 AetherDialog(ui.busy, src, node, vm) { editingAether = null }
             }
+            editingVpn?.let { (src, node) ->
+                VpnDialog(ui.busy, src, node, vm) { editingVpn = null }
+            }
+            editingPsiphon?.let { (src, node) ->
+                PsiphonDialog(ui.busy, src, node, ui.profile, vm) {
+                    editingPsiphon = null
+                }
+            }
+            if (chainPicker && chosen != null)
+                ChainPickerDialog(
+                    chosen,
+                    ui.profile.policy,
+                    onPick = { mode, region ->
+                        chainPicker = false
+                        // Persist the last choice, then connect with it.
+                        vm.saveChain(mode, region) { connect() }
+                    },
+                    dismiss = { chainPicker = false },
+                )
             if (plainDialog)
                 AlertDialog(
                     onDismissRequest = { plainDialog = false },
@@ -378,7 +479,13 @@ fun Veloce(vm: VeloceModel) {
                         TextButton(
                             onClick = {
                                 plainDialog = false
-                                connect()
+                                if (
+                                    chosen != null &&
+                                        (Psiphon.isPsiphon(chosen) ||
+                                            !ui.profile.policy.chainAsk)
+                                )
+                                    connect()
+                                else chainPicker = true
                             }
                         ) {
                             Text(tr(LocalLang.current, "Continue"))

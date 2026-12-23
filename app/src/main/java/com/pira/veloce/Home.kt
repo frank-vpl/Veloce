@@ -178,7 +178,7 @@ fun Home(
                             Icon(
                                 Icons.Outlined.PowerSettingsNew,
                                 tr(lang, action),
-                                tint = if (active) Ink else tint,
+                                tint = if (active) OnAccent else tint,
                                 modifier = Modifier.fillMaxSize(.46f),
                             )
                         }
@@ -215,7 +215,7 @@ fun Home(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
                         .background(
-                            Brush.linearGradient(listOf(Color(0xff1a2032), Color(0xff141626)))
+                            Brush.linearGradient(if (darkTheme) listOf(Color(0xff1a2032), Color(0xff141626)) else listOf(Color(0xffffffff), Color(0xffe9eef8)))
                         )
                         .border(1.dp, Line, RoundedCornerShape(24.dp))
                         .clickable { if (p.nodes.isEmpty()) onAdd() else onServers() }
@@ -458,7 +458,7 @@ private fun Halo(active: Boolean, starting: Boolean, motion: Boolean) {
         }
         val fills =
             if (active) listOf(Ice, mint, mint.copy(.86f))
-            else listOf(Color(0xff313550), Color(0xff191e35), Color(0xff0f1221))
+            else if (darkTheme) listOf(Color(0xff313550), Color(0xff191e35), Color(0xff0f1221)) else listOf(Color(0xffdfe6f5), Color(0xffcdd8ee), Color(0xffb9c8e4))
         drawCircle(Brush.radialGradient(fills, Offset(x - r * .32f, y - r * .61f), r * 1.7f), r)
         drawCircle(glow, r, style = Stroke(1.8.dp.toPx()))
         drawCircle(Ice.copy(.12f), r * .93f, style = Stroke(1.dp.toPx()))
@@ -505,7 +505,7 @@ fun bytes(n: Long): String {
 @Preview(showBackground = true, backgroundColor = 0xff080a14, widthDp = 393, heightDp = 760)
 @Composable
 private fun HomePreview() {
-    MaterialTheme(colorScheme = darkColorScheme(primary = swatches[0], onBackground = Ice)) {
+    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(primary = swatches[0], onBackground = Ice) else lightColorScheme(primary = swatches[0], onBackground = Ice)) {
         CompositionLocalProvider(LocalContentColor provides Ice) {
             Home(Profile(policy = Policy(motion = false)), Session(), false, {}, {}, {}, {})
         }

@@ -34,12 +34,100 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+
+// Which local subscription a new local config goes into: an existing
+// one, or a new one the user names here. Remote subscriptions never
+// show this; they are their own source.
+@Composable
+fun LocalSubscriptionPicker(
+    profile: Profile,
+    selectedId: String?,
+    newName: String,
+    enabled: Boolean = true,
+    onSelect: (String?) -> Unit,
+    onNewName: (String) -> Unit,
+) {
+    val locals = profile.localSubscriptions
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            tr(LocalLang.current, "Local subscription"),
+            fontSize = 15.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+        )
+        Text(
+            tr(
+                LocalLang.current,
+                "Local configs live in a named group with no URL. Pick one, or create a new local subscription.",
+            ),
+            color = Mist,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+        )
+        Box {
+            OutlinedButton(
+                onClick = { open = true },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(15.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        locals.find { it.id == selectedId }?.name
+                            ?: tr(LocalLang.current, "New local subscription"),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        fontSize = 14.sp,
+                    )
+                    Icon(Icons.Outlined.ArrowDropDown, null)
+                }
+            }
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                modifier = Modifier.heightIn(max = 360.dp),
+            ) {
+                locals.forEach { local ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                local.name + " · " + local.nodes.size,
+                                color = if (local.id == selectedId) tint else Ice,
+                            )
+                        },
+                        onClick = {
+                            open = false
+                            onSelect(local.id)
+                        },
+                    )
+                }
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            tr(LocalLang.current, "New local subscription"),
+                            color = if (selectedId == null) tint else Ice,
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        onSelect(null)
+                    },
+                )
+            }
+        }
+        if (selectedId == null)
+            Input(newName, { onNewName(it.take(60)) }, "New local subscription name")
+    }
+}
+
 @Composable
 fun ImportDialog(
     busy: Boolean,
     vm: VeloceModel,
     link: Incoming?,
-    onManual: () -> Unit,
+    profile: Profile,
+    presetLocalId: String? = null,
+    onManual: (String?) -> Unit,
     dismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(link?.name.orEmpty()) }
@@ -54,6 +142,18 @@ fun ImportDialog(
     var uriName by remember { mutableStateOf("") }
     var aether by remember { mutableStateOf(AetherSettings()) }
     var aetherError by remember { mutableStateOf("") }
+    var vpn by remember { mutableStateOf(VpnSettings()) }
+    var vpnError by remember { mutableStateOf("") }
+    var psiphon by remember { mutableStateOf(PsiphonSettings()) }
+    var psiphonError by remember { mutableStateOf("") }
+    // Local imports ask which local subscription they belong to; the
+    // preset (adding from inside a local subscription) wins, then the
+    // first existing one, otherwise a new one is named in the picker.
+    var localId by remember {
+        mutableStateOf(presetLocalId ?: profile.localSubscriptions.firstOrNull()?.id)
+    }
+    var newLocalName by remember { mutableStateOf("") }
+    val localReady = localId != null || newLocalName.isNotBlank()
     val ctx = LocalContext.current
     val chooser =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
@@ -148,15 +248,15 @@ fun ImportDialog(
                     ),
                     color = tint,
                 )
-            Choices(listOf("URL", "Text", "File", "Aether"), mode) {
+            Choices(listOf("URL", "Text", "File", "Aether", "VPN", "Psiphon"), mode) {
                 if (mode != it) {
                     mode = it
                     value = ""
                 }
             }
-            if (link == null && mode != 3) {
+            if (link == null && mode != 3 && mode != 4 && mode != 5) {
                 OutlinedButton(
-                    onClick = onManual,
+                    onClick = { onManual(localId) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !busy,
                 ) {
@@ -198,33 +298,45 @@ fun ImportDialog(
                     }
                 }
             }
-            if (mode != 3)
-            OutlinedButton(
-                onClick = {
-                    mode = 2
-                    chooser.launch(arrayOf("*/*"))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !busy,
-            ) {
-                Icon(Icons.Outlined.FolderOpen, null)
-                Spacer(Modifier.width(8.dp))
-                Text(tr(LocalLang.current, "Import WireGuard .conf"))
-            }
             Input(name, { name = it.take(60) }, "Name (optional)")
+            if (mode != 0)
+                LocalSubscriptionPicker(
+                    profile,
+                    localId,
+                    newLocalName,
+                    enabled = !busy,
+                    onSelect = { localId = it },
+                    onNewName = { newLocalName = it },
+                )
             if (mode == 3) {
                 AetherForm(aether, { aether = it; aetherError = "" }, enabled = !busy)
                 if (aetherError.isNotEmpty())
                     Text(trMessage(LocalLang.current, aetherError), color = Coral)
             }
-            if (mode == 1 && WireGuardConf.isWireGuard(value))
-                Text(
-                    tr(LocalLang.current, "WireGuard configuration detected"),
-                    color = tint,
-                    fontSize = 13.sp,
+            if (mode == 4) {
+                VpnForm(vpn, { vpn = it; vpnError = "" }, enabled = !busy)
+                if (vpnError.isNotEmpty())
+                    Text(trMessage(LocalLang.current, vpnError), color = Coral)
+            }
+            if (mode == 5) {
+                PsiphonForm(
+                    psiphon, profile,
+                    { psiphon = it; psiphonError = "" },
+                    enabled = !busy,
                 )
-            if (mode == 3) {
-                // The Aether form above is the whole tab.
+                if (psiphonError.isNotEmpty())
+                    Text(trMessage(LocalLang.current, psiphonError), color = Coral)
+            }
+            if (mode == 1)
+                VpnProfiles.detectedLabel(value)?.let { label ->
+                    Text(
+                        tr(LocalLang.current, label),
+                        color = tint,
+                        fontSize = 13.sp,
+                    )
+                }
+            if (mode == 3 || mode == 4 || mode == 5) {
+                // The form above is the whole tab.
             } else if (mode == 2) {
                 OutlinedButton(
                     onClick = { chooser.launch(arrayOf("*/*")) },
@@ -326,11 +438,11 @@ fun ImportDialog(
                     }
                 }
             }
-            if (mode != 3)
+            if (mode != 3 && mode != 4 && mode != 5)
             Text(
                 tr(
                     LocalLang.current,
-                    "Share links, Base64, JSON, SIP008, Clash YAML and WireGuard .conf. Use Add manually for a full native configuration.",
+                    "Share links, Base64, JSON, SIP008, Clash YAML, WireGuard .conf, OpenVPN .ovpn and OpenConnect/IKEv2 profile files are detected automatically by content. Use Add manually for a full native configuration.",
                 ),
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
@@ -342,23 +454,40 @@ fun ImportDialog(
                     !busy &&
                         when (mode) {
                             0 -> remote != null && (remote.isHttps || consent)
-                            2 -> uri != null
-                            3 -> Aether.unavailableReason(ctx).isEmpty()
-                            else -> value.isNotBlank()
+                            2 -> uri != null && localReady
+                            3 -> Aether.unavailableReason(ctx).isEmpty() && localReady
+                            4 -> localReady
+                            5 -> localReady
+                            else -> value.isNotBlank() && localReady
                         },
                 onClick = {
-                    if (mode == 3) {
-                        val problem = Aether.error(aether)
-                        if (problem.isNotEmpty()) aetherError = problem
-                        else vm.saveAether(name, aether, null, null)
-                    } else
-                        vm.add(
-                            name,
-                            value,
-                            if (mode == 2) uri else null,
-                            mode == 0,
-                            consent,
-                        )
+                    when (mode) {
+                        3 -> {
+                            val problem = Aether.error(aether)
+                            if (problem.isNotEmpty()) aetherError = problem
+                            else vm.saveAether(name, aether, null, null, localId, newLocalName)
+                        }
+                        4 -> {
+                            val problem = VpnProfiles.error(vpn)
+                            if (problem.isNotEmpty()) vpnError = problem
+                            else vm.saveVpn(name, vpn, null, null, localId, newLocalName)
+                        }
+                        5 -> {
+                            val problem = Psiphon.error(psiphon)
+                            if (problem.isNotEmpty()) psiphonError = problem
+                            else vm.savePsiphon(name, psiphon, null, null, localId, newLocalName)
+                        }
+                        else ->
+                            vm.add(
+                                name,
+                                value,
+                                if (mode == 2) uri else null,
+                                mode == 0,
+                                consent,
+                                localId,
+                                newLocalName,
+                            )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
@@ -386,16 +515,17 @@ fun ImportDialog(
 fun Servers(
     ui: ScreenState,
     vm: VeloceModel,
-    onImport: () -> Unit,
+    onImport: (String?) -> Unit,
     onChosen: () -> Unit,
     onEdit: (Source?) -> Unit,
-    onEditAether: (Source, Node) -> Unit = { _, _ -> },
+    onEditNode: (Source, Node) -> Unit = { _, _ -> },
 ) {
     val p = ui.profile
     var source by rememberSaveable { mutableStateOf("") }
     var manage by rememberSaveable { mutableStateOf(false) }
     var fastFirst by rememberSaveable { mutableStateOf(false) }
     var copying by remember { mutableStateOf<Source?>(null) }
+    var creatingLocal by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var deleting by remember { mutableStateOf<Source?>(null) }
     var editing by remember { mutableStateOf<Source?>(null) }
@@ -403,7 +533,7 @@ fun Servers(
         remember(p, source) { p.sources.find { it.id == source }?.nodes ?: p.nodes }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Title("Servers", p.nodes.size.toString() + " servers in " + p.sources.size + " sources") {
-            RoundIcon(Icons.Outlined.Add, "Add servers", onImport)
+            RoundIcon(Icons.Outlined.Add, "Add servers") { onImport(null) }
         }
         Choices(listOf("Servers", "Sources"), if (manage) 1 else 0) { manage = it == 1 }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -438,7 +568,12 @@ fun Servers(
                 )
                 Text(tr(LocalLang.current, "Bring your own server"), fontSize = 20.sp)
                 Text(tr(LocalLang.current, "Add a subscription or a configuration file from your provider."), color = Mist)
-                Button(onClick = onImport) { Text(tr(LocalLang.current, "Add subscription")) }
+                Button(onClick = { onImport(null) }) {
+                    Text(tr(LocalLang.current, "Add subscription"))
+                }
+                OutlinedButton(onClick = { creatingLocal = true }) {
+                    Text(tr(LocalLang.current, "New local subscription"))
+                }
             }
         } else if (manage) {
             val remote = p.sources.filter { it.url.isNotEmpty() }
@@ -446,12 +581,20 @@ fun Servers(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 20.dp),
             ) {
-                if (remote.isNotEmpty())
-                    item {
-                        TextButton(onClick = { vm.refresh(remote) }, enabled = !ui.busy) {
-                            Text(tr(LocalLang.current, "Refresh all subscriptions"))
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (remote.isNotEmpty())
+                            TextButton(onClick = { vm.refresh(remote) }, enabled = !ui.busy) {
+                                Text(tr(LocalLang.current, "Refresh all subscriptions"))
+                            }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { creatingLocal = true }, enabled = !ui.busy) {
+                            Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(tr(LocalLang.current, "New local subscription"))
                         }
                     }
+                }
                 items(p.sources, key = { it.id }) { s ->
                     CardBox {
                         val age =
@@ -465,6 +608,7 @@ fun Servers(
                             tr(
                                 LocalLang.current,
                                 when {
+                                    s.local -> "Local subscription"
                                     s.manual -> "Manual"
                                     s.url.isEmpty() -> "Local"
                                     s.url.startsWith("http:") -> "HTTP"
@@ -486,6 +630,14 @@ fun Servers(
                                 Text(tr(LocalLang.current, "View servers"))
                             }
                             Spacer(Modifier.weight(1f))
+                            if (s.local)
+                                IconButton(onClick = { onImport(s.id) }, enabled = !ui.busy) {
+                                    Icon(
+                                        Icons.Outlined.Add,
+                                        tr(LocalLang.current, "Add configs"),
+                                        tint = tint,
+                                    )
+                                }
                             if (s.manual)
                                 IconButton(onClick = { onEdit(s) }, enabled = !ui.busy) {
                                     Icon(
@@ -550,12 +702,41 @@ fun Servers(
                     )
                 }
             }
+            val selectedLocal = p.sources.find { it.id == source && it.local }
+            if (selectedLocal != null)
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        selectedLocal.name,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    TextButton(onClick = { onImport(selectedLocal.id) }, enabled = !ui.busy) {
+                        Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(tr(LocalLang.current, "Add configs"))
+                    }
+                }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 if (filtered.isEmpty())
-                    item { Text(tr(LocalLang.current, "No matches. Try a different filter."), color = Mist) }
+                    item {
+                        Text(
+                            tr(
+                                LocalLang.current,
+                                if (selectedLocal != null)
+                                    "This local subscription is empty. Add configs one by one or as a list."
+                                else "No matches. Try a different filter.",
+                            ),
+                            color = Mist,
+                        )
+                    }
                 items(
                     if (fastFirst) filtered.sortedBy { ui.ping[it.id]?.median ?: Int.MAX_VALUE }
                     else filtered,
@@ -591,18 +772,27 @@ fun Servers(
                                 results,
                             Modifier.weight(1f).padding(horizontal = 10.dp),
                         )
-                        if (n.kind == "aether")
+                        // Every config is editable from its row, whatever
+                        // the protocol (VLESS, WireGuard, Aether, VPN, …)
+                        // and whichever subscription it belongs to; the
+                        // edit preserves its id, selection and source.
+                        val owner =
+                            p.sources.find { src -> src.nodes.any { it.id == n.id } }
+                        if (owner != null)
                             IconButton(
-                                onClick = {
-                                    p.sources
-                                        .find { src -> src.nodes.any { it.id == n.id } }
-                                        ?.let { src -> onEditAether(src, n) }
-                                },
+                                onClick = { owner?.let { src -> onEditNode(src, n) } },
                                 enabled = !ui.busy,
                             ) {
                                 Icon(
                                     Icons.Outlined.Edit,
-                                    tr(LocalLang.current, "Edit Aether settings"),
+                                    tr(
+                                        LocalLang.current,
+                                        when {
+                                            n.kind == "aether" -> "Edit Aether settings"
+                                            VpnProfiles.isVpn(n) -> "Edit VPN profile"
+                                            else -> "Edit server"
+                                        },
+                                    ),
                                     tint = tint,
                                 )
                             }
@@ -663,24 +853,69 @@ fun Servers(
             dismissButton = { TextButton(onClick = { copying = null }) { Text(tr(LocalLang.current, "Cancel")) } },
         )
     }
+    if (creatingLocal) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { creatingLocal = false },
+            title = { Text(tr(LocalLang.current, "New local subscription")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            "A named group with no URL. Add configs into it one by one or as a list.",
+                        ),
+                        color = Mist,
+                        fontSize = 13.sp,
+                    )
+                    Input(name, { name = it.take(60) }, "Name")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.createLocalSubscription(name)
+                        creatingLocal = false
+                    },
+                    enabled = name.isNotBlank(),
+                ) {
+                    Text(tr(LocalLang.current, "Create"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { creatingLocal = false }) {
+                    Text(tr(LocalLang.current, "Cancel"))
+                }
+            },
+        )
+    }
     editing?.let { s ->
         var name by remember(s.id) { mutableStateOf(s.name) }
         var url by remember(s.id) { mutableStateOf(s.url) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text(tr(LocalLang.current, "Edit subscription")) },
+            title = {
+                Text(
+                    tr(
+                        LocalLang.current,
+                        if (s.local) "Edit local subscription" else "Edit subscription",
+                    )
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Input(name, { name = it }, tr(LocalLang.current, "Name"))
-                    Input(url, { url = it }, tr(LocalLang.current, "Subscription URL"))
-                    Text(
-                        tr(
-                            LocalLang.current,
-                            "Changing the URL keeps saved servers until the next refresh.",
-                        ),
-                        color = Mist,
-                        fontSize = 13.sp,
-                    )
+                    if (!s.local) {
+                        Input(url, { url = it }, tr(LocalLang.current, "Subscription URL"))
+                        Text(
+                            tr(
+                                LocalLang.current,
+                                "Changing the URL keeps saved servers until the next refresh.",
+                            ),
+                            color = Mist,
+                            fontSize = 13.sp,
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -689,7 +924,7 @@ fun Servers(
                         vm.editSource(s, name, url)
                         editing = null
                     },
-                    enabled = url.isNotBlank(),
+                    enabled = if (s.local) name.isNotBlank() else url.isNotBlank(),
                 ) {
                     Text(tr(LocalLang.current, "Save"))
                 }

@@ -11,7 +11,7 @@
    your architecture.
 2. Open the APK and allow installation from your browser or file manager
    when Android asks.
-3. Veloce requires **Android 6.0 (API 23)** or newer. The Hiddify and
+3. Veloce requires **Android 6.0 (API 23)** or newer. The sing-box (Hiddify) and
    Aether cores are embedded in the APK — there is nothing else to
    download.
 
@@ -28,12 +28,31 @@ Veloce does not provide servers; bring your own from a provider you trust.
   image, or tap a `veloce://import` deep link.
 - **Manual server** — **Servers → + → Add manually** opens a form for any
   supported protocol, or a JSON editor for full sing-box documents.
+- **OpenConnect / OpenVPN / IKEv2** — **Servers → + → VPN** opens a form
+  for each protocol (server, username/password, certificates and more),
+  running inside the sing-box (Hiddify) core. An `.ovpn` file, a
+  strongSwan `.sswan` profile, an Apple `.mobileconfig` or an AnyConnect
+  XML profile imports directly from the **File** tab — formats are
+  detected by content, so the same tab also takes WireGuard `.conf`,
+  `.txt`, `.json`, Clash YAML, Base64 and share links.
+- **Local subscription** — a named group with no URL. Create one under
+  **Servers → Sources**, then add configs into it one by one or as a
+  list; every local import asks which local subscription it belongs to.
 - **Aether (Cloudflare WARP)** — **Servers → + → Aether** creates a named
   WARP profile with no server or config file: the bundled Aether core
   registers a free identity and scans for a gateway (MASQUE / WireGuard /
   Gool / Gool classic / MASQUE-in-MASQUE). The first connection can take
   a while; tap the power button again to cancel. Edit it any time from
   the pencil on its server row. Not available on 32-bit x86.
+- **Psiphon & chaining** — **Servers → + → Psiphon** creates a free
+  Psiphon profile, alone or chained with any server protocol or an
+  Aether profile in either direction (server/Aether after Psiphon, or
+  Psiphon after server/Aether), with an optional exit country.
+  Connecting a server or Aether profile also asks the chain direction
+  at connect time and remembers your last choice — chain Psiphon in
+  front when your server is filtered, or behind it when Psiphon is.
+- **Theme** — **Settings → Appearance** switches the whole app
+  between Dark (default) and Light; the choice is remembered.
 
 Importing works **even while connected** — you never have to disconnect
 to add, edit or refresh servers. See

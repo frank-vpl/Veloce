@@ -26,7 +26,7 @@
 ## Overview
 
 Veloce is a native Android VPN client built with Kotlin and Jetpack Compose,
-with the [sing-box (Hiddify) core](https://github.com/hiddify/hiddify-core) v6.1.1
+with the [sing-box (Hiddify) core](https://github.com/hiddify/hiddify-core) v6.2.1
 embedded directly in the app, plus the bundled
 [Aether core](https://github.com/CluvexStudio/Aether) **v2.5.0** for
 Cloudflare WARP profiles. No separate sing-box (Hiddify) or Aether installation is
@@ -40,8 +40,14 @@ with bundled geoip/geosite rule sets.
 
 ## Features
 
-- **Embedded sing-box (Hiddify) core v6.1.1 and Aether core v2.5.0** — both cores ship inside the APK as native libraries, downloaded and SHA-256-verified at build time
+- **Embedded sing-box (Hiddify) core v6.2.1 and Aether core v2.5.0** — both cores ship inside the APK as native libraries, downloaded and SHA-256-verified at build time
 - **Aether WARP profiles** — Add servers → Aether: connect through Cloudflare WARP with no server or config file; the bundled [Aether core](https://github.com/CluvexStudio/Aether) v2.5.0 (AGPL-3.0) registers a free identity and scans for a gateway (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE), editable any time from the pencil on its server row. Not available on 32-bit x86, which has no upstream Aether binary
+- **OpenConnect, OpenVPN and IKEv2 profiles** — Add servers → VPN: full form (server, flavor/transport, username/password, auth group, identities, pre-shared key, CA/client certificates, OpenVPN TLS key) running as endpoints inside the sing-box (Hiddify) core on every ABI, editable from the pencil on its server row; `.ovpn`, strongSwan `.sswan`, Apple `.mobileconfig` and AnyConnect XML profile files import from the File/Text tabs
+- **Local subscriptions** — named groups with no URL: create one, then add configs into it one by one or as a list (paste, file, QR, manual, Aether, VPN, Psiphon); every local import asks which local subscription it belongs to
+- ✏️ **Manual add & pencil edit for every protocol** — WireGuard, OpenConnect, OpenVPN and IKEv2 field by field; every server (VLESS included) editable in place
+- 🌀 **Psiphon & proxy chaining** — free Psiphon alone, or chain any server (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard, …) or Aether behind/before Psiphon, chosen at connect time or saved as a profile; exit country selectable
+- 🌗 **Dark / Light theme** — Settings → Appearance, applied app-wide and remembered
+- **One File tab for everything** — WireGuard `.conf`, OpenVPN `.ovpn`, `.txt`, `.json`, Clash `.yaml`/`.yml`, Base64, share links, SIP008 and VPN profile files are detected automatically by content
 - **Subscriptions & share links** — import profiles from URLs or pasted links
 - **Real-delay testing** — measures actual HTTPS response time through each server
 - **Smart routing** — region routing (Iran, China, Russia, Afghanistan,
@@ -89,7 +95,7 @@ see `.github/workflows/android.yml`.
 | Layer | Technology |
 | --- | --- |
 | UI | Kotlin · Jetpack Compose · Material 3 |
-| Cores | sing-box (Hiddify) Core v6.1.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) |
+| Cores | sing-box (Hiddify) Core v6.2.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) |
 | Networking | OkHttp · coroutines |
 | Build | Gradle · GitHub Actions |
 

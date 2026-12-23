@@ -15,9 +15,28 @@
 | Clash YAML | Text or File | Converts common `proxies` entries. Clash-specific rules and providers remain outside the import. |
 | VMess JSON, Xray, SIP008 | Text or File | Converts recognized VMess, vnext, servers and SIP008 entries. |
 | Aether profile | Servers → + → Aether, or native Aether JSON via Text/File | A named Cloudflare WARP profile (`type: "aether"`, stable `aether_id`, settings under `aether`) with no server or config file. The bundled Aether core v2.5.0 registers a free identity, scans for a gateway and serves loopback SOCKS5 that sing-box dials. Protocol, scan mode, IP version, MASQUE transport, noize, ECH, fragmentation, manual peer, exit location, NAT64 (Gool), tunnel DNS and keepalive are editable from the pencil on its server row; the form also scans for an endpoint and generates WARP keys. Delay tests always use the URL test. Not available on 32-bit x86. |
-| WireGuard .conf | Text, File or QR | Parses `[Interface]`/`[Peer]` (PrivateKey, Address, DNS, MTU, PublicKey, PresharedKey, Endpoint, AllowedIPs, PersistentKeepalive) into a sing-box WireGuard endpoint. The **Import WireGuard .conf** button opens the file picker and names the server after the file. Interface DNS is kept as DNS servers detouring through the endpoint. Shell hooks (PreUp/PostUp) are rejected. |
+| Psiphon profile / chain | Servers → + → Psiphon, or the chain picker at connect time | Free Psiphon (official psiphon-tunnel-core v2.0.44, Psiphon-Labs, GPL-3.0) alone, or chained with any sing-box server protocol (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard/OpenConnect/OpenVPN/IKEv2 endpoints, …) or an Aether profile, in either direction: server/Aether after Psiphon, or Psiphon after server/Aether. Exit country and Psiphon transport (automatic / CDN fronting / direct) are selectable; the pencil edits a saved profile, and connecting a server/Aether profile asks the direction each time and remembers the last choice. Psiphon runs as a child process serving loopback SOCKS5 that sing-box detours through (server-after-Psiphon) or that Aether dials through (Aether-after-Psiphon / Psiphon-after-Aether); Psiphon-after-server uses the sing-box (Hiddify) core's Psiphon outbound with the chosen server as detour, validated at save time. Delay tests always use the URL test. Child-process modes need arm64-v8a, armeabi-v7a or x86_64; there is no 32-bit x86 Psiphon binary. Psiphon carries TCP; UDP may not pass through it. |
+| WireGuard .conf | Text, File or QR | Detected by content in the File tab (no separate button); the server is named after the file. Parses `[Interface]`/`[Peer]` (PrivateKey, Address, DNS, MTU, PublicKey, PresharedKey, Endpoint, AllowedIPs, PersistentKeepalive) into a sing-box WireGuard endpoint. Interface DNS is kept as DNS servers detouring through the endpoint. Shell hooks (PreUp/PostUp) are rejected. |
+| OpenVPN .ovpn | Text or File | Detected by content and converted to a sing-box `openvpn-client` endpoint: `remote` (several become a servers list), `proto`, inline `<ca>`/`<cert>`/`<key>`/`<tls-auth>`/`<tls-crypt>`/`<tls-crypt-v2>`/`<auth-user-pass>` blocks, `cipher`, `data-ciphers`, `auth`, compression and timers. Profiles referencing external certificate files and script hooks (up/down/plugin) are rejected with an explanation. |
+| OpenConnect / IKEv2 profile files | Text or File | AnyConnect XML profiles (HostName/HostAddress/UserGroup) become `openconnect` endpoints; strongSwan `.sswan` JSON and Apple `.mobileconfig` IKEv2 payloads become `ikev2-client` endpoints. Missing credentials can be filled in afterwards from the pencil on the server row. |
+| OpenConnect, OpenVPN, IKEv2 form | Servers → + → VPN | A full form per protocol (server, port, flavor/transport, username/password, auth group, server/client identity, pre-shared key, CA and client certificates, OpenVPN cipher/auth/TLS key) stored as a sing-box endpoint and validated by the core before saving. The pencil on the server row reopens it prefilled. |
 
 Limits are 4 MiB per document, 1,500 unique endpoints per source and 3,000 stored entries overall. The importer removes exact duplicates within a source and displays skipped counts. An entirely failed refresh retains the previous list. A partially successful refresh replaces the list with the parsed entries. A selected server that disappears requires a new selection.
+
+## Local subscriptions
+
+A **local subscription** is a named group with no URL that you fill by
+hand. Create one from **Servers → Sources → New local subscription**,
+or name a new one while importing. Every local import — pasted text,
+a file, a QR code, the manual form, an Aether or Psiphon profile or a VPN
+profile — asks which local subscription the config goes into; remote
+URL subscriptions are their own source and never ask. Inside a local
+subscription's tab (its chip in the server list, or **Add configs** on
+its Sources card) you can add configs one by one or as a whole list;
+re-importing a config that is already there updates it instead of
+duplicating it. Local subscriptions can be renamed and deleted like
+other sources, and each config keeps its pencil edit. Profiles saved
+before local subscriptions existed keep working exactly as they were.
 
 ## Protocol coverage
 
@@ -31,7 +50,8 @@ Limits are 4 MiB per document, 1,500 unique endpoints per source and 3,000 store
 | HTTP, HTTPS, SOCKS4, SOCKS4a, SOCKS5 | Text with explicit proxy port or native JSON. Optional user and password. | A plain HTTP or SOCKS link does not encrypt the transport to the proxy. Use URL mode for a subscription. |
 | SSH, Snell and ShadowTLS | Basic URI conversion and native fields | URI SSH expects a pinned host key. ShadowTLS typically needs a detour chain in Config. |
 | WireGuard | .conf file/text/QR, WG link, single-peer Clash and native endpoint JSON | Uses a userspace endpoint. Android system interfaces and kernel changes are excluded. |
-| Tailscale, OpenConnect, OpenVPN client, IKEv2 client, SSTP client and MASQUE client | Endpoint form or JSON when present in the compiled schema | Availability depends on build tags, platform support, inline credentials and interactive authentication requirements. |
+| OpenConnect, OpenVPN client, IKEv2 client | Add servers → VPN form, .ovpn/.sswan/.mobileconfig/AnyConnect profile files, or endpoint JSON | Run as endpoints inside the bundled sing-box (Hiddify) core on every ABI (arm64-v8a, armeabi-v7a, x86_64, x86); no extra binary. Only the selected VPN endpoint is included in the tunnel config, so connecting never authenticates to every saved VPN at once. Delay tests always use the URL test, one profile at a time; while connected, other VPN profiles ask for a disconnect first. Interactive/SSO authentication that needs a browser is not driven by the form — use a cookie/token endpoint JSON via Add manually where the core supports it. |
+| Tailscale, SSTP client and MASQUE client | Endpoint form or JSON when present in the compiled schema | Availability depends on build tags, platform support, inline credentials and interactive authentication requirements. |
 | Selector, URLTest, Direct and Block | Named outbounds inside a reviewed Config | A group is not an individual test target. |
 | NaiveProxy, Tor, Bridge, server endpoints and services | Require additional runtimes, privileged features or a server-oriented build | The default build does not provide these runtimes. For an Android environment with the required Cronet toolchain, WITH_NAIVE=1 adds the Naive outbound tag when binding the AAR. |
 
@@ -39,7 +59,7 @@ The manual editor uses the schema from the bundled version. A displayed field do
 
 ## Manual server
 
-Choose **Server**, select the protocol, enter credentials and expand TLS, transport or multiplex fields as needed. Empty fields defer to the core. Use **Show all optional fields** for dial options. Use JSON for union types, maps, complex lists or a full client document. Switch back to Form to inspect a supported object. Save creates an encrypted manual source that can be edited in Sources.
+Choose **Server**, select the protocol, enter credentials and expand TLS, transport or multiplex fields as needed. Choose **Endpoint** to create WireGuard, OpenConnect, OpenVPN or IKEv2 manually, field by field (WireGuard addresses and allowed IPs are comma-separated lists; certificates are PEM lines). Every server row, whatever its protocol — VLESS included — and whichever subscription it came from, has a pencil button that opens its full form and saves in place, preserving its id, the current selection and its subscription assignment; editing a subscription server warns that the next refresh may overwrite the change. Empty fields defer to the core. Use **Show all optional fields** for dial options. Use JSON for union types, maps, complex lists or a full client document. Switch back to Form to inspect a supported object. Save asks which local subscription the profile belongs to (or creates a new named one) and stores it encrypted there; the pencil on its server row edits it in place.
 
 The following documentation addresses and sample credentials do not connect to a real provider.
 

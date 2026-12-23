@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   build:
-    name: Fetch Hiddify and Aether cores, test Kotlin and build unsigned APK
+    name: Fetch sing-box (Hiddify) and Aether cores, test Kotlin and build unsigned APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -48,18 +48,18 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;$ANDROID_BUILD_TOOLS" || true
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
-      - name: Cache Hiddify core
+      - name: Cache sing-box (Hiddify) core
         id: core-cache
         uses: actions/cache@v4
         with:
           path: app/libs/hiddify-core.aar
-          key: hiddify-core-v6.1.1
-      - name: Download Hiddify core
+          key: hiddify-core-v6.2.1
+      - name: Download sing-box (Hiddify) core
         if: steps.core-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p app/libs
           curl --fail --location --retry 3 --max-time 600 \
-            https://github.com/hiddify/hiddify-core/releases/download/v6.1.1/hiddify-lib-android.tar.gz \
+            https://github.com/hiddify/hiddify-core/releases/download/v6.2.1/hiddify-lib-android.tar.gz \
             -o "$RUNNER_TEMP/hiddify-lib-android.tar.gz"
           tar xzf "$RUNNER_TEMP/hiddify-lib-android.tar.gz" -C app/libs
           ls -lh app/libs/hiddify-core.aar
@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/src/main/jniLibs
-          key: aether-core-v2.5.0
+          key: aether-core-v2.5.0-psiphon
       - name: Download Aether core
         if: steps.aether-cache.outputs.cache-hit != 'true'
         run: bash scripts/aether.sh
@@ -76,7 +76,7 @@ jobs:
         run: |
           CODE=$(echo "${{ inputs.version }}" | tr -d .)
           gradle --no-daemon --stacktrace -PveloceVersion=${{ inputs.version }} -PveloceCode=$CODE :app:testDebugUnitTest :app:assembleRelease
-      - name: Verify Aether core in APKs
+      - name: Verify Aether and Psiphon cores in APKs
         run: |
           python3 - <<'PY'
           import glob, zipfile
@@ -96,6 +96,17 @@ jobs:
                   assert sorted(aether) == sorted(expect.values()), aether
               if "-x86-" in apk:
                   assert aether == [], aether
+              psiphon = [n for n in names if n.endswith("libpsiphon.so")]
+              print(apk, psiphon)
+              for abi, path in expect.items():
+                  if f"-{abi}-" in apk:
+                      assert psiphon == [path.replace("libaether", "libpsiphon")], (apk, psiphon)
+              if "-universal-" in apk:
+                  assert sorted(psiphon) == sorted(
+                      p.replace("libaether", "libpsiphon") for p in expect.values()
+                  ), psiphon
+              if "-x86-" in apk:
+                  assert psiphon == [], psiphon
           PY
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4

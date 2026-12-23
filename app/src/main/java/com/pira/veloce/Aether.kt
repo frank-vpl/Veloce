@@ -612,17 +612,56 @@ object AetherRuntime {
         check(problem.isEmpty()) { problem }
         val unavailable = Aether.unavailableReason(c)
         check(unavailable.isEmpty()) { unavailable }
-        val (dir, probeDir) = stateDir(c, probeCopy)
-        val port = freePort()
-        val session =
-            spawn(
+        return startChild(c, node, probeCopy, cancel, register, "Aether") { dir ->
+            val port = freePort()
+            settings.args(port, File(dir, "aether.toml").absolutePath) to port
+        }
+    }
+
+    // Psiphon profiles run the same child process (the Aether core
+    // driving the official psiphon-tunnel-core helper), with the
+    // partner Aether profile's settings for the Aether chain modes.
+    private fun startPsiphon(
+        c: Context,
+        node: Node,
+        partner: Node?,
+        probeCopy: Boolean,
+        cancel: AtomicBoolean,
+        register: (AetherSession?) -> Unit,
+    ): AetherSession {
+        val settings = Psiphon.settingsOf(node)
+        val problem = Psiphon.error(settings)
+        check(problem.isEmpty()) { problem }
+        if (settings.needsAether)
+            check(partner != null && Aether.isAether(partner)) {
+                "The Aether profile for this Psiphon chain was not found. Edit the profile and choose it again."
+            }
+        val unavailable = Psiphon.unavailableReason(c, settings)
+        check(unavailable.isEmpty()) { unavailable }
+        return startChild(c, node, probeCopy, cancel, register, "Psiphon") { dir ->
+            Psiphon.childArgs(
                 c,
-                settings.args(port, File(dir, "aether.toml").absolutePath),
-                dir,
-                port,
-                node.id,
-                probeDir,
+                settings,
+                partner,
+                freePort(),
+                freePort(),
+                File(dir, "aether.toml").absolutePath,
             )
+        }
+    }
+
+    private fun startChild(
+        c: Context,
+        node: Node,
+        probeCopy: Boolean,
+        cancel: AtomicBoolean,
+        register: (AetherSession?) -> Unit,
+        label: String,
+        build: (File) -> Pair<List<String>, Int>,
+    ): AetherSession {
+        val (dir, probeDir) = stateDir(c, probeCopy)
+        val (args, port) = build(dir)
+        val session = spawn(c, args, dir, port, node.id, probeDir)
         register(session)
         val started = System.currentTimeMillis()
         try {
@@ -632,15 +671,15 @@ object AetherRuntime {
                     val log = session.lastLog()
                     error(
                         if (log.isEmpty())
-                            "Aether stopped during startup. Check the network and profile settings."
-                        else "Aether stopped during startup: $log"
+                            "$label stopped during startup. Check the network and profile settings."
+                        else "$label stopped during startup: $log"
                     )
                 }
                 if (socksReady(port)) return session
                 if (System.currentTimeMillis() - started > Aether.READY_TIMEOUT_MS) {
                     val log = session.lastLog()
                     error(
-                        "Aether did not find a working gateway in time. Try another protocol or scan mode." +
+                        "$label did not find a working gateway in time. Try another protocol or scan mode." +
                             if (log.isEmpty()) "" else " Last log: $log"
                     )
                 }
@@ -663,10 +702,12 @@ object AetherRuntime {
 
     fun resetProbeCancel() = probeCancel.set(false)
 
-    fun startTunnel(c: Context, node: Node): Int {
+    fun startTunnel(c: Context, node: Node, partner: Node? = null): Int {
         stopTunnel()
         val session =
-            start(c, node, Aether.settingsOf(node), false, connectCancel) { tunnel = it }
+            if (Psiphon.isPsiphon(node))
+                startPsiphon(c, node, partner, false, connectCancel) { tunnel = it }
+            else start(c, node, Aether.settingsOf(node), false, connectCancel) { tunnel = it }
         tunnel = session
         Thread {
                 while (session.alive()) Thread.sleep(500)
@@ -800,9 +841,11 @@ object AetherRuntime {
 
     // Delay-test probe: ephemeral identity copy beside any live
     // session; the caller measures a URL request through its SOCKS5.
-    fun startProbe(c: Context, node: Node): AetherSession {
+    fun startProbe(c: Context, node: Node, partner: Node? = null): AetherSession {
         val session =
-            start(c, node, Aether.settingsOf(node), true, probeCancel) { probe = it }
+            if (Psiphon.isPsiphon(node))
+                startPsiphon(c, node, partner, true, probeCancel) { probe = it }
+            else start(c, node, Aether.settingsOf(node), true, probeCancel) { probe = it }
         probe = session
         return session
     }
