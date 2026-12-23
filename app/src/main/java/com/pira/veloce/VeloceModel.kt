@@ -209,22 +209,6 @@ Core.coreVersion(app)
         )
     }
 
-    // Persist the connect-time Psiphon chain choice without a toast,
-    // then connect with it.
-    fun saveChain(mode: String, region: String, after: () -> Unit) {
-        change(
-            "Could not save the Psiphon chain choice.",
-            { p ->
-                p.copy(
-                    policy =
-                        p.policy.copy(chainMode = mode, chainRegion = region)
-                ) to null
-            },
-            after,
-            allowConnected = true,
-        )
-    }
-
     fun select(id: String, after: () -> Unit) {
         val wasConnected = Tunnel.live.value.phase == Phase.ON
         change(
@@ -285,6 +269,23 @@ Core.coreVersion(app)
             "Could not remove the source.",
             { p -> p.copy(sources = p.sources.filterNot { it.id == src.id }) to "Source removed" },
         )
+
+    // Delete one config from its edit dialog (confirmed there).
+    // Deleting the config the tunnel is running stops the tunnel
+    // first; every other config and source stays as it was.
+    fun removeNode(source: Source, node: Node) {
+        if (
+            Tunnel.live.value.phase != Phase.OFF &&
+                (state.value.profile.selected == node.id ||
+                    Tunnel.live.value.id == node.id)
+        )
+            Tunnel.stop(app)
+        change(
+            "Could not delete this config.",
+            { p -> p.withoutNode(source, node) to "Config deleted" },
+            allowConnected = true,
+        )
+    }
 
     private fun limited(input: InputStream): String {
         val buf = ByteArray(8192)
@@ -524,6 +525,36 @@ Core.coreVersion(app)
                 state.update { it.copy(imports = it.imports + 1) }
                 if (wasConnected && previous != null) Tunnel.reconnect(app)
             },
+            allowConnected = true,
+        )
+    }
+
+    // Save the username/password asked at connect time for an
+    // OpenVPN profile that had none (auth-user-pass .ovpn import).
+    // The endpoint is validated by the core parser before storing,
+    // and every other imported field is kept as-is.
+    fun saveOpenVpnCredentials(
+        node: Node,
+        username: String,
+        password: String,
+        after: () -> Unit,
+    ) {
+        change(
+            "Invalid VPN profile. Check the server and credentials.",
+            { p ->
+                val source =
+                    p.sources.firstOrNull { s -> s.nodes.any { it.id == node.id } }
+                check(source != null)
+                val saved = VpnProfiles.withCredentials(node, username, password)
+                Core.manualNode(
+                    app,
+                    VpnProfiles.endpointJson(saved),
+                    "endpoint",
+                    saved.name,
+                )
+                p.replacingNode(source, node, saved) to null
+            },
+            after,
             allowConnected = true,
         )
     }

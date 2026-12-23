@@ -805,11 +805,6 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 }
             }
             Toggle("Motion", "Animate the home screen", d.motion) { d = d.copy(motion = it) }
-            Toggle(
-                "Ask Psiphon chain on connect",
-                "Show the chain picker every time you connect; off reuses your last choice",
-                d.chainAsk,
-            ) { d = d.copy(chainAsk = it) }
         }
         Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent, theme = d.theme) }
         Text(

@@ -48,9 +48,10 @@ Veloce does not provide servers; bring your own from a provider you trust.
   Psiphon profile, alone or chained with any server protocol or an
   Aether profile in either direction (server/Aether after Psiphon, or
   Psiphon after server/Aether), with an exit country picked from a select box (Automatic by default).
-  Connecting a server or Aether profile also asks the chain direction
-  at connect time and remembers your last choice — chain Psiphon in
-  front when your server is filtered, or behind it when Psiphon is.
+  The chain direction is chosen only in this saved Psiphon profile —
+  connecting a server or Aether profile never asks and connects
+  directly. Chain Psiphon in front when your server is filtered, or
+  behind it when Psiphon is.
 - **Theme** — **Settings → Appearance** switches the whole app
   between Dark (default) and Light; the choice is remembered.
   Settings never require disconnecting: appearance and language apply

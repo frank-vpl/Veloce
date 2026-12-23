@@ -63,13 +63,13 @@ class PsiphonTest {
     @Test
     fun appearanceSettingsDoNotTouchTunnel() {
         val base = Policy()
-        // Theme, language, accent, motion, update checks, delay-test
-        // options and the Psiphon chain question apply live while
-        // connected, with no reconnect.
+        // Theme, language, accent, motion, update checks and
+        // delay-test options apply live while connected, with no
+        // reconnect.
         assertTrue(base.tunnelConfigEquals(base.copy(theme = "light")))
         assertTrue(base.tunnelConfigEquals(base.copy(language = "fa")))
         assertTrue(base.tunnelConfigEquals(base.copy(accent = 2, motion = false)))
-        assertTrue(base.tunnelConfigEquals(base.copy(autoUpdate = true, chainAsk = false)))
+        assertTrue(base.tunnelConfigEquals(base.copy(autoUpdate = true)))
         assertTrue(
             base.tunnelConfigEquals(
                 base.copy(testType = "tcp", probeTimeout = 3, warmDelay = true)
@@ -86,16 +86,22 @@ class PsiphonTest {
     }
 
     @Test
-    fun themeAndChainPolicyRoundTrip() {
-        val p = Policy(theme = "light", chainMode = "server-after", chainRegion = "DE")
+    fun themePolicyRoundTrip() {
+        val p = Policy(theme = "light")
         val read = Policy.read(p.json())
         assertEquals("light", read.theme)
-        assertEquals("server-after", read.chainMode)
-        assertEquals("DE", read.chainRegion)
-        // Older profiles have no theme/chain fields: dark, no chain.
-        val old = p.json().apply { remove("theme"); remove("chainMode"); remove("chainRegion") }
+        // Older profiles have no theme field (dark), and the removed
+        // connect-time Psiphon chain fields are simply ignored.
+        val old =
+            p.json().apply {
+                remove("theme")
+                put("chainMode", "server-after")
+                put("chainRegion", "DE")
+                put("chainAsk", true)
+            }
         val migrated = Policy.read(old)
         assertEquals("dark", migrated.theme)
-        assertEquals("off", migrated.chainMode)
+        assertFalse(migrated.json().has("chainMode"))
+        assertFalse(migrated.json().has("chainAsk"))
     }
 }

@@ -1,8 +1,8 @@
-// Psiphon profile form and the connect-time chain picker. The same
-// form adds a profile (Add servers → Psiphon) and edits one (the
-// pencil on its server row). At connect time the picker asks which
-// direction the selected server/Aether profile chains with Psiphon,
-// through Psiphon's local SOCKS5 port and sing-box detours.
+// Psiphon profile form. The same form adds a profile (Add servers
+// → Psiphon) and edits one (the pencil on its server row). The
+// chain direction is chosen here, in the saved profile only —
+// connecting never asks. Chains run through Psiphon's local SOCKS5
+// port and sing-box detours.
 package com.pira.veloce
 
 import androidx.compose.foundation.*
@@ -282,92 +282,10 @@ fun PsiphonDialog(
             ) {
                 Text(tr(LocalLang.current, if (busy) "Checking…" else "Save changes"))
             }
+            DeleteConfigButton(node.name, enabled = !busy) {
+                vm.removeNode(source, node)
+                dismiss()
+            }
         }
     }
-}
-
-// Connect-time picker: which config goes behind/before Psiphon, or
-// none. The last choice is preselected and persisted by the caller.
-@Composable
-fun ChainPickerDialog(
-    selected: Node,
-    policy: Policy,
-    onPick: (mode: String, region: String) -> Unit,
-    dismiss: () -> Unit,
-) {
-    val options =
-        listOf("off" to "No Psiphon chain") +
-            when {
-                Aether.isAether(selected) ->
-                    listOf(
-                        "aether-after" to "Aether after Psiphon",
-                        "psiphon-aether" to "Psiphon after Aether",
-                        "alone" to "Psiphon alone",
-                    )
-                else ->
-                    listOf(
-                        "server-after" to "Server after Psiphon",
-                        "psiphon-after" to "Psiphon after server",
-                        "alone" to "Psiphon alone",
-                    )
-            }
-    var mode by remember(selected.id) {
-        mutableStateOf(
-            policy.chainMode.takeIf { last -> options.any { it.first == last } } ?: "off"
-        )
-    }
-    var region by remember(selected.id) { mutableStateOf(policy.chainRegion) }
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(tr(LocalLang.current, "Connect with Psiphon?")) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    tr(LocalLang.current, "Selected:") + " " + selected.name +
-                        " · " + selected.displayKind,
-                    color = Mist,
-                    fontSize = 13.sp,
-                )
-                options.forEach { (value, label) ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                if (mode == value) tint.copy(.20f) else Panel
-                            )
-                            .clickable { mode = value }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(mode == value, { mode = value })
-                        Column(Modifier.weight(1f)) {
-                            Text(tr(LocalLang.current, label), fontSize = 15.sp)
-                            if (value != "off")
-                                Text(
-                                    tr(LocalLang.current, psiphonModeDesc(value)),
-                                    color = Mist,
-                                    fontSize = 12.sp,
-                                    lineHeight = 17.sp,
-                                )
-                        }
-                    }
-                }
-                if (mode != "off")
-                    PsiphonCountryPick(region, enabled = true) { region = it }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onPick(mode, region) }) {
-                Text(tr(LocalLang.current, "Connect"))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = dismiss) {
-                Text(tr(LocalLang.current, "Cancel"))
-            }
-        },
-    )
 }

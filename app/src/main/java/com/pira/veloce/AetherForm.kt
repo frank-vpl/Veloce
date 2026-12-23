@@ -463,6 +463,10 @@ fun AetherDialog(
             ) {
                 Text(tr(LocalLang.current, if (busy) "Checking…" else "Save changes"))
             }
+            DeleteConfigButton(node.name, enabled = !busy) {
+                vm.removeNode(source, node)
+                dismiss()
+            }
         }
     }
 }

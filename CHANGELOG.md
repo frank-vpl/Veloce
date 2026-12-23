@@ -16,6 +16,40 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.28] - 2026-12-23
+
+### Fixed
+- **OpenVPN `.ovpn` import with `auth-user-pass`**: provider profiles
+  with a legacy `cipher` line (for example `cipher AES-256-CBC`) and
+  the negotiated list in `setenv opt data-ciphers …` failed with
+  "Import failed", because the converter passed the cipher to the
+  core as a TLS-mode `cipher`, which only static-key mode accepts.
+  The list now becomes `data_ciphers` and the cipher line its
+  `data_ciphers_fallback`, for both UDP and TCP profiles. A profile
+  without saved credentials imports as-is; connecting asks for the
+  username and password first, saves them in the encrypted profile
+  storage, and they stay editable from the pencil on the server row
+  (which also keeps the imported data ciphers, fallback,
+  `explicit-exit-notify` and `remote-cert-tls` instead of dropping
+  them). The connect prompt and the new data-cipher fields are
+  translated in all six interface languages.
+
+### Added
+- **Delete a config from its edit dialog**: every pencil edit screen
+  (manual, OpenVPN/OpenConnect/IKEv2, Aether and Psiphon profiles)
+  now has a "Delete this config" button with a confirmation dialog.
+  Deleting the config the tunnel is running stops the tunnel first;
+  a subscription config may come back on the next refresh, which the
+  confirmation says. Translated in all six interface languages.
+
+### Removed
+- **No Psiphon chain question on connect**: connecting a server or
+  Aether profile no longer opens the chain picker, and the "Ask
+  Psiphon chain on connect" settings toggle is gone. The chain
+  direction is chosen only in the saved Psiphon profile (Add servers
+  → Psiphon, pencil to edit); every other profile connects directly
+  as saved. A chain choice remembered by an older version is ignored.
+
 ## [1.0.27] - 2026-12-23
 
 ### Changed

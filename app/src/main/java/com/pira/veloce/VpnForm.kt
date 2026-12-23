@@ -240,8 +240,19 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
             set(value.copy(password = it))
         }
         if (value.protocol == "openvpn-client") {
-            VpnText("Data cipher (optional)", value.cipher, enabled) {
+            VpnText(
+                "Data ciphers (optional, colon-separated)",
+                value.cipher,
+                enabled,
+            ) {
                 set(value.copy(cipher = it))
+            }
+            VpnText(
+                "Data cipher fallback (optional)",
+                value.cipherFallback,
+                enabled,
+            ) {
+                set(value.copy(cipherFallback = it))
             }
             VpnText("Auth digest (optional)", value.auth, enabled) {
                 set(value.copy(auth = it))
@@ -370,6 +381,66 @@ fun VpnDialog(
             ) {
                 Text(tr(LocalLang.current, if (busy) "Checking…" else "Save changes"))
             }
+            DeleteConfigButton(node.name, enabled = !busy) {
+                vm.removeNode(source, node)
+                dismiss()
+            }
         }
     }
+}
+
+// Connect-time prompt for an OpenVPN profile that has no saved
+// username/password yet (the usual auth-user-pass .ovpn import).
+// Saving keeps every other imported field; the credentials stay
+// editable later from the pencil on the server row.
+@Composable
+fun OpenVpnCredentialsDialog(
+    node: Node,
+    enabled: Boolean,
+    dismiss: () -> Unit,
+    confirm: (String, String) -> Unit,
+) {
+    var username by remember(node.id) {
+        mutableStateOf(VpnProfiles.usernameOf(node))
+    }
+    var password by remember(node.id) {
+        mutableStateOf(VpnProfiles.passwordOf(node))
+    }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = {
+            Text(tr(LocalLang.current, "OpenVPN username and password"))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    tr(
+                        LocalLang.current,
+                        "This OpenVPN profile needs a username and password to connect. They are saved in the encrypted profile storage on this device, and you can change them later with the pencil on its server row.",
+                    ),
+                    color = Mist,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                )
+                VpnText("Username", username, enabled) { username = it }
+                VpnText("Password", password, enabled, secret = true) {
+                    password = it
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = enabled && username.isNotBlank() &&
+                    password.isNotEmpty(),
+                onClick = { confirm(username, password) },
+            ) {
+                Text(tr(LocalLang.current, "Connect"))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = dismiss) {
+                Text(tr(LocalLang.current, "Cancel"))
+            }
+        },
+    )
 }

@@ -134,14 +134,6 @@ data class Policy(
     val lanPassword: String = "",
     val language: String = "en",
     val theme: String = "dark", // dark | light
-    // Last Psiphon chain chosen at connect time, preselected in the
-    // picker next time: off | alone | server-after | psiphon-after |
-    // aether-after | psiphon-aether.
-    val chainMode: String = "off",
-    val chainRegion: String = "",
-    // Ask the chain direction on every connect; off reuses the last
-    // saved chainMode/chainRegion without showing the picker.
-    val chainAsk: Boolean = true,
 ) {
     fun json() =
         JSONObject()
@@ -179,14 +171,11 @@ data class Policy(
             .put("LANPassword", lanPassword)
             .put("language", language)
             .put("theme", theme)
-            .put("chainMode", chainMode)
-            .put("chainRegion", chainRegion)
-            .put("chainAsk", chainAsk)
 
     // True when [other] would build the same running tunnel, so a
     // settings save while connected needs no reconnect. Appearance
     // (theme, accent, motion), language, update checks, delay-test
-    // options and the Psiphon chain question never touch the tunnel;
+    // options never touch the tunnel;
     // DNS, routing, per-app mode, transport and LAN sharing do.
     fun tunnelConfigEquals(other: Policy): Boolean =
         dns == other.dns &&
@@ -300,9 +289,6 @@ data class Policy(
                 j.optString("LANPassword", ""),
                 j.optString("language", "en"),
                 j.optString("theme", "dark"),
-                j.optString("chainMode", "off"),
-                j.optString("chainRegion", ""),
-                j.optBoolean("chainAsk", true),
             )
         }
     }
@@ -399,3 +385,36 @@ internal fun Profile.replacingNode(
     )
 }
 
+
+// Remove one config from its source (delete in the edit dialog).
+// A local subscription group stays even when it becomes empty; a
+// one-config source with no URL goes away with its config. When the
+// deleted config was selected, the first remaining config in the
+// same source (else anywhere) becomes the selection.
+internal fun Profile.withoutNode(source: Source, node: Node): Profile {
+    val nextSources =
+        sources.mapNotNull { s ->
+            if (s.id != source.id) s
+            else {
+                val remaining = s.nodes.filterNot { it.id == node.id }
+                if (remaining.isEmpty() && !s.local && s.url.isBlank()) null
+                else
+                    s.copy(
+                        nodes = remaining,
+                        updated = System.currentTimeMillis(),
+                    )
+            }
+        }
+    val stillThere = nextSources.any { s -> s.nodes.any { it.id == node.id } }
+    val nextSelected =
+        when {
+            selected != node.id || stillThere -> selected
+            else ->
+                nextSources.firstOrNull { it.id == source.id }
+                    ?.nodes?.firstOrNull()?.id
+                    ?: nextSources.firstOrNull { it.nodes.isNotEmpty() }
+                        ?.nodes?.firstOrNull()?.id
+                    ?: ""
+        }
+    return copy(sources = nextSources, selected = nextSelected)
+}

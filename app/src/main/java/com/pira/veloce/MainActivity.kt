@@ -116,7 +116,7 @@ fun Veloce(vm: VeloceModel) {
     var editingAether by remember { mutableStateOf<Pair<Source, Node>?>(null) }
     var editingVpn by remember { mutableStateOf<Pair<Source, Node>?>(null) }
     var editingPsiphon by remember { mutableStateOf<Pair<Source, Node>?>(null) }
-    var chainPicker by remember { mutableStateOf(false) }
+    var credentialPrompt by remember { mutableStateOf<Node?>(null) }
     var editingNode by remember { mutableStateOf<Node?>(null) }
     var importLocalId by remember { mutableStateOf<String?>(null) }
     var manualLocalId by remember { mutableStateOf<String?>(null) }
@@ -188,6 +188,18 @@ fun Veloce(vm: VeloceModel) {
     fun add(localId: String? = null) {
         importLocalId = localId
         importing = true
+    }
+    // The connect flow after any credential prompt: plain-link
+    // warning, or straight to connecting. There is no Psiphon chain
+    // question at connect time; the chain direction lives only in
+    // the saved Psiphon profile.
+    fun proceedConnect() {
+        when {
+            chosen == null ->
+                if (ui.profile.nodes.isEmpty()) add() else tab = 1
+            chosen.plain -> plainDialog = true
+            else -> connect()
+        }
     }
     LaunchedEffect(ui.message) {
         ui.message?.let {
@@ -356,21 +368,17 @@ fun Veloce(vm: VeloceModel) {
                                                 Phase.ON,
                                                 Phase.STARTING -> Tunnel.stop(c)
                                                 Phase.OFF ->
-                                                    when {
-                                                        chosen == null ->
-                                                            if (ui.profile.nodes.isEmpty()) add()
-                                                            else tab = 1
-                                                        chosen.plain -> plainDialog = true
-                                                        // A saved Psiphon profile
-                                                        // connects as saved; every
-                                                        // other server/Aether pick
-                                                        // asks the chain direction.
-                                                        Psiphon.isPsiphon(chosen) ->
-                                                            connect()
-                                                        ui.profile.policy.chainAsk ->
-                                                            chainPicker = true
-                                                        else -> connect()
-                                                    }
+                                                    // An OpenVPN profile
+                                                    // without saved
+                                                    // credentials (an
+                                                    // auth-user-pass .ovpn)
+                                                    // asks for them first,
+                                                    // then connects.
+                                                    if (chosen != null &&
+                                                        VpnProfiles.needsCredentials(chosen)
+                                                    )
+                                                        credentialPrompt = chosen
+                                                    else proceedConnect()
                                                 else -> Unit
                                             }
                                         },
@@ -480,17 +488,18 @@ fun Veloce(vm: VeloceModel) {
                     editingPsiphon = null
                 }
             }
-            if (chainPicker && chosen != null)
-                ChainPickerDialog(
-                    chosen,
-                    ui.profile.policy,
-                    onPick = { mode, region ->
-                        chainPicker = false
-                        // Persist the last choice, then connect with it.
-                        vm.saveChain(mode, region) { connect() }
-                    },
-                    dismiss = { chainPicker = false },
-                )
+            credentialPrompt?.let { node ->
+                OpenVpnCredentialsDialog(
+                    node,
+                    enabled = !ui.busy,
+                    dismiss = { credentialPrompt = null },
+                ) { username, password ->
+                    credentialPrompt = null
+                    vm.saveOpenVpnCredentials(node, username, password) {
+                        proceedConnect()
+                    }
+                }
+            }
             if (plainDialog)
                 AlertDialog(
                     onDismissRequest = { plainDialog = false },
@@ -518,13 +527,7 @@ fun Veloce(vm: VeloceModel) {
                         TextButton(
                             onClick = {
                                 plainDialog = false
-                                if (
-                                    chosen != null &&
-                                        (Psiphon.isPsiphon(chosen) ||
-                                            !ui.profile.policy.chainAsk)
-                                )
-                                    connect()
-                                else chainPicker = true
+                                connect()
                             }
                         ) {
                             Text(tr(LocalLang.current, "Continue"))

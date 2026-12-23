@@ -199,39 +199,12 @@ class TunnelService : VpnService(), CorePlatform {
                 // button cancels), then sing-box dials its loopback
                 // SOCKS5. Our own UID is excluded from the VPN in
                 // openTun, so its traffic goes direct.
-                // Connect-time Psiphon chain: the picker saved the
-                // chosen direction in the policy; the selected server
-                // or Aether profile becomes the other hop of an
-                // ephemeral Psiphon chain node. A saved Psiphon
-                // profile connects exactly as it was saved.
-                val effective =
-                    if (
-                        policy.chainMode != "off" && !Psiphon.isPsiphon(selected) &&
-                            policy.chainMode in Psiphon.MODES &&
-                            // The direction must fit the selected hop:
-                            // server chains need a sing-box server,
-                            // Aether chains an Aether profile.
-                            (policy.chainMode == "alone" ||
-                                (Aether.isAether(selected) &&
-                                    policy.chainMode in
-                                        setOf("aether-after", "psiphon-aether")) ||
-                                (Psiphon.isServerPartner(selected) &&
-                                    policy.chainMode in
-                                        setOf("server-after", "psiphon-after")))
-                    )
-                        Psiphon.node(
-                            selected.name,
-                            PsiphonSettings(
-                                mode = policy.chainMode,
-                                region = policy.chainRegion,
-                                partnerId =
-                                    if (policy.chainMode == "alone") ""
-                                    else selected.id,
-                                partnerName = selected.name,
-                            ),
-                            "chain:" + selected.id,
-                        )
-                    else selected
+                // The selected profile connects exactly as saved.
+                // A Psiphon chain exists only as a saved Psiphon
+                // profile (its direction is chosen in that profile);
+                // connecting a server or Aether profile never asks
+                // and never wraps it in an ephemeral chain.
+                val effective = selected
                 val partner =
                     if (Psiphon.isPsiphon(effective))
                         profile.nodes.find {

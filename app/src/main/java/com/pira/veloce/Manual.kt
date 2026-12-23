@@ -784,6 +784,14 @@ fun ManualDialog(
                     tr(LocalLang.current, if (busy) "Checking…" else "Validate and save")
                 )
             }
+            // Editing an existing config can also delete it (with
+            // confirmation); adding a new one has nothing to delete.
+            val editingNode = previousNode ?: previous?.nodes?.singleOrNull()
+            if (previous != null && editingNode != null)
+                DeleteConfigButton(editingNode.name, enabled = !busy) {
+                    vm.removeNode(previous, editingNode)
+                    dismiss()
+                }
             }
         }
     }

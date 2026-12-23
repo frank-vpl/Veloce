@@ -31,7 +31,12 @@ data class VpnSettings(
     val tlsKey: String = "", // OpenVPN tls-auth / tls-crypt key (optional)
     val tlsKeyType: String = "tls_crypt", // tls_auth | tls_crypt | tls_crypt_v2
     val tlsKeyDirection: String = "", // tls-auth key direction: "" | client | server
-    val cipher: String = "", // OpenVPN data cipher (optional)
+    // OpenVPN data ciphers, colon-separated (optional). This is the
+    // TLS-mode data_ciphers list, never the static_key-only cipher.
+    val cipher: String = "",
+    val cipherFallback: String = "", // OpenVPN data_ciphers_fallback
+    val explicitExitNotify: Int = 0, // OpenVPN explicit-exit-notify
+    val remoteCertTls: String = "", // OpenVPN remote-cert-tls
     val auth: String = "", // OpenVPN auth digest (optional)
     val insecure: Boolean = false, // OpenConnect: skip server certificate check
 )
@@ -141,9 +146,25 @@ object VpnProfiles {
                 if (s.network != "udp") out.put("network", s.network)
                 if (s.username.isNotBlank()) out.put("username", s.username.trim())
                 if (s.password.isNotEmpty()) out.put("password", s.password)
-                if (s.cipher.isNotBlank()) out.put("cipher", s.cipher.trim())
+                // TLS mode takes data_ciphers/data_ciphers_fallback;
+                // a bare "cipher" there is rejected by the core (it is
+                // static_key-only), which broke .ovpn import.
+                val dataCiphers =
+                    s.cipher.split(':', ',').map { it.trim() }
+                        .filter { it.isNotEmpty() }.distinct()
+                if (dataCiphers.isNotEmpty())
+                    out.put("data_ciphers", JSONArray(dataCiphers))
+                val fallback =
+                    s.cipherFallback.trim()
+                        .ifBlank { dataCiphers.singleOrNull().orEmpty() }
+                if (fallback.isNotBlank())
+                    out.put("data_ciphers_fallback", fallback)
+                if (s.explicitExitNotify > 0)
+                    out.put("explicit_exit_notify", s.explicitExitNotify)
                 if (s.auth.isNotBlank()) out.put("auth", s.auth.trim())
                 val tls = JSONObject()
+                if (s.remoteCertTls in setOf("server", "client", "none"))
+                    tls.put("remote_certificate_tls", s.remoteCertTls)
                 pemLines(s.ca)?.let { tls.put("certificate", it) }
                 pemLines(s.clientCert)?.let { tls.put("client_certificate", it) }
                 pemLines(s.clientKey)?.let { tls.put("client_key", it) }
@@ -217,11 +238,65 @@ object VpnProfiles {
             tlsKey = pemText(wrap.opt("key")),
             tlsKeyType = wrap.optString("type", "tls_crypt").ifBlank { "tls_crypt" },
             tlsKeyDirection = wrap.optString("direction"),
-            cipher = ep.optString("cipher"),
+            cipher =
+                when (val dc = ep.opt("data_ciphers")) {
+                    is JSONArray ->
+                        List(dc.length()) { dc.optString(it) }
+                            .filter { it.isNotBlank() }.joinToString(":")
+                    is String -> dc
+                    else -> ep.optString("cipher")
+                },
+            cipherFallback = ep.optString("data_ciphers_fallback"),
+            explicitExitNotify = ep.optInt("explicit_exit_notify"),
+            remoteCertTls = tls.optString("remote_certificate_tls"),
             auth = ep.optString("auth"),
             insecure = tls.optBoolean("insecure"),
         )
     }
+
+    private fun endpointOf(node: Node): JSONObject {
+        val wrapped = JSONObject(node.outbound)
+        return wrapped.optJSONObject("_endpoint") ?: wrapped
+    }
+
+    // An OpenVPN profile imported from an auth-user-pass .ovpn (or made
+    // in the form) without credentials and without a client
+    // certificate cannot authenticate until the user types a username
+    // and password; the connect button asks for them first.
+    fun needsCredentials(node: Node): Boolean {
+        if (node.kind != "openvpn-client") return false
+        val ep = endpointOf(node)
+        if (ep.optString("mode") == "static_key") return false
+        if (ep.optString("username").isNotBlank() &&
+            ep.optString("password").isNotEmpty()
+        )
+            return false
+        val tls = ep.optJSONObject("tls") ?: JSONObject()
+        val clientCert = tls.opt("client_certificate")
+        val hasClientCert =
+            when (clientCert) {
+                is JSONArray -> clientCert.length() > 0
+                is String -> clientCert.isNotBlank()
+                else -> false
+            }
+        return !hasClientCert
+    }
+
+    fun usernameOf(node: Node): String = endpointOf(node).optString("username")
+
+    fun passwordOf(node: Node): String = endpointOf(node).optString("password")
+
+    // Same node with username/password set on its endpoint; every
+    // other imported field (data ciphers, certificates, tls-crypt,
+    // timers) is kept exactly as imported.
+    fun withCredentials(node: Node, username: String, password: String): Node {
+        val wrapped = JSONObject(node.outbound)
+        val ep = wrapped.optJSONObject("_endpoint") ?: wrapped
+        ep.put("username", username.trim()).put("password", password)
+        return node.copy(outbound = wrapped.toString())
+    }
+
+    fun endpointJson(node: Node): String = endpointOf(node).toString()
 
     // ---- Content detection for File/Text import ----
 
@@ -379,12 +454,31 @@ object VpnProfiles {
             return out
         }
 
-        if (one("cipher").isNotBlank()) out.put("cipher", one("cipher"))
-        val dataCiphers = one("data-ciphers")
-        if (dataCiphers.isNotBlank())
-            out.put("data_ciphers", JSONArray(dataCiphers.split(':').map { it.trim() }))
-        if (one("data-ciphers-fallback").isNotBlank())
-            out.put("data_ciphers_fallback", one("data-ciphers-fallback"))
+        // Data ciphers: a TLS-mode endpoint must use data_ciphers /
+        // data_ciphers_fallback. The core rejects a bare "cipher" in
+        // TLS mode (static_key only), so an .ovpn with the common
+        // "cipher AES-256-CBC" line failed to import. The negotiated
+        // list often arrives as "setenv opt data-ciphers ..." and the
+        // "cipher" line is its fallback.
+        fun optValue(key: String) =
+            directives.lastOrNull {
+                it.size > 3 && it[0] == "setenv" && it[1] == "opt" && it[2] == key
+            }?.getOrNull(3).orEmpty()
+        val cipherLine = one("cipher").ifBlank { optValue("cipher") }
+        val dataCiphers =
+            one("data-ciphers").ifBlank { optValue("data-ciphers") }
+                .split(':').map { it.trim() }
+                .filter { it.isNotEmpty() }.distinct()
+        if (dataCiphers.isNotEmpty())
+            out.put("data_ciphers", JSONArray(dataCiphers))
+        else if (cipherLine.isNotBlank())
+            out.put("data_ciphers", JSONArray(listOf(cipherLine)))
+        val cipherFallback =
+            one("data-ciphers-fallback")
+                .ifBlank { optValue("data-ciphers-fallback") }
+                .ifBlank { cipherLine }
+        if (cipherFallback.isNotBlank())
+            out.put("data_ciphers_fallback", cipherFallback)
         if (one("auth").isNotBlank()) out.put("auth", one("auth"))
         val compress = one("compress")
         if (compress.isNotBlank()) out.put("compression", compress)
