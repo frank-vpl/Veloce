@@ -50,6 +50,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 - **Clash YAML 导入** — 在文本或文件选项卡粘贴或打开 Clash/Clash.Meta 配置，其 `proxies` 条目会自动转换（常见代理类型及其 TLS/传输选项）；Clash 专属规则、代理组和提供者不会导入——请改用 Veloce 自定义路由规则和订阅；需要精确保留选项时请用原生 sing-box JSON
 - **一个文件选项卡搞定一切** — WireGuard `.conf`、OpenVPN `.ovpn`、`.txt`、`.json`、Clash `.yaml`/`.yml`、Base64、分享链接、SIP008 和 VPN 配置文件都会按内容自动识别
 - **订阅和分享链接** — 通过 URL 或链接导入配置
+- **主页出口位置** — 连接时，所选服务器卡片显示出口旗帜和城市/国家，通过隧道从 ipwho.is 查询，失败时回退到 freeipapi.com
 - **真实延迟测试** — 测量每个服务器的真实 HTTPS 响应时间（WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE 和 Tailscale 配置没有 Ping/测试：这些端点不支持 urltest；Tor 和 Psiphon 始终使用 URL 测试）
 - **智能路由** — 区域路由（伊朗、中国、俄罗斯、阿富汗、印度尼西亚、土耳其、巴西、其他），直连/代理模式，内置规则集
 - **按应用代理** — 选择哪些应用通过隧道

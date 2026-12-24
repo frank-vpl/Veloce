@@ -96,6 +96,9 @@ to add, edit or refresh servers. See
    service mode no VPN permission is asked and no tunnel is created;
    point your apps at the local SOCKS5/HTTP port instead.)
 4. The home screen shows the connection state and session traffic.
+   While connected, the selected-server card also shows the exit
+   flag and city/country, looked up through the tunnel from
+   ipwho.is with freeipapi.com as fallback.
 
 ## Switching servers
 

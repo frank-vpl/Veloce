@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun Home(
@@ -54,6 +56,24 @@ fun Home(
             down = delta(TrafficStats.getUidRxBytes(uid), session.rx)
             up = delta(TrafficStats.getUidTxBytes(uid), session.tx)
             delay(1000)
+        }
+    }
+    // Exit location of the live connection (ipwho.is, falling back
+    // to freeipapi.com), shown as flag + city/country on the
+    // selected-server card. Retried while connecting slowly (Tor).
+    var exit by remember(node?.id, active) { mutableStateOf<ExitLocation?>(null) }
+    LaunchedEffect(active, node?.id, p.policy.serviceMode, p.policy.proxyPort) {
+        exit = null
+        if (!active) return@LaunchedEffect
+        val port =
+            if (p.policy.serviceMode == "proxy") p.policy.proxyPort else 12334
+        repeat(12) {
+            val found = withContext(Dispatchers.IO) { ExitLocations.fetch(port) }
+            if (found != null) {
+                exit = found
+                return@LaunchedEffect
+            }
+            delay(5000)
         }
     }
     val status =
@@ -229,11 +249,24 @@ fun Home(
                         Modifier.size(45.dp).background(tint.copy(.10f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            if (node == null) Icons.Outlined.Add else Icons.Outlined.Public,
-                            null,
-                            tint = tint,
-                        )
+                        val flag = exit?.flag.orEmpty()
+                        if (active && flag.isNotEmpty())
+                            Text(
+                                flag,
+                                fontSize = 26.sp,
+                                fontFamily =
+                                    flagFont(
+                                        androidx.compose.ui.platform.LocalContext
+                                            .current
+                                    ),
+                            )
+                        else
+                            Icon(
+                                if (node == null) Icons.Outlined.Add
+                                else Icons.Outlined.Public,
+                                null,
+                                tint = tint,
+                            )
                     }
                     TwoLines(
                         node?.name
@@ -241,9 +274,13 @@ fun Home(
                         node?.let {
                             it.displayKind +
                                 "  ·  " +
-                                if (p.policy.serviceMode == "proxy")
+                                (if (p.policy.serviceMode == "proxy")
                                     "SOCKS/HTTP 127.0.0.1:" + p.policy.proxyPort
-                                else trMessage(lang, p.policy.appSummary)
+                                else trMessage(lang, p.policy.appSummary)) +
+                                (exit?.takeIf { active && it.label.isNotBlank() }
+                                    ?.let {
+                                        "  ·  " + tr(lang, "Exit") + ": " + it.label
+                                    } ?: "")
                         }
                             ?: "Link, clipboard or file",
                         Modifier.weight(1f),

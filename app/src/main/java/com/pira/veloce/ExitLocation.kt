@@ -1,0 +1,98 @@
+// Exit location of the current connection, shown on the Home
+// selected-server card. Queried through the core's mixed inbound
+// (the app's own traffic stays outside the TUN), first from
+// ipwho.is and, if that fails, from freeipapi.com.
+package com.pira.veloce
+
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+
+data class ExitLocation(
+    val ip: String,
+    val country: String,
+    val countryCode: String, // ISO 3166-1 alpha-2, uppercase
+    val city: String,
+    val region: String,
+) {
+    // "City, Country" (parts omitted when unknown).
+    val label: String
+        get() = listOf(city, country).filter { it.isNotBlank() }.joinToString(", ")
+
+    // Regional-indicator flag emoji, rendered with the bundled
+    // flags font (assets/flags/Emoji.ttf, like the routing region
+    // picker) so every country flag shows on every Android version.
+    val flag: String
+        get() =
+            if (countryCode.length == 2 && countryCode.all { it in 'A'..'Z' })
+                countryCode
+                    .map { Character.toChars(0x1F1E6 + (it - 'A')).concatToString() }
+                    .joinToString("")
+            else ""
+}
+
+object ExitLocations {
+    // Blocking; call from a background dispatcher. [mixedPort] is
+    // the core's local SOCKS/HTTP inbound (12334 in VPN mode, the
+    // custom port in Proxy mode), so the answer is the exit the
+    // selected server actually gives.
+    fun fetch(mixedPort: Int): ExitLocation? {
+        val client =
+            OkHttpClient.Builder()
+                .proxy(
+                    Proxy(
+                        Proxy.Type.SOCKS,
+                        InetSocketAddress("127.0.0.1", mixedPort),
+                    )
+                )
+                .connectTimeout(8, TimeUnit.SECONDS)
+                .readTimeout(8, TimeUnit.SECONDS)
+                .build()
+        return fetch(client, "https://ipwho.is/", ::parseIpWho)
+            ?: fetch(client, "https://freeipapi.com/api/json", ::parseFreeIpApi)
+    }
+
+    private fun fetch(
+        client: OkHttpClient,
+        url: String,
+        parse: (JSONObject) -> ExitLocation?,
+    ): ExitLocation? =
+        runCatching {
+                client.newCall(Request.Builder().url(url).build()).execute().use {
+                    if (!it.isSuccessful) return null
+                    parse(JSONObject(it.body?.string().orEmpty()))
+                }
+            }
+            .getOrNull()
+
+    // ipwho.is: {success, ip, country, country_code, city, region}
+    fun parseIpWho(j: JSONObject): ExitLocation? {
+        if (!j.optBoolean("success", false)) return null
+        val code = j.optString("country_code").trim().uppercase()
+        if (code.length != 2) return null
+        return ExitLocation(
+            ip = j.optString("ip"),
+            country = j.optString("country"),
+            countryCode = code,
+            city = j.optString("city"),
+            region = j.optString("region"),
+        )
+    }
+
+    // freeipapi.com: {ipAddress, countryName, countryCode,
+    // cityName, regionName}
+    fun parseFreeIpApi(j: JSONObject): ExitLocation? {
+        val code = j.optString("countryCode").trim().uppercase()
+        if (code.length != 2) return null
+        return ExitLocation(
+            ip = j.optString("ipAddress"),
+            country = j.optString("countryName"),
+            countryCode = code,
+            city = j.optString("cityName"),
+            region = j.optString("regionName"),
+        )
+    }
+}

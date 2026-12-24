@@ -50,6 +50,10 @@ Versions follow [Semantic Versioning](https://semver.org).
   and HTTP); LAN IP display, tap-to-copy link and a QR code.
   Sharing is served by the app in front of the core's mixed inbound
   while connected.
+- **Exit location on Home**: while connected, the selected-server
+  card shows the exit flag (bundled flags font) and city/country,
+  looked up through the tunnel from ipwho.is with freeipapi.com as
+  fallback.
 
 ### Changed
 - README (English/Persian/Chinese/Russian), docs, licenses and the

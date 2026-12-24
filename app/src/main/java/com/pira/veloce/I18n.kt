@@ -802,6 +802,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "LAN sharing needs a username without spaces." to "اشتراک LAN به نام کاربری بدون فاصله نیاز دارد.",
                 "LAN sharing password must be 4 to 128 characters." to "رمز اشتراک LAN باید ۴ تا ۱۲۸ نویسه باشد.",
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "سرور انتخابی‌ات حامل Tor است و ترافیک از Tor خارج می‌شود. وقتی خود Tor فیلتر است ولی سرورت کار می‌کند از این استفاده کن.",
+                "Exit" to "خروجی",
+                "Exit location" to "موقعیت خروج",
             ),
         "ar" to
             mapOf(
@@ -1564,6 +1566,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "LAN sharing needs a username without spaces." to "مشاركة LAN تحتاج اسم مستخدم بلا مسافات.",
                 "LAN sharing password must be 4 to 128 characters." to "كلمة مرور مشاركة LAN يجب أن تكون 4–128 حرفاً.",
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "خادمك المختار يحمل Tor وتخرج الحركة عبر Tor. استخدمه عندما يُحظر Tor نفسه لكن خادمك يعمل.",
+                "Exit" to "الخروج",
+                "Exit location" to "موقع الخروج",
             ),
         "zh" to
             mapOf(
@@ -2313,6 +2317,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "LAN sharing needs a username without spaces." to "LAN 共享需要无空格的用户名。",
                 "LAN sharing password must be 4 to 128 characters." to "LAN 共享密码必须为 4–128 个字符。",
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "所选服务器承载 Tor，流量经 Tor 出口。当 Tor 本身被过滤但服务器仍可用时使用。",
+                "Exit" to "出口",
+                "Exit location" to "出口位置",
             ),
         "ru" to
             mapOf(
@@ -3079,6 +3085,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "LAN sharing needs a username without spaces." to "Для общего доступа LAN нужно имя пользователя без пробелов.",
                 "LAN sharing password must be 4 to 128 characters." to "Пароль общего доступа LAN должен быть 4–128 символов.",
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "Выбранный сервер несёт Tor, трафик выходит через Tor. Используйте, когда сам Tor фильтруется, а сервер работает.",
+                "Exit" to "Выход",
+                "Exit location" to "Локация выхода",
             ),
         "de" to
             mapOf(
@@ -3850,6 +3858,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "LAN sharing needs a username without spaces." to "LAN-Freigabe braucht einen Benutzernamen ohne Leerzeichen.",
                 "LAN sharing password must be 4 to 128 characters." to "LAN-Freigabe-Passwort muss 4–128 Zeichen lang sein.",
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "Ihr gewählter Server trägt Tor; der Verkehr tritt über Tor aus. Nutzen Sie dies, wenn Tor selbst gefiltert ist, Ihr Server aber funktioniert.",
+                "Exit" to "Ausgang",
+                "Exit location" to "Ausgangsort",
             ),
         "tr" to
             mapOf(
@@ -4615,6 +4625,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "LAN sharing needs a username without spaces." to "LAN paylaşımı boşluksuz bir kullanıcı adı ister.",
                 "LAN sharing password must be 4 to 128 characters." to "LAN paylaşım parolası 4–128 karakter olmalı.",
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "Seçtiğiniz sunucu Tor'u taşır; trafik Tor'dan çıkar. Tor'un kendisi filtreli ama sunucunuz çalışıyorsa kullanın.",
+                "Exit" to "Çıkış",
+                "Exit location" to "Çıkış konumu",
             ),
     )
 

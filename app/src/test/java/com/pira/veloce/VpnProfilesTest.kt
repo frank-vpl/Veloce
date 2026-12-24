@@ -652,4 +652,29 @@ class VpnProfilesTest {
             )
         assertEquals("socks5://home:p%40ss%20word@192.168.1.5:2080", link)
     }
+
+    @Test
+    fun exitLocationParsesBothProviders() {
+        val who =
+            ExitLocations.parseIpWho(
+                JSONObject(
+                    """{"success":true,"ip":"192.0.2.1","country":"Germany","country_code":"DE","city":"Berlin","region":"Berlin"}"""
+                )
+            )!!
+        assertEquals("Berlin, Germany", who.label)
+        assertEquals(2, who.flag.codePointCount(0, who.flag.length))
+        assertEquals(
+            null,
+            ExitLocations.parseIpWho(JSONObject("""{"success":false}""")),
+        )
+        val free =
+            ExitLocations.parseFreeIpApi(
+                JSONObject(
+                    """{"ipAddress":"192.0.2.2","countryName":"France","countryCode":"FR","cityName":"Paris","regionName":"Ile-de-France"}"""
+                )
+            )!!
+        assertEquals("Paris, France", free.label)
+        assertEquals("FR", free.countryCode)
+        assertEquals(null, ExitLocations.parseFreeIpApi(JSONObject("{}")))
+    }
 }
