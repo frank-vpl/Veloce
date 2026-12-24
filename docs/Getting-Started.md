@@ -109,10 +109,8 @@ to add, edit or refresh servers. See
    cold connect. Settings → Real Delay can switch to Cold, or to
    TCP/ICMP tests. Tests measure 5 servers at the same time by
    default; "Servers tested at once" in the same settings takes
-   1-10. After connecting, Home shows the connected config's
-   ping as a button under the power button (replacing the
-   "Tap to disconnect" text) when that config has a delay
-   test; tap the ping to measure it again.
+   1-10. Home shows no ping; delay results live in the
+   server list.
    WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
    Tailscale, AmneziaWG, WARP, Tunnel and Tor profiles have no ping/Test and are skipped.
 2. Tap the power button on the home screen.

@@ -93,8 +93,6 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
 
     private val testJobs = mutableSetOf<Job>()
 
-    /** Session (node + start time) the Home ping already ran for. */
-    private var homePingKey = ""
     private val slots = Semaphore(3)
     private val http =
         OkHttpClient.Builder()
@@ -125,7 +123,6 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                 state.update {
                     it.copy(profile = p, loading = false, core = Core.VERSION)
                 }
-                watchHomePing()
                 viewModelScope.launch {
                     // Let the first frames draw before competing
                     // for CPU with core setup, the update check
@@ -153,38 +150,6 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                         locked = true,
                         message = "Could not open encrypted profiles. Your data was left untouched.",
                     )
-            }
-        }
-    }
-
-    /**
-     * Home ping: once a connection is up, measure the connected
-     * config once and show the result as a ping button under
-     * the power button on Home (replacing the "Tap to
-     * disconnect" text there); tapping it re-runs the test. Only for
-     * configs that have a delay test at all (endpoint/Tor
-     * profiles show nothing), and only once per session, so tab
-     * switches and recompositions never re-test by themselves.
-     */
-    private fun watchHomePing() {
-        viewModelScope.launch {
-            Tunnel.live.collect { session ->
-                if (session.phase != Phase.ON) return@collect
-                val key = session.id + "@" + session.started
-                if (key == homePingKey) return@collect
-                homePingKey = key
-                val node =
-                    state.value.profile.nodes.find { it.id == session.id }
-                        ?: return@collect
-                if (VpnProfiles.hasNoDelayTest(node)) return@collect
-                // Let the tunnel settle before the first probe.
-                delay(600)
-                if (Tunnel.live.value.let {
-                        it.phase == Phase.ON && it.id == session.id &&
-                            it.started == session.started
-                    }
-                )
-                    measure(listOf(node))
             }
         }
     }

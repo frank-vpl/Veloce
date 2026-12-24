@@ -392,14 +392,6 @@ fun Veloce(vm: VeloceModel) {
                                         onAdd = { add() },
                                         onServers = { tab = 1 },
                                         onRouting = { tab = 2 },
-                                        ping =
-                                            chosen?.takeIf {
-                                                it.id == session.id &&
-                                                    !VpnProfiles.hasNoDelayTest(it)
-                                            }?.let { ui.ping[it.id] },
-                                        onPing = {
-                                            chosen?.let { vm.measure(listOf(it)) }
-                                        },
                                         onPower = {
                                             when (session.phase) {
                                                 Phase.ON,

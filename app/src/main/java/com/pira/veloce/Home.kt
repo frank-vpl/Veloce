@@ -44,8 +44,6 @@ fun Home(
     onServers: () -> Unit,
     onRouting: () -> Unit,
     onPower: () -> Unit,
-    ping: Delay? = null,
-    onPing: () -> Unit = {},
 ) {
     val lang = LocalLang.current
     val node = p.current
@@ -206,64 +204,12 @@ fun Home(
                         }
                     }
                 }
-                /**
-                 * Ping of the connected config, measured once
-                 * after connecting (see VeloceModel.watchHomePing)
-                 * and shown only when this config has a delay
-                 * test at all. Tapping it re-tests this config.
-                 * While the ping button is shown it replaces the
-                 * "Tap to disconnect" text under the power
-                 * button; profiles with no delay test keep that
-                 * text. The power button itself still
-                 * disconnects, with the same accessibility label.
-                 */
-                val showPing =
-                    active && node != null &&
-                        !VpnProfiles.hasNoDelayTest(node)
-                if (!showPing)
-                    Text(
-                        tr(lang, action),
-                        color = if (active) tint else Ice,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                if (showPing) {
-                    val label =
-                        ping?.label?.let { trMessage(lang, it) }
-                            ?: tr(lang, "Testing…")
-                    Row(
-                        Modifier.clip(RoundedCornerShape(999.dp))
-                            .clickable(
-                                enabled = !busy && ping?.busy != true,
-                                role = Role.Button,
-                                onClickLabel =
-                                    tr(lang, "Tap to test ping again"),
-                                onClick = onPing,
-                            )
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            Icons.Outlined.Speed,
-                            null,
-                            tint = if (ping?.problem != null) Coral else tint,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            tr(lang, "Ping") + " · " + label,
-                            color =
-                                when {
-                                    ping?.problem != null -> Coral
-                                    ping?.median != null && ping.median > 500 ->
-                                        Violet
-                                    else -> tint
-                                },
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
+                Text(
+                    tr(lang, action),
+                    color = if (active) tint else Ice,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                )
                 if (session.problem != null)
                     Text(
                         trMessage(lang, session.problem),

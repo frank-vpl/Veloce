@@ -16,6 +16,17 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.46] - 2026-12-25
+
+### Removed
+- **Ping on Home**: the connected config is no longer
+  measured automatically after connecting and Home shows no
+  ping button; "Tap to disconnect" is back under the power
+  button for every profile. Delay tests in the server list
+  are unchanged.
+
+---
+
 ## [1.0.45] - 2026-12-25
 
 ### Fixed
