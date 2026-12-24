@@ -619,8 +619,16 @@ fun Servers(
     onEditNode: (Source, Node) -> Unit = { _, _ -> },
 ) {
     val p = ui.profile
-    var source by rememberSaveable { mutableStateOf("") }
-    var manage by rememberSaveable { mutableStateOf(false) }
+    /*
+     * Opening Servers lands on the subscription of the currently
+     * selected config (its local/manual group when it has one,
+     * else All). Plain remember, not rememberSaveable: this is
+     * only the initial filter for this visit, so switching chips
+     * (or to Sources) is never fought by a recomposition, and the
+     * next visit starts from the then-selected config again.
+     */
+    var source by remember { mutableStateOf(p.initialServerSourceId) }
+    var manage by remember { mutableStateOf(false) }
     var fastFirst by rememberSaveable { mutableStateOf(false) }
     var copying by remember { mutableStateOf<Source?>(null) }
     var creatingLocal by remember { mutableStateOf(false) }
@@ -628,8 +636,12 @@ fun Servers(
     val context = LocalContext.current
     var deleting by remember { mutableStateOf<Source?>(null) }
     var editing by remember { mutableStateOf<Source?>(null) }
+    // A filter whose source was deleted (in Sources) falls back to All.
+    val activeSource = if (p.sources.any { it.id == source }) source else ""
     val filtered =
-        remember(p, source) { p.sources.find { it.id == source }?.nodes ?: p.nodes }
+        remember(p, activeSource) {
+            p.sources.find { it.id == activeSource }?.nodes ?: p.nodes
+        }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Title("Servers", p.nodes.size.toString() + " servers in " + p.sources.size + " sources") {
             RoundIcon(Icons.Outlined.Add, "Add servers") { onImport(null) }
@@ -794,19 +806,19 @@ fun Servers(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(
-                    selected = source == "",
+                    selected = activeSource == "",
                     onClick = { source = "" },
                     label = { Text(tr(LocalLang.current, "All")) },
                 )
                 p.sources.forEach { s ->
                     FilterChip(
-                        selected = source == s.id,
+                        selected = activeSource == s.id,
                         onClick = { source = s.id },
                         label = { Text(s.name) },
                     )
                 }
             }
-            val selectedLocal = p.sources.find { it.id == source && it.local }
+            val selectedLocal = p.sources.find { it.id == activeSource && it.local }
             if (selectedLocal != null)
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp),

@@ -8,6 +8,47 @@ import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
+/**
+ * The Hiddify (x-ray, sing-box) core uniquifies duplicate tags as
+ * `Name § 2`. That is a core-internal marker, not a name the user
+ * chose, so the display name shows it as `Name (2)` instead. Only
+ * a trailing `§ N` is converted; the stored outbound (and every
+ * tag reference inside it) and the node id stay untouched, so
+ * existing selections survive the rename.
+ */
+internal fun displayNodeName(name: String): String {
+    val match = Regex("""^(.*\S)\s*§\s*(\d+)\s*$""").matchEntire(name)
+        ?: Regex("""^\s*§\s*(\d+)\s*$""").matchEntire(name)?.let {
+            return "(" + it.groupValues[1] + ")"
+        }
+        ?: return name
+    return displayNodeName(match.groupValues[1]) + " (" + match.groupValues[2] + ")"
+}
+
+/**
+ * Make the names in one source unique as `Name`, `Name (2)`,
+ * `Name (3)`, … (after the `§ N` conversion above), keeping every
+ * id, order and outbound exactly as it was. A name that already
+ * ends in `(N)` counts up from there, so `Name`, `Name § 2` and a
+ * literal `Name (2)` become `Name`, `Name (2)` and `Name (3)`.
+ */
+internal fun uniqueNodeNames(nodes: List<Node>): List<Node> {
+    val used = mutableSetOf<String>()
+    return nodes.map { node ->
+        var name = displayNodeName(node.name)
+        if (name in used) {
+            val match = Regex("""^(.*\S)\s*\((\d+)\)$""").matchEntire(name)
+            val base = match?.groupValues?.get(1) ?: name
+            var next = (match?.groupValues?.get(2)?.toIntOrNull() ?: 1) + 1
+            if (next < 2) next = 2
+            while ("$base ($next)" in used) next++
+            name = "$base ($next)"
+        }
+        used += name
+        if (name == node.name) node else node.copy(name = name)
+    }
+}
+
 /** One server/config entry inside a subscription. */
 data class Node(
     val id: String,
@@ -85,7 +126,8 @@ data class Node(
         fun read(j: JSONObject) =
             Node(
                 j.getString("ID"),
-                j.getString("Name"),
+                // Stored `Name § 2` (from the core) shows as `Name (2)`.
+                displayNodeName(j.getString("Name")),
                 j.getString("Type"),
                 j.getString("Server"),
                 j.getInt("Port"),
@@ -126,7 +168,10 @@ data class Source(
                 j.getString("name"),
                 j.getString("url"),
                 j.getLong("updated"),
-                j.getJSONArray("nodes").objects().map { Node.read(it) },
+                // Names already stored are uniquified on load too,
+                // so a list saved before this fix repairs itself
+                // without changing ids or the selection.
+                uniqueNodeNames(j.getJSONArray("nodes").objects().map { Node.read(it) }),
                 j.optBoolean("manual", false),
                 j.optBoolean("local", false),
             )
@@ -397,6 +442,18 @@ data class Profile(
     val current
         get() = nodes.find { it.id == selected }
 
+    /**
+     * The source the Servers page opens filtered to: the
+     * subscription (remote, local or manual group) that holds the
+     * currently selected config, or "" (All) when nothing is
+     * selected or the selection is gone. Only the initial filter;
+     * the user can switch chips freely afterwards.
+     */
+    val initialServerSourceId: String
+        get() =
+            if (selected.isBlank()) ""
+            else sources.firstOrNull { s -> s.nodes.any { it.id == selected } }?.id ?: ""
+
     fun json() =
         JSONObject()
             .put("sources", JSONArray(sources.map { it.json() }))
@@ -439,7 +496,9 @@ internal fun Profile.withLocalNodes(
                 ?: targetName.trim().take(60).ifBlank { "Local subscription" },
             "",
             System.currentTimeMillis(),
-            merged,
+            // A config added to a group that already has its name
+            // becomes `Name (2)`, `Name (3)`, …; ids never change.
+            uniqueNodeNames(merged),
             manual = false,
             local = true,
         )

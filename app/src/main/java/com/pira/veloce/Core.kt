@@ -199,7 +199,11 @@ object Core {
     private fun nodeOf(out: JSONObject, endpoint: Boolean, config: JSONObject? = null): Node? {
         val type = out.optString("type")
         if (type in setOf("", "selector", "urltest", "direct", "block", "dns")) return null
-        val name = out.optString("tag").ifBlank { type }
+        // The core uniquifies duplicate tags as `Name § 2`; the
+        // display name is `Name (2)`. The tag inside the stored
+        // outbound is left alone (dependencies reference it), and
+        // the id below hashes that outbound, so neither changes.
+        val name = displayNodeName(out.optString("tag").ifBlank { type })
         val rawServer =
             out.optString("server").ifBlank {
                 /*
@@ -277,7 +281,7 @@ object Core {
         Aether.nativeNodes(text)?.let { nodes ->
             return JSONObject()
                 .put("Aether", true)
-                .put("Nodes", JSONArray(nodes.map { it.json() }))
+                .put("Nodes", JSONArray(uniqueNodeNames(nodes).map { it.json() }))
                 .put("Skipped", 0)
                 .put("Repeated", 0)
                 .toString()
@@ -335,7 +339,9 @@ object Core {
                         .orEmpty()
                 else "",
             )
-            .put("Nodes", JSONArray(nodes.map { it.json() }))
+            // Duplicate names in one import are numbered
+            // `Name`, `Name (2)`, `Name (3)`, … for display.
+            .put("Nodes", JSONArray(uniqueNodeNames(nodes).map { it.json() }))
             .put("Skipped", skipped)
             .put("Repeated", repeated)
             .toString()

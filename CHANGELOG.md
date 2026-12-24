@@ -16,6 +16,25 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.41] - 2026-12-24
+
+### Fixed
+- **Duplicate server names no longer show the core's `§` marker**:
+  the Hiddify (x-ray, sing-box) core uniquifies duplicate tags as
+  `Name § 2`, and that marker was shown verbatim in the server
+  list. Duplicate names are now numbered `Name`, `Name (2)`,
+  `Name (3)`, … on import and refresh, and names already stored
+  with `§` are converted when they load — ids, the selection and
+  the subscription assignment do not change, so no re-import is
+  needed.
+- **Servers opens on the selected config's subscription**: the
+  server list now starts filtered to the subscription (or local /
+  manual group) that holds the currently selected config instead
+  of All; with no selection it still opens on All, and the chips
+  can be switched freely after opening.
+
+---
+
 ## [1.0.40] - 2026-12-24
 
 ### Changed
