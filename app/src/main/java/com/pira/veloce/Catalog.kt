@@ -158,7 +158,6 @@ class Catalog(given: JSONObject) {
                             "state_directory",
                             "working_directory",
                             "directory",
-                            "platform",
                             "file_descriptor",
                             "listen",
                         )
