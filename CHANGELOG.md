@@ -16,6 +16,19 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.38] - 2026-12-24
+
+### Fixed
+- **Subscription links that returned no servers on Android
+  now import**: some providers decide what to return from
+  the `User-Agent` header, and Android was sending
+  `Veloce/<version> (sing-box)`. Those providers answered
+  with an empty server list, so the import failed even
+  though the same link worked in Veloce Desktop. Android
+  now sends the same `Veloce/<version>` header as Desktop.
+
+---
+
 ## [1.0.37] - 2026-12-24
 
 ### Fixed

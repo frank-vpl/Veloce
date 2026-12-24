@@ -343,7 +343,7 @@ Core.coreVersion(app)
         val req =
             Request.Builder()
                 .url(u)
-                .header("User-Agent", "Veloce/" + BuildConfig.VERSION_NAME + " (sing-box)")
+                .header("User-Agent", "Veloce/" + BuildConfig.VERSION_NAME)
                 .build()
         return http.newCall(req).execute().use { r ->
             check(r.isSuccessful && (!u.isHttps || r.request.url.isHttps))
