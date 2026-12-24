@@ -7,6 +7,11 @@
 // (Guardian Project tor-android, libtor.so in jniLibs, extracted at
 // install like libaether.so) and Core points the outbound's
 // executable_path at it; the core starts Tor and dials its SOCKS.
+// The same AAR's geoip/geoip6 country databases ship in assets
+// (scripts/tor.sh) and Core copies them to filesDir/tor/ and sets
+// GeoIPFile/GeoIPv6File: Tor cannot resolve ExitNodes {CC} to
+// relays without its GeoIP data, so a manual exit country failed
+// while automatic selection worked.
 //
 // Modes (traffic order, exit last):
 //   alone        -> Tor
@@ -126,11 +131,33 @@ object Tor {
         return ""
     }
 
+    // Point a tor outbound's torrc at the bundled GeoIP country
+    // databases in [geoIpDir] (filesDir/tor, copied from assets by
+    // Core), so ExitNodes {CC} can match relays by country. An
+    // imported outbound that already sets its own paths keeps them.
+    fun withGeoIp(out: JSONObject, geoIpDir: String): JSONObject {
+        val torrc = out.optJSONObject("torrc") ?: JSONObject()
+        if (torrc.optString("GeoIPFile").isBlank())
+            torrc.put("GeoIPFile", "$geoIpDir/geoip")
+        if (torrc.optString("GeoIPv6File").isBlank())
+            torrc.put("GeoIPv6File", "$geoIpDir/geoip6")
+        out.put("torrc", torrc)
+        return out
+    }
+
     // The sing-box tor outbound. [detourId] is the outbound Tor
     // itself dials through (server/Aether before Tor), or null.
     // Bridges go through extra_args so several bridge lines keep
-    // their order; the exit country is a torrc option.
-    fun outbound(settings: TorSettings, tag: String, detourId: String?): JSONObject {
+    // their order; the exit country is a torrc option. [geoIpDir]
+    // is where Core copied the bundled geoip/geoip6 databases;
+    // Core.withTorBinary also applies it to imported tor outbounds
+    // at start time, so this is for building/validating a profile.
+    fun outbound(
+        settings: TorSettings,
+        tag: String,
+        detourId: String?,
+        geoIpDir: String? = null,
+    ): JSONObject {
         val out =
             JSONObject()
                 .put("type", "tor")
@@ -152,6 +179,7 @@ object Tor {
                     .put("ExitNodes", "{$country}")
                     .put("StrictNodes", "1"),
             )
+        if (!geoIpDir.isNullOrBlank()) withGeoIp(out, geoIpDir)
         return out
     }
 }

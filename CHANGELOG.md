@@ -16,6 +16,27 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.34] - 2026-12-24
+
+### Fixed
+- **Tor manual Exit Country works** (e.g. Germany): the profile
+  already sent `ExitNodes {DE}` with `StrictNodes 1`, but Tor
+  needs its GeoIP country databases to know which relays are in
+  which country, and Veloce never bundled or pointed Tor at
+  them — so a chosen exit country matched no relay and Tor
+  could not build a circuit, while Automatic (no country
+  restriction) worked. The Guardian Project tor-android AAR's
+  `geoip`/`geoip6` databases now ship in the app assets
+  (`scripts/tor.sh`, same pinned AAR and SHA-256), are copied to
+  the app's private `filesDir/tor/` at start, and every tor
+  outbound — Tor profiles in all chain modes and imported tor
+  outbounds, in validation and at real start — gets
+  `GeoIPFile`/`GeoIPv6File` in its torrc, like Veloce Desktop.
+  CI now caches and verifies the GeoIP assets in every APK, and
+  `build.sh` installs the Tor binary and databases too.
+
+---
+
 ## [1.0.33] - 2026-12-24
 
 ### Fixed

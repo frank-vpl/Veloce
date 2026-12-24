@@ -14,6 +14,7 @@ if [[ ! -s app/libs/hiddify-core.aar || "${UPDATE_CORE:-0}" == 1 ]]; then
 fi
 sha256sum app/libs/hiddify-core.aar
 bash scripts/aether.sh
+bash scripts/tor.sh
 if [[ "${1:-}" == "--native-only" ]]; then exit 0; fi
 if [[ -f gradlew ]]; then
     bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug

@@ -20,3 +20,5 @@ signing.properties
 .DS_Store
 app/src/main/jniLibs/*/libtor.so
 app/src/main/jniLibs/*/liblyrebird.so
+app/src/main/assets/tor/geoip
+app/src/main/assets/tor/geoip6

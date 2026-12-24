@@ -579,6 +579,45 @@ class VpnProfilesTest {
         assertEquals("tor/tor1", out.getString("data_directory"))
         assertEquals("{DE}", out.getJSONObject("torrc").getString("ExitNodes"))
         assertFalse(out.has("executable_path"))
+        // A manual exit country needs Tor's GeoIP databases, or
+        // ExitNodes {DE} matches no relay: with the copied-assets
+        // directory given, torrc must point at both files.
+        val withGeo =
+            Tor.outbound(alone, "tor1", null, "/data/files/tor")
+                .getJSONObject("torrc")
+        assertEquals("{DE}", withGeo.getString("ExitNodes"))
+        assertEquals("1", withGeo.getString("StrictNodes"))
+        assertEquals("/data/files/tor/geoip", withGeo.getString("GeoIPFile"))
+        assertEquals(
+            "/data/files/tor/geoip6",
+            withGeo.getString("GeoIPv6File"),
+        )
+        // Automatic selection gets the databases too, and an
+        // imported outbound's own GeoIP path is never overwritten.
+        val automatic =
+            Tor.outbound(TorSettings(), "tor1", null, "/data/files/tor")
+                .getJSONObject("torrc")
+        assertEquals(
+            "/data/files/tor/geoip",
+            automatic.getString("GeoIPFile"),
+        )
+        assertFalse(automatic.has("ExitNodes"))
+        val imported =
+            Tor.withGeoIp(
+                JSONObject()
+                    .put("type", "tor")
+                    .put(
+                        "torrc",
+                        JSONObject().put("GeoIPFile", "/custom/geoip"),
+                    ),
+                "/data/files/tor",
+            )
+                .getJSONObject("torrc")
+        assertEquals("/custom/geoip", imported.getString("GeoIPFile"))
+        assertEquals(
+            "/data/files/tor/geoip6",
+            imported.getString("GeoIPv6File"),
+        )
         val bridged =
             TorSettings(
                 mode = "tor-aether",

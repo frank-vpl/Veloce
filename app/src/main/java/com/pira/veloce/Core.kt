@@ -388,9 +388,12 @@ object Core {
         }
     }
 
-    // Tor runs embedded in the core; ask the core parser before
-    // saving so an unsupported core fails here with a clear message
-    // instead of at connect time.
+    // Tor runs from the bundled binary via the core's tor outbound;
+    // ask the core parser before saving so an unsupported core
+    // fails here with a clear message instead of at connect time.
+    // Validation goes through withTorBinary, exactly like a real
+    // start, so executable_path, data_directory and the GeoIP
+    // country databases are present in the checked config too.
     fun validateTorOutbound(c: Context, settings: TorSettings) {
         check(
             java.io.File(c.applicationInfo.nativeLibraryDir, "libtor.so").isFile
@@ -406,7 +409,7 @@ object Core {
                         .put(Tor.outbound(settings, "tor", "partner")),
                 )
         try {
-            parse(c, config.toString())
+            parse(c, withTorBinary(c, config.toString()))
         } catch (e: Exception) {
             error(
                 "Tor needs the sing-box (Hiddify) core's Tor outbound, which this core rejected: " +
@@ -1658,16 +1661,59 @@ object Core {
         }.start()
     }
 
+    // Copy the bundled Tor GeoIP country databases (assets/tor/,
+    // from the Guardian Project AAR — see scripts/tor.sh) into
+    // private filesDir/tor/, next to the per-profile Tor data
+    // directories. Tor needs GeoIPFile/GeoIPv6File to resolve
+    // ExitNodes {CC}; without them a manual exit country matches
+    // no relay. Re-copied when the bundled Tor version changes;
+    // returns null if the assets cannot be copied, in which case
+    // Tor still starts (automatic exit selection needs no GeoIP).
+    @Synchronized
+    private fun torGeoIpDir(c: Context): File? {
+        val dir = File(c.filesDir, "tor").apply { mkdirs() }
+        val names = listOf("geoip", "geoip6")
+        fun ready() = names.all { File(dir, it).length() > 0 }
+        val marker = File(dir, ".geoip-version")
+        if (ready() &&
+            runCatching { marker.readText() }.getOrNull() == Tor.VERSION
+        )
+            return dir
+        return runCatching {
+            for (name in names) {
+                val tmp = File(dir, "$name.tmp")
+                c.assets.open("tor/$name").use { input ->
+                    tmp.outputStream().use { input.copyTo(it) }
+                }
+                check(tmp.length() > 0) { "empty Tor GeoIP asset: $name" }
+                val dest = File(dir, name)
+                if (!tmp.renameTo(dest)) {
+                    tmp.copyTo(dest, overwrite = true)
+                    tmp.delete()
+                }
+            }
+            marker.writeText(Tor.VERSION)
+            dir
+        }
+            .getOrNull()
+            ?.takeIf { ready() }
+    }
+
     // The core's tor outbound execs a Tor binary (see Tor.kt), so
     // every tor outbound gets executable_path pointing at the
-    // bundled libtor.so and an absolute per-profile data_directory
+    // bundled libtor.so, an absolute per-profile data_directory
     // under private files (the relative default would land in the
-    // core working dir and Tor needs a private, writable home).
-    // An imported tor outbound with its own executable_path keeps it.
+    // core working dir and Tor needs a private, writable home),
+    // and GeoIPFile/GeoIPv6File pointing at the bundled country
+    // databases so a manual exit country (ExitNodes {CC}) works.
+    // An imported tor outbound with its own executable_path or
+    // GeoIP paths keeps them.
     private fun withTorBinary(c: Context, config: String): String {
         val root = runCatching { JSONObject(config) }.getOrNull() ?: return config
         val outbounds = root.optJSONArray("outbounds") ?: return config
         var changed = false
+        var geoIpDir: File? = null
+        var geoIpTried = false
         for (i in 0 until outbounds.length()) {
             val out = outbounds.optJSONObject(i) ?: continue
             if (out.optString("type") != "tor") continue
@@ -1701,6 +1747,11 @@ object Core {
                 java.io.File(c.filesDir, "tor/$tag").apply { mkdirs() }
                     .absolutePath,
             )
+            if (!geoIpTried) {
+                geoIpDir = torGeoIpDir(c)
+                geoIpTried = true
+            }
+            geoIpDir?.let { Tor.withGeoIp(out, it.absolutePath) }
             changed = true
         }
         return if (changed) root.toString() else config

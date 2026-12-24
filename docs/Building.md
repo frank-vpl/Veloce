@@ -17,12 +17,16 @@ bash build.sh
 ```
 
 `build.sh` downloads the pinned sing-box (Hiddify) core library into
-`app/libs/hiddify-core.aar` and the pinned Aether core (v2.5.0) Android
+`app/libs/hiddify-core.aar`, the pinned Aether core (v2.5.0) Android
 binaries into `app/src/main/jniLibs/<abi>/libaether.so` via
-`scripts/aether.sh` — each archive is verified against the SHA-256
-published with the upstream release, and only the `aether` executable
-is installed (arm64-v8a, armeabi-v7a, x86_64; there is no upstream
-32-bit x86 binary, so Aether is disabled on x86). It then runs the
+`scripts/aether.sh`, and the pinned Tor binary (Guardian Project
+tor-android 0.4.9.18.1) into `libtor.so` plus its `geoip`/`geoip6`
+country databases into `app/src/main/assets/tor/` via
+`scripts/tor.sh` — each archive is verified against its pinned
+SHA-256 (arm64-v8a, armeabi-v7a, x86_64; there is no upstream
+32-bit x86 binary, so Aether and Tor are disabled on x86). The
+GeoIP databases are what let Tor resolve a manual exit country
+(`ExitNodes {CC}`). It then runs the
 Kotlin unit tests and assembles the APK. Legacy native-library
 packaging (`useLegacyPackaging`) extracts `libaether.so` at install
 time so it stays executable.
@@ -51,7 +55,8 @@ the Aether `jniLibs` with keys based on the pinned core versions:
 - A new pinned sing-box (Hiddify) or Aether core version → that cache is
   invalidated and the new core is downloaded and SHA-256-verified.
 - CI verifies every APK carries `libaether.so` for its ABI (all three
-  in the universal APK, none in the x86 split).
+  in the universal APK, none in the x86 split) and the Tor
+  `assets/tor/geoip` + `geoip6` country databases.
 
 ## Signing and releases
 

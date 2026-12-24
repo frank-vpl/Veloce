@@ -67,8 +67,10 @@ jobs:
         id: aether-cache
         uses: actions/cache@v4
         with:
-          path: app/src/main/jniLibs
-          key: aether-core-v2.5.0-psiphon-tor-0.4.9.18.1-lyrebird
+          path: |
+            app/src/main/jniLibs
+            app/src/main/assets/tor
+          key: aether-core-v2.5.0-psiphon-tor-0.4.9.18.1-lyrebird-geoip
       - name: Download Aether core
         if: steps.aether-cache.outputs.cache-hit != 'true'
         run: bash scripts/aether.sh && bash scripts/tor.sh
@@ -129,6 +131,11 @@ jobs:
                   ), lyrebird
               if "-x86-" in apk:
                   assert lyrebird == [], lyrebird
+              # Tor GeoIP country databases (manual Exit Country):
+              # assets are not per-ABI, so every APK must carry them.
+              for asset in ("assets/tor/geoip", "assets/tor/geoip6"):
+                  assert asset in names, (apk, asset)
+              print(apk, "tor geoip assets ok")
           PY
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4
