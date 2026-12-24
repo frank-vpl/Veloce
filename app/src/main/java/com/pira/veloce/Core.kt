@@ -33,8 +33,10 @@ import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
@@ -51,6 +53,64 @@ object Core {
     private const val BG_PORT = 17079
     @Volatile private var frontReady = false
     @Volatile private var bgReady = false
+
+    /**
+     * Extra delay-test workers baked into the live tunnel
+     * config (selector group to loopback mixed port), so a
+     * bulk URL test while connected measures several servers
+     * at once too instead of switching the one "select" group
+     * per node. Empty when disconnected or when the config
+     * could not carry them; urlDelays preflights each worker
+     * and drops any the core did not keep.
+     */
+    @Volatile private var extraTestWorkers: List<Pair<String, Int>> = emptyList()
+
+    /** [count] currently-free loopback ports, for test workers. */
+    private fun freePorts(count: Int): List<Int> {
+        val sockets = mutableListOf<ServerSocket>()
+        return try {
+            repeat(count) {
+                sockets += ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+            }
+            sockets.map { it.localPort }
+        } catch (_: Exception) {
+            emptyList()
+        } finally {
+            sockets.forEach { runCatching { it.close() } }
+        }
+    }
+
+    /**
+     * Selector groups + mixed inbounds for parallel delay-test
+     * workers, appended to a config under construction. Each
+     * group holds the same nodes and defaults to [defaultId];
+     * each inbound detours only to its own group, on loopback.
+     */
+    private fun addTestWorkers(
+        outbounds: JSONArray,
+        inbounds: JSONArray,
+        ids: List<String>,
+        defaultId: String,
+        workers: List<Pair<String, Int>>,
+    ) {
+        for ((group, port) in workers) {
+            outbounds.put(
+                JSONObject()
+                    .put("type", "selector")
+                    .put("tag", group)
+                    .put("outbounds", JSONArray(ids))
+                    .put("default", defaultId)
+            )
+            inbounds.put(
+                JSONObject()
+                    .put("type", "mixed")
+                    .put("tag", "mixed-$group")
+                    .put("listen", "127.0.0.1")
+                    .put("listen_port", port)
+                    .put("detour", group)
+            )
+        }
+    }
     @Volatile private var activePlatform: PlatformInterface? = null
     @Volatile var onCoreStopped: ((String) -> Unit)? = null
 
@@ -505,6 +565,7 @@ object Core {
         require(p.mtu in 576..9000) { "MTU out of range" }
         require(p.dns.isNotBlank()) { "DNS required" }
         require(p.probeTimeout in 1..60) { "probe timeout out of range" }
+        require(p.testConcurrency in 1..10) { "test concurrency out of range" }
     }
 
     /**
@@ -1182,7 +1243,7 @@ object Core {
         if (nodes.isEmpty()) return emptyMap()
         synchronized(testLock) {
             testCancelled = false
-            val pool = Executors.newFixedThreadPool(16)
+            val pool = Executors.newFixedThreadPool(p.testConcurrency.coerceIn(1, 10))
             try {
                 val futures =
                     nodes.map { node ->
@@ -1297,7 +1358,7 @@ object Core {
             testCancelled = false
             val results = mutableMapOf<String, String>()
             fun record(node: Node, json: String) {
-                results[node.id] = json
+                synchronized(results) { results[node.id] = json }
                 onResult?.invoke(node.id, json)
             }
             /**
@@ -1306,65 +1367,94 @@ object Core {
              */
             val mixedPort =
                 if (bgReady && p.serviceMode == "proxy") p.proxyPort else 12334
-            fun testAll() {
-                for (node in nodes) {
-                    if (testCancelled) {
-                        record(node, reasonJson("Stopped"))
-                        continue
-                    }
-                    val json =
-                        try {
-                            val reply =
-                                client(BG_PORT)
-                                    .SelectOutbound()
-                                    .executeBlocking(
-                                        SelectOutboundRequest(
-                                            group_tag = "select",
-                                            outbound_tag = node.id,
-                                        )
-                                    )
-                            check(reply.code == ResponseCode.OK) {
-                                reply.message.ifBlank { "select failed" }
-                            }
-                            delayJson(
-                                try {
-                                    httpThroughProxy(p, Proxy.Type.HTTP, mixedPort)
-                                } catch (e: Exception) {
-                                    /**
-                                     * WireGuard endpoints: the first request
-                                     * only triggers the handshake, and a
-                                     * v4-only (or v6-only) tunnel cannot
-                                     * reach the probe host when DNS answers
-                                     * with the other family. Retry once
-                                     * against an IP literal of the tunnel's
-                                     * own family, which needs no DNS and
-                                     * runs on the warmed-up handshake.
-                                     */
-                                    val endpoint =
-                                        JSONObject(node.outbound)
-                                            .optJSONObject("_endpoint")
-                                            ?: throw e
-                                    val addresses =
-                                        endpoint.optJSONArray("address")?.let { arr ->
-                                            List(arr.length()) { arr.optString(it) }
-                                        }.orEmpty()
-                                    val v6Only =
-                                        addresses.isNotEmpty() &&
-                                            addresses.all { ":" in it }
-                                    httpThroughProxy(
-                                        p,
-                                        Proxy.Type.HTTP,
-                                        mixedPort,
-                                        if (v6Only) "http://[2606:4700:4700::1111]/"
-                                        else "http://1.1.1.1/",
-                                    )
-                                }
+            /**
+             * How many servers to measure at the same time
+             * (Settings -> Real Delay, default 5). Each worker
+             * owns one selector group and one mixed inbound
+             * port, so workers never fight over which server
+             * the shared selector points at: worker 0 is the
+             * usual "select" group on the mixed port, extra
+             * workers (disconnected test core only, see below)
+             * use "select-1".."select-9" on the next ports.
+             * A worker whose group or port the core did not
+             * keep is dropped before any node is assigned to
+             * it, so the test falls back to fewer workers -
+             * in the worst case the old one-by-one behaviour -
+             * instead of failing nodes.
+             */
+            val wantedWorkers =
+                p.testConcurrency.coerceIn(1, 10).coerceAtMost(nodes.size)
+            fun selectIn(group: String, nodeId: String): Boolean =
+                runCatching {
+                    val reply =
+                        client(BG_PORT)
+                            .SelectOutbound()
+                            .executeBlocking(
+                                SelectOutboundRequest(
+                                    group_tag = group,
+                                    outbound_tag = nodeId,
+                                )
                             )
+                    reply.code == ResponseCode.OK
+                }.getOrDefault(false)
+            fun testOne(node: Node, group: String, port: Int): String =
+                try {
+                    check(selectIn(group, node.id)) { "select failed" }
+                    delayJson(
+                        try {
+                            httpThroughProxy(p, Proxy.Type.HTTP, port)
                         } catch (e: Exception) {
-                            reasonJson(e.message ?: "Failed")
+                            /**
+                             * WireGuard endpoints: the first request
+                             * only triggers the handshake, and a
+                             * v4-only (or v6-only) tunnel cannot
+                             * reach the probe host when DNS answers
+                             * with the other family. Retry once
+                             * against an IP literal of the tunnel's
+                             * own family, which needs no DNS and
+                             * runs on the warmed-up handshake.
+                             */
+                            val endpoint =
+                                JSONObject(node.outbound)
+                                    .optJSONObject("_endpoint")
+                                    ?: throw e
+                            val addresses =
+                                endpoint.optJSONArray("address")?.let { arr ->
+                                    List(arr.length()) { arr.optString(it) }
+                                }.orEmpty()
+                            val v6Only =
+                                addresses.isNotEmpty() &&
+                                    addresses.all { ":" in it }
+                            httpThroughProxy(
+                                p,
+                                Proxy.Type.HTTP,
+                                port,
+                                if (v6Only) "http://[2606:4700:4700::1111]/"
+                                else "http://1.1.1.1/",
+                            )
                         }
-                    record(node, json)
+                    )
+                } catch (e: Exception) {
+                    if (testCancelled) reasonJson("Stopped")
+                    else reasonJson(e.message ?: "Failed")
                 }
+            fun testAll(workers: List<Pair<String, Int>>) {
+                val queue = ConcurrentLinkedQueue(nodes)
+                val threads =
+                    workers.map { (group, port) ->
+                        Thread {
+                            while (true) {
+                                val node = queue.poll() ?: break
+                                if (testCancelled) {
+                                    record(node, reasonJson("Stopped"))
+                                    continue
+                                }
+                                record(node, testOne(node, group, port))
+                            }
+                        }
+                    }
+                threads.forEach { it.start() }
+                threads.forEach { it.join() }
             }
             if (bgReady) {
                 /*
@@ -1374,7 +1464,22 @@ object Core {
                  */
                 try {
                     check(waitMixedPort(5_000, mixedPort)) { "proxy not ready" }
-                    testAll()
+                    /*
+                     * The tunnel config carries extra selector +
+                     * mixed-port workers (see extraTestWorkers),
+                     * so a bulk test while connected also runs
+                     * several servers at once; worker 0 switches
+                     * the main "select" group (restored below),
+                     * the others switch only their own group and
+                     * never disturb the live traffic. Workers the
+                     * core did not keep are dropped by preflight.
+                     */
+                    val workers = mutableListOf("select" to mixedPort)
+                    val probeId = selectedId.ifBlank { nodes.first().id }
+                    for ((group, port) in extraTestWorkers.take(wantedWorkers - 1))
+                        if (waitMixedPort(800, port) && selectIn(group, probeId))
+                            workers += group to port
+                    testAll(workers)
                 } catch (e: Exception) {
                     val reason = e.message ?: "Failed"
                     for (node in nodes) if (node.id !in results) record(node, reasonJson(reason))
@@ -1431,31 +1536,45 @@ object Core {
                                 else "-tor"
                         else null,
                 )
+            val testableIds = nodes.filter { it.id in seenTags }.map { it.id }
             outbounds.put(
                 JSONObject()
                     .put("type", "selector")
                     .put("tag", "select")
+                    .put("outbounds", JSONArray(testableIds))
+                    .put("default", testableIds.first())
+            )
+            val inbounds =
+                JSONArray()
                     .put(
-                        "outbounds",
-                        JSONArray(nodes.filter { it.id in seenTags }.map { it.id }),
+                        JSONObject()
+                            .put("type", "mixed")
+                            .put("tag", "mixed-in")
+                            .put("listen", "127.0.0.1")
+                            .put("listen_port", 12334)
+                            .put("detour", "select")
                     )
-                    .put("default", nodes.first { it.id in seenTags }.id)
+            /*
+             * One extra selector group + mixed port per
+             * parallel worker, all holding the same nodes;
+             * each worker switches only its own group and
+             * probes through its own port, so five servers
+             * really are measured at the same time instead of
+             * one by one. Ports are picked free right now so
+             * an unrelated app cannot make the test core fail
+             * to start by already holding a fixed port.
+             */
+            val extraWorkers =
+                freePorts(wantedWorkers - 1).mapIndexed { index, port ->
+                    "select-${index + 1}" to port
+                }
+            addTestWorkers(
+                outbounds, inbounds, testableIds, testableIds.first(), extraWorkers
             )
             val config =
                 JSONObject()
                     .put("outbounds", outbounds)
-                    .put(
-                        "inbounds",
-                        JSONArray()
-                            .put(
-                                JSONObject()
-                                    .put("type", "mixed")
-                                    .put("tag", "mixed-in")
-                                    .put("listen", "127.0.0.1")
-                                    .put("listen_port", 12334)
-                                    .put("detour", "select")
-                            ),
-                    )
+                    .put("inbounds", inbounds)
             if (endpoints.length() > 0) config.put("endpoints", endpoints)
             if (dnsServers.length() > 0)
                 config.put("dns", JSONObject().put("servers", dnsServers))
@@ -1483,7 +1602,23 @@ object Core {
                 coreStart("", withTorBinary(c, config.toString()))
                 testRunning = true
                 check(waitMixedPort(30_000)) { "core proxy did not start" }
-                testAll()
+                /*
+                 * Keep only the extra workers the core actually
+                 * kept: their mixed port must listen and their
+                 * selector group must accept a selection. Any
+                 * worker that fails either check is dropped and
+                 * its share of the queue goes to the rest, so a
+                 * core that discards the extra groups/inbounds
+                 * degrades to the old sequential test instead of
+                 * failing every node.
+                 */
+                val workers = mutableListOf("select" to 12334)
+                for ((group, port) in extraWorkers)
+                    if (waitMixedPort(1_500, port) &&
+                        selectIn(group, testableIds.first())
+                    )
+                        workers += group to port
+                testAll(workers)
             } catch (e: Exception) {
                 val reason = e.message ?: "Failed"
                 for (node in nodes) if (node.id !in results) record(node, reasonJson(reason))
@@ -1630,6 +1765,7 @@ object Core {
         node: Node,
         all: List<Node> = listOf(node),
         aetherPort: Int? = null,
+        testWorkers: List<Pair<String, Int>> = emptyList(),
     ): String {
         val wrapped = JSONObject(node.outbound)
         wrapped.optJSONObject("_config")?.let { return it.toString() }
@@ -1704,14 +1840,27 @@ object Core {
                         else -> null
                     },
             )
+        val ids = nodes.filter { it.id in seenTags }.map { it.id }
         outbounds.put(
             JSONObject()
                 .put("type", "selector")
                 .put("tag", "select")
-                .put("outbounds", JSONArray(nodes.filter { it.id in seenTags }.map { it.id }))
+                .put("outbounds", JSONArray(ids))
                 .put("default", node.id)
         )
+        /*
+         * Parallel delay-test workers inside the live config:
+         * extra selector groups over the same nodes, each with
+         * its own loopback mixed inbound. They default to the
+         * connected node and only ever carry delay-test
+         * probes; if the core discards them, urlDelays drops
+         * those workers by preflight and tests sequentially.
+         */
+        val inbounds = JSONArray()
+        if (testWorkers.isNotEmpty() && ids.isNotEmpty())
+            addTestWorkers(outbounds, inbounds, ids, node.id, testWorkers)
         val config = JSONObject().put("outbounds", outbounds)
+        if (inbounds.length() > 0) config.put("inbounds", inbounds)
         if (endpoints.length() > 0) config.put("endpoints", endpoints)
         if (dnsServers.length() > 0) config.put("dns", JSONObject().put("servers", dnsServers))
         return config.toString()
@@ -1749,7 +1898,19 @@ object Core {
                     ChangeHiddifySettingsRequest(hiddify_settings_json = settingsJson(p))
                 )
         check(reply.message.isBlank()) { reply.message }
-        coreStart("", withTorBinary(c, withTailscaleState(c, configContent(node, all, aetherPort))))
+        extraTestWorkers =
+            freePorts(p.testConcurrency.coerceIn(1, 10) - 1)
+                .mapIndexed { index, port -> "select-${index + 1}" to port }
+        coreStart(
+            "",
+            withTorBinary(
+                c,
+                withTailscaleState(
+                    c,
+                    configContent(node, all, aetherPort, extraTestWorkers),
+                ),
+            ),
+        )
         /*
          * Belt and braces: explicitly select the chosen node once the
          * core accepts it, so traffic can never exit through the
@@ -1914,6 +2075,7 @@ object Core {
         if (bgReady) {
             runCatching { coreClose(4) }
             bgReady = false
+            extraTestWorkers = emptyList()
         }
     }
 }

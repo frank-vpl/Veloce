@@ -16,6 +16,32 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.44] - 2026-12-25
+
+### Added
+- **Ping on Home after connecting**: when the connected config
+  has a delay test, Home now measures it once right after the
+  connection comes up and shows the result under "Tap to
+  disconnect"; tapping the ping re-tests that same config.
+  Endpoint and Tor profiles, which have no delay test, show
+  nothing there, exactly as in the server list.
+
+### Changed
+- **Delay tests run several servers at once** instead of one
+  by one: Settings → Real Delay → "Servers tested at once"
+  takes 1-10 and defaults to 5. The URL test gives each
+  parallel worker its own selector group and mixed port on
+  the disconnected test core (a worker the core does not keep
+  is dropped, falling back to fewer workers rather than
+  failing nodes); TCP and ICMP tests use the same count.
+  The live tunnel config carries the same extra workers, so
+  bulk tests while connected run in parallel too without
+  disturbing the connected server, which is restored after.
+  Aether/Psiphon probe profiles still run one at a time
+  because each starts its own child core.
+
+---
+
 ## [1.0.43] - 2026-12-25
 
 ### Fixed

@@ -671,6 +671,18 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Numeric(d.probeTimeout, "Timeout per request · 2–30 seconds") {
                 d = d.copy(probeTimeout = it)
             }
+            Numeric(d.testConcurrency, "Servers tested at once · 1–10") {
+                d = d.copy(testConcurrency = it.coerceIn(1, 10))
+            }
+            Text(
+                tr(
+                    LocalLang.current,
+                    "Delay tests run this many servers at the same time. Higher is faster but uses more connections.",
+                ),
+                color = Mist,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
             Choices(listOf("Cold", "Warm"), if (d.warmDelay) 1 else 0) {
                 d = d.copy(warmDelay = it == 1)
             }

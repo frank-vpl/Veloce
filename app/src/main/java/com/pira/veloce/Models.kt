@@ -250,6 +250,13 @@ data class Policy(
     val lanUsername: String = "veloce",
     val lanAuth: Boolean = true,
     val lanBind: String = "all",
+    /**
+     * How many servers a delay test measures at the same time
+     * (Settings -> Real Delay, 1-10, default 5). Tests used to
+     * run strictly one by one, which made a large subscription
+     * take minutes to measure.
+     */
+    val testConcurrency: Int = 5,
 ) {
     fun json() =
         JSONObject()
@@ -295,6 +302,7 @@ data class Policy(
             .put("LANUsername", lanUsername)
             .put("LANAuth", lanAuth)
             .put("LANBind", lanBind)
+            .put("TestConcurrency", testConcurrency.coerceIn(1, 10))
 
     /**
      * True when [other] would build the same running tunnel, so a
@@ -447,6 +455,8 @@ data class Policy(
                 else j.optString("LANPassword").isNotBlank(),
                 j.optString("LANBind", "all")
                     .takeIf { it in setOf("lan", "all") } ?: "all",
+                // Saved before this setting existed: 5 at once.
+                j.optInt("TestConcurrency", 5).coerceIn(1, 10),
             )
         }
     }
