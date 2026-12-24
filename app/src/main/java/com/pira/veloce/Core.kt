@@ -392,6 +392,11 @@ object Core {
     // saving so an unsupported core fails here with a clear message
     // instead of at connect time.
     fun validateTorOutbound(c: Context, settings: TorSettings) {
+        check(
+            java.io.File(c.applicationInfo.nativeLibraryDir, "libtor.so").isFile
+        ) {
+            "Tor is not available on this CPU architecture. Other servers still work."
+        }
         val config =
             JSONObject()
                 .put(
@@ -404,7 +409,7 @@ object Core {
             parse(c, config.toString())
         } catch (e: Exception) {
             error(
-                "Tor needs the sing-box (Hiddify) core's embedded Tor outbound, which this core rejected: " +
+                "Tor needs the sing-box (Hiddify) core's Tor outbound, which this core rejected: " +
                     (e.message ?: "unsupported")
             )
         }
@@ -852,7 +857,7 @@ object Core {
                             )
                         )
                 check(reply.message.isBlank()) { reply.message }
-                coreStart("", config.toString())
+                coreStart("", withTorBinary(c, config.toString()))
                 testRunning = true
                 // coreStart is asynchronous and the core first runs its
                 // own monitoring cycle; UrlTest before it is ready fails
@@ -1425,7 +1430,7 @@ object Core {
                             )
                         )
                 check(reply.message.isBlank()) { reply.message }
-                coreStart("", config.toString())
+                coreStart("", withTorBinary(c, config.toString()))
                 testRunning = true
                 check(waitMixedPort(30_000)) { "core proxy did not start" }
                 testAll()
@@ -1663,7 +1668,7 @@ object Core {
                     ChangeHiddifySettingsRequest(hiddify_settings_json = settingsJson(p))
                 )
         check(reply.message.isBlank()) { reply.message }
-        coreStart("", withTailscaleState(c, configContent(node, all, aetherPort)))
+        coreStart("", withTorBinary(c, withTailscaleState(c, configContent(node, all, aetherPort))))
         // Belt and braces: explicitly select the chosen node once the
         // core accepts it, so traffic can never exit through the
         // balancer's fastest node instead of the user's server.
@@ -1686,6 +1691,40 @@ object Core {
                 Thread.sleep(250)
             }
         }.start()
+    }
+
+    // The core's tor outbound execs a Tor binary (see Tor.kt), so
+    // every tor outbound gets executable_path pointing at the
+    // bundled libtor.so and an absolute per-profile data_directory
+    // under private files (the relative default would land in the
+    // core working dir and Tor needs a private, writable home).
+    // An imported tor outbound with its own executable_path keeps it.
+    private fun withTorBinary(c: Context, config: String): String {
+        val root = runCatching { JSONObject(config) }.getOrNull() ?: return config
+        val outbounds = root.optJSONArray("outbounds") ?: return config
+        var changed = false
+        for (i in 0 until outbounds.length()) {
+            val out = outbounds.optJSONObject(i) ?: continue
+            if (out.optString("type") != "tor") continue
+            if (out.optString("executable_path").isBlank()) {
+                val binary =
+                    java.io.File(c.applicationInfo.nativeLibraryDir, "libtor.so")
+                check(binary.isFile) {
+                    "Tor is not available on this CPU architecture. Other servers still work."
+                }
+                out.put("executable_path", binary.absolutePath)
+            }
+            val tag =
+                out.optString("tag").ifBlank { "default" }
+                    .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            out.put(
+                "data_directory",
+                java.io.File(c.filesDir, "tor/$tag").apply { mkdirs() }
+                    .absolutePath,
+            )
+            changed = true
+        }
+        return if (changed) root.toString() else config
     }
 
     // A Tailscale endpoint without its own state_directory gets a

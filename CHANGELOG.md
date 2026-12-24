@@ -16,6 +16,20 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.31] - 2026-12-24
+
+### Fixed
+- **Tor profiles failed to start** ("Could not start"): the bundled
+  sing-box (Hiddify) core's embedded Tor is not linked (built
+  without CGO), so its tor outbound tried to exec a `tor` program
+  Android does not have. Veloce now bundles the official Tor
+  0.4.9.18 binary (Guardian Project tor-android) and points the
+  outbound at it, with a private per-profile data directory.
+  Tor is unavailable on 32-bit x86 (no upstream build), like
+  Aether/Psiphon. About now lists Tor Core 0.4.9.18.
+
+---
+
 ## [1.0.30] - 2026-12-24
 
 ### Added

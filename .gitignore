@@ -18,3 +18,4 @@ key.properties
 signing.properties
 *.apk
 .DS_Store
+app/src/main/jniLibs/*/libtor.so

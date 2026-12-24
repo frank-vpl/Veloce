@@ -29,10 +29,12 @@ sing-box (Hiddify) core is built on [sing-box](https://github.com/SagerNet/sing-
 by SagerNet, also GPL-3.0 — its license text is included below as well.
 The WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
 Tailscale support is part of that same sing-box core (its endpoint
-implementations), as is the embedded Tor outbound behind Tor
-profiles: no additional binary or library is bundled for those
-protocols, on any ABI. Tor itself is BSD-3-Clause; its license is
-linked in the component table below.
+implementations): no additional binary or library is bundled for
+those protocols, on any ABI. Tor profiles use the sing-box tor
+outbound driving a bundled Tor binary (Guardian Project
+tor-android 0.4.9.18.1, Tor 0.4.9.18, arm64-v8a/armeabi-v7a/x86_64;
+unavailable on 32-bit x86). Tor itself is BSD-3-Clause; its license
+is linked in the component table below.
 
 ### The WARP core: Aether
 
@@ -72,10 +74,10 @@ psiphon-tunnel-core is **GPL-3.0**, the same license as Veloce:
 
 | Component | Version | License | What it does in Veloce | License text |
 | :--- | :---: | :---: | :--- | :---: |
-| 🚀 [sing-box (Hiddify) core](https://github.com/hiddify/hiddify-core) | v6.2.1 | GPL-3.0 | The tunneling engine: protocols (incl. WireGuard/OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale endpoints and embedded Tor), DNS, routing, TUN | [📄](GPL-3.0-hiddify-core.txt) |
+| 🚀 [sing-box (Hiddify) core](https://github.com/hiddify/hiddify-core) | v6.2.1 | GPL-3.0 | The tunneling engine: protocols (incl. WireGuard/OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale endpoints and the Tor outbound), DNS, routing, TUN | [📄](GPL-3.0-hiddify-core.txt) |
 | ☁️ [Aether core](https://github.com/CluvexStudio/Aether) | v2.5.0 | AGPL-3.0 | Cloudflare WARP core for Aether profiles (separate process) | [📄](Aether.txt) |
 | 🌀 [Psiphon tunnel core](https://github.com/Psiphon-Labs/psiphon-tunnel-core) | v2.0.44 | GPL-3.0 | Free Psiphon profiles and proxy chains (separate process, local SOCKS5) | [📄](GPL-3.0-psiphon-tunnel-core.txt) |
-| 🧩 [sing-box](https://github.com/SagerNet/sing-box) | inside sing-box (Hiddify) core | GPL-3.0 | The proxy platform sing-box (Hiddify) core is built on, incl. its WireGuard/OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale endpoints and embedded Tor outbound | [📄](GPL-3.0-sing-box.txt) |
+| 🧩 [sing-box](https://github.com/SagerNet/sing-box) | inside sing-box (Hiddify) core | GPL-3.0 | The proxy platform sing-box (Hiddify) core is built on, incl. its WireGuard/OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale endpoints and Tor outbound | [📄](GPL-3.0-sing-box.txt) |
 | 🌍 [Region routing rule-sets](https://github.com/Chocolate4U/Iran-sing-box-rules) | bundled in core | GPL-3.0 | GeoIP/GeoSite rule sets behind region routing (Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil, Other) | [📄](GPL-3.0-Iran-sing-box-rules.txt) |
 | 🏳️ [Noto Emoji flags](https://github.com/hiddify-com/noto-emoji) | bundled | Apache-2.0 | All country flags in the routing region picker, from sing-box (Hiddify) | [📄](Apache-2.0-Noto-Emoji.txt) |
 | 🔌 [Wire](https://github.com/square/wire) | 6.4.7 | Apache-2.0 | gRPC client that talks to sing-box (Hiddify) core | [📄](Apache-2.0-Wire.txt) |
@@ -85,7 +87,7 @@ psiphon-tunnel-core is **GPL-3.0**, the same license as Veloce:
 | 🔀 [Kotlinx Coroutines](https://github.com/Kotlin/kotlinx.coroutines) | 1.10.2 | Apache-2.0 | Async work: imports, updates, delay tests | [📄](Apache-2.0-Kotlinx-Coroutines.txt) |
 | 🌐 [OkHttp](https://square.github.io/okhttp/) | 4.12.0 | Apache-2.0 | Downloading subscriptions and update checks | [📄](Apache-2.0-OkHttp.txt) |
 | 📷 [ZXing](https://github.com/zxing/zxing) | 3.5.3 | Apache-2.0 | Decoding QR codes from the camera and image files, and encoding the LAN-sharing QR code | [📄](Apache-2.0-ZXing.txt) |
-| 🧅 [Tor](https://www.torproject.org) | embedded in sing-box (Hiddify) core | BSD-3-Clause | Free Tor profiles and chains; Tor runs embedded in the core, no separate binary is bundled | [🌐](https://gitlab.torproject.org/tpo/core/tor/-/blob/main/LICENSE) |
+| 🧅 [Tor](https://www.torproject.org) | 0.4.9.18 (Guardian Project tor-android 0.4.9.18.1) | BSD-3-Clause | Free Tor profiles and chains; bundled Tor binary started by the sing-box tor outbound | [🌐](https://gitlab.torproject.org/tpo/core/tor/-/blob/main/LICENSE) |
 | ✍️ [Vazirmatn](https://github.com/rastikerdar/vazirmatn) | — | SIL OFL 1.1 | Persian/Arabic font in the interface | [📄](OFL-Vazirmatn.txt) |
 
 Test-only dependencies (JUnit, org.json) are not shipped in the app.

@@ -810,7 +810,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 if (ui.core == Core.VERSION)
                     tr(
                         LocalLang.current,
-                        "Embedded VPN core · WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale endpoints, embedded Tor",
+                        "Embedded VPN core · WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale endpoints",
                     )
                 else ui.core,
             )
@@ -843,10 +843,10 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 },
             )
             TwoLines(
-                "Tor (embedded)",
+                "Tor Core " + Tor.VERSION,
                 tr(
                     LocalLang.current,
-                    "Embedded in the sing-box (Hiddify) core · free Tor profiles and chains",
+                    "Bundled Tor binary · free Tor profiles and chains",
                 ),
             )
             TwoLines(

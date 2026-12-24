@@ -47,7 +47,7 @@ with bundled geoip/geosite rule sets.
 - ✏️ **Manual add & pencil edit for every protocol** — WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale field by field; every server (VLESS included) editable in place, and deletable from its edit screen with confirmation
 - 🌀 **Psiphon & proxy chaining** — free Psiphon alone, or chain any server (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard, …) or Aether behind/before Psiphon, saved as a Psiphon profile (connecting never asks); exit country picked from a localized select box
 - 🌗 **Dark / Light theme** — Settings → Appearance, applied app-wide (also while connected, no disconnect needed) and remembered, with readable accent contrast in both themes
-- 🧅 **Tor profiles & chaining** — Add servers → Tor: free Tor alone (embedded in the sing-box (Hiddify) core on every ABI, no extra binary), or chained as Tor → server, server → Tor, or Aether (WARP) → Tor, saved as a Tor profile; optional exit country and bridge lines (pluggable transports such as obfs4 are not bundled)
+- 🧅 **Tor profiles & chaining** — Add servers → Tor: free Tor alone (bundled Tor 0.4.9.18 binary; not on 32-bit x86), or chained as Tor → server, server → Tor, or Aether (WARP) → Tor, saved as a Tor profile; optional exit country and bridge lines (pluggable transports such as obfs4 are not bundled)
 - **VPN / Proxy service mode** — Settings → Service mode: VPN (default, Android VpnService TUN) or Proxy (no TUN; a local SOCKS5/HTTP mixed inbound on your custom port that other apps point at by hand), persisted across restarts
 - **Custom routing rules** — Routing → Custom routing rules: your own rules by domain suffix/keyword, IP/CIDR, port or range, Android package name and process name (where supported), each routing to proxy, direct or block, with order (first match wins) and enable/disable, applied before region routing
 - **LAN / Wi-Fi sharing** — Routing → LAN sharing: share the proxy with other devices as mixed SOCKS5+HTTP, SOCKS5 only or HTTP only, on a custom port, bound to all interfaces or the LAN address only, with optional username/password authentication, LAN IP display and a QR code for configuring another device; start/stop with the share toggle (sharing runs while connected)
@@ -70,7 +70,7 @@ with bundled geoip/geosite rule sets.
 | Proxy | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
 | VPN endpoints | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
 | Psiphon | Psiphon (free, exit-country select, proxy chaining) |
-| Tor | Tor (free, embedded, exit-country select, bridges, proxy chaining) |
+| Tor | Tor (free, bundled Tor Core 0.4.9.18, exit-country select, bridges, proxy chaining) |
 | Transports | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
 | Security | TLS · REALITY · uTLS fingerprinting |
 

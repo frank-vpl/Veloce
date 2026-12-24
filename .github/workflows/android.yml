@@ -68,15 +68,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/src/main/jniLibs
-          key: aether-core-v2.5.0-psiphon
+          key: aether-core-v2.5.0-psiphon-tor-0.4.9.18.1
       - name: Download Aether core
         if: steps.aether-cache.outputs.cache-hit != 'true'
-        run: bash scripts/aether.sh
+        run: bash scripts/aether.sh && bash scripts/tor.sh
       - name: Kotlin unit tests and release APK
         run: |
           CODE=$(echo "${{ inputs.version }}" | tr -d .)
           gradle --no-daemon --stacktrace -PveloceVersion=${{ inputs.version }} -PveloceCode=$CODE :app:testDebugUnitTest :app:assembleRelease
-      - name: Verify Aether and Psiphon cores in APKs
+      - name: Verify Aether, Psiphon and Tor cores in APKs
         run: |
           python3 - <<'PY'
           import glob, zipfile
@@ -107,6 +107,17 @@ jobs:
                   ), psiphon
               if "-x86-" in apk:
                   assert psiphon == [], psiphon
+              tor = [n for n in names if n.endswith("libtor.so")]
+              print(apk, tor)
+              for abi, path in expect.items():
+                  if f"-{abi}-" in apk:
+                      assert tor == [path.replace("libaether", "libtor")], (apk, tor)
+              if "-universal-" in apk:
+                  assert sorted(tor) == sorted(
+                      p.replace("libaether", "libtor") for p in expect.values()
+                  ), tor
+              if "-x86-" in apk:
+                  assert tor == [], tor
           PY
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4

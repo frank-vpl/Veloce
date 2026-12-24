@@ -55,7 +55,7 @@ Veloce does not provide servers; bring your own from a provider you trust.
   directly. Chain Psiphon in front when your server is filtered, or
   behind it when Psiphon is.
 - **Tor & chaining** — **Servers → + → Tor** creates a free Tor
-  profile (embedded in the core, every ABI), alone or chained
+  profile (bundled Tor binary; not on 32-bit x86), alone or chained
   Tor → server, server → Tor, or Aether (WARP) → Tor, with an
   optional exit country and bridge lines. The first Tor connection
   can take a while.

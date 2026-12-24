@@ -51,7 +51,7 @@ fun TorForm(
         Text(
             tr(
                 LocalLang.current,
-                "Tor is a free anonymity network, embedded in the sing-box (Hiddify) core. Chain it with your own server or Aether when one of them is filtered.",
+                "Tor is a free anonymity network. Chain it with your own server or Aether when one of them is filtered.",
             ),
             color = Mist,
             fontSize = 13.sp,

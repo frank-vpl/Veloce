@@ -665,7 +665,7 @@ Core.coreVersion(app)
         )
     }
 
-    // Add or edit a Tor profile/chain. The embedded Tor outbound is
+    // Add or edit a Tor profile/chain. The Tor outbound is
     // validated by the core parser before anything is stored.
     fun saveTor(
         name: String,

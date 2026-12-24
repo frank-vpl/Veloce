@@ -1,8 +1,12 @@
-// Tor profiles and chaining. Tor runs embedded inside the bundled
-// sing-box (Hiddify) core (the 6.2.1 core is built with
-// with_embedded_tor), as a sing-box `tor` outbound on every ABI —
-// no extra binary is bundled and no Tor executable is needed. The
-// core starts Tor itself and dials it over its local SOCKS port.
+// Tor profiles and chaining. The sing-box `tor` outbound starts a
+// Tor executable: the bundled sing-box (Hiddify) core carries the
+// with_embedded_tor tag but is built without CGO, so its embedded
+// Tor is not linked and it falls back to exec-ing `tor` from PATH
+// (which Android does not have — v1.0.30 Tor failed to start with
+// exactly that). Veloce therefore bundles the official Tor binary
+// (Guardian Project tor-android, libtor.so in jniLibs, extracted at
+// install like libaether.so) and Core points the outbound's
+// executable_path at it; the core starts Tor and dials its SOCKS.
 //
 // Modes (traffic order, exit last):
 //   alone        -> Tor
@@ -52,6 +56,7 @@ data class TorSettings(
 }
 
 object Tor {
+    const val VERSION = "0.4.9.18"
     val MODES = listOf("alone", "server-after", "tor-after", "tor-aether")
 
     fun cleanName(name: String) =
