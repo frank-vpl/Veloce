@@ -9,7 +9,7 @@ The project ships test code. This document describes the test plan, not complete
 | Suite | Coverage |
 | --- | --- |
 | Kotlin JVM tests | Duration and byte accounting, links, version ordering, settings serialization and schema references |
-| Build workflow | sing-box (Hiddify) and Aether core downloads (SHA-256-verified), JVM tests, APK assembly and per-ABI `libaether.so` check |
+| Build workflow | Hiddify (x-ray, sing-box) and Aether core downloads (SHA-256-verified), JVM tests, APK assembly and per-ABI `libaether.so` check |
 
 ~~~bash
 bash build.sh

@@ -3,7 +3,7 @@
  * IKEv2, SSTP, custom MASQUE and Tailscale. The same form adds a
  * profile (Add servers → VPN) and edits one (the pencil on its
  * server row), prefilled with every setting. All seven protocols
- * run as endpoints in the bundled sing-box (Hiddify) core.
+ * run as endpoints in the bundled Hiddify (x-ray, sing-box) core.
  */
 package com.pira.veloce
 
@@ -179,7 +179,7 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
         Text(
             tr(
                 LocalLang.current,
-                "WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale run inside the sing-box (Hiddify) core. Credentials stay in the encrypted profile storage on this device.",
+                "WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale run inside the Hiddify (x-ray, sing-box) core. Credentials stay in the encrypted profile storage on this device.",
             ),
             color = Mist,
             fontSize = 13.sp,

@@ -11,7 +11,7 @@
    your architecture.
 2. Open the APK and allow installation from your browser or file manager
    when Android asks.
-3. Veloce requires **Android 6.0 (API 23)** or newer. The sing-box (Hiddify) and
+3. Veloce requires **Android 6.0 (API 23)** or newer. The Hiddify (x-ray, sing-box) and
    Aether cores are embedded in the APK — there is nothing else to
    download.
 
@@ -35,7 +35,7 @@ Veloce does not provide servers; bring your own from a provider you trust.
   WARP and Tunnel endpoints are in the same form under **Endpoint**.
 - **WireGuard / OpenConnect / OpenVPN / IKEv2 / SSTP / MASQUE / Tailscale** — **Servers → + → VPN** opens a form
   for each protocol (server, username/password, certificates and more),
-  running inside the sing-box (Hiddify) core. An `.ovpn` file, a
+  running inside the Hiddify (x-ray, sing-box) core. An `.ovpn` file, a
   strongSwan `.sswan` profile, an Apple `.mobileconfig` or an AnyConnect
   XML profile imports directly from the **File** tab — formats are
   detected by content, so the same tab also takes WireGuard `.conf`,

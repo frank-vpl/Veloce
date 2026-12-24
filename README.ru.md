@@ -10,7 +10,7 @@
 
 # Veloce
 
-**Быстрый и современный VPN-клиент для Android на ядрах sing-box (Hiddify), Aether (WARP), Psiphon и Tor.**
+**Быстрый и современный VPN-клиент для Android на ядрах Hiddify (x-ray, sing-box), Aether (WARP), Psiphon и Tor.**
 
 [![Последняя версия](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Загрузки](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -26,7 +26,7 @@
 ## О проекте
 
 Veloce — нативный VPN-клиент для Android, написанный на Kotlin и
-Jetpack Compose, с ядром [sing-box (Hiddify)](https://github.com/hiddify/hiddify-core)
+Jetpack Compose, с ядром [Hiddify (x-ray, sing-box)](https://github.com/hiddify/hiddify-core)
 v6.2.1 прямо внутри приложения и встроенным ядром
 [Aether](https://github.com/CluvexStudio/Aether) **v2.5.0** для профилей
 Cloudflare WARP. Также в комплекте ядро Psiphon и ядро Tor **0.4.9.18** для профилей Tor. Отдельная установка ядер не нужна;
@@ -34,14 +34,14 @@ Cloudflare WARP. Также в комплекте ядро Psiphon и ядро T
 
 Он импортирует подписки и ссылки для обмена, измеряет реальную задержку
 через прокси и направляет трафик умной маршрутизацией, включая
-региональную маршрутизацию, как в sing-box (Hiddify) (Иран, Китай, Россия, Афганистан, Индонезия, Турция, Бразилия и другие), со встроенными наборами правил
+региональную маршрутизацию, как в Hiddify (x-ray, sing-box) (Иран, Китай, Россия, Афганистан, Индонезия, Турция, Бразилия и другие), со встроенными наборами правил
 geoip и geosite.
 
 ## Возможности
 
-- **Встроенные ядра sing-box (Hiddify) v6.2.1 и Aether v2.5.0** — оба ядра внутри APK в виде нативных библиотек, скачиваются и проверяются по SHA-256 при сборке
+- **Встроенные ядра Hiddify (x-ray, sing-box) v6.2.1 и Aether v2.5.0** — оба ядра внутри APK в виде нативных библиотек, скачиваются и проверяются по SHA-256 при сборке
 - **Профили Aether WARP** — Добавить серверы → Aether: подключение через Cloudflare WARP без сервера и файла конфигурации; встроенное ядро [Aether](https://github.com/CluvexStudio/Aether) v2.5.0 (AGPL-3.0) регистрирует бесплатную идентичность и ищет шлюз (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE), редактируется в любой момент карандашом в строке сервера. Недоступно на 32-битном x86, для которого нет официального бинарника Aether
-- **Профили WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE и Tailscale** — Добавить серверы → VPN: полная форма (ключи/адреса/разрешённые IP/поддержка соединения WireGuard; сервер, разновидность/транспорт, логин/пароль, группа аутентификации, идентификаторы, предварительный общий ключ, сертификаты CA/клиента, TLS-ключ OpenVPN; заголовок хоста/EAP-идентификатор/методы аутентификации/MPPE для SSTP; пользовательский MASQUE CONNECT-IP с версией HTTP, путём и адресами туннеля — ваш собственный MASQUE-сервер, отдельно от Aether WARP; ключ аутентификации/URL управления/имя хоста/выходной узел и параметры маршрутов Tailscale, идентичность узла хранится на устройстве), работающая как эндпоинты внутри ядра sing-box (Hiddify) на всех ABI, редактируемая карандашом в строке сервера и удаляемая с экрана редактирования после подтверждения; файлы `.ovpn` (профиль `auth-user-pass` без сохранённых учётных данных спросит логин и пароль при подключении), strongSwan `.sswan`, Apple `.mobileconfig` и XML-профили AnyConnect импортируются со вкладок «Файл»/«Текст»
+- **Профили WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE и Tailscale** — Добавить серверы → VPN: полная форма (ключи/адреса/разрешённые IP/поддержка соединения WireGuard; сервер, разновидность/транспорт, логин/пароль, группа аутентификации, идентификаторы, предварительный общий ключ, сертификаты CA/клиента, TLS-ключ OpenVPN; заголовок хоста/EAP-идентификатор/методы аутентификации/MPPE для SSTP; пользовательский MASQUE CONNECT-IP с версией HTTP, путём и адресами туннеля — ваш собственный MASQUE-сервер, отдельно от Aether WARP; ключ аутентификации/URL управления/имя хоста/выходной узел и параметры маршрутов Tailscale, идентичность узла хранится на устройстве), работающая как эндпоинты внутри ядра Hiddify (x-ray, sing-box) на всех ABI, редактируемая карандашом в строке сервера и удаляемая с экрана редактирования после подтверждения; файлы `.ovpn` (профиль `auth-user-pass` без сохранённых учётных данных спросит логин и пароль при подключении), strongSwan `.sswan`, Apple `.mobileconfig` и XML-профили AnyConnect импортируются со вкладок «Файл»/«Текст»
 - **Локальные подписки** — именованные группы без URL: создайте одну через **Серверы → Источники → Новая подписка → Локальная** (или **Внешняя ссылка** для URL подписки — откроется добавление серверов с предвыбранным типом URL) и добавляйте конфигурации по одной или списком (вставка, файл, QR, вручную, Aether, VPN, Psiphon, Tor); каждый локальный импорт спрашивает, к какой локальной подписке относится конфигурация
 - ✏️ **Ручное добавление и редактирование карандашом для всех протоколов** — эндпоинты WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE, Tailscale, AmneziaWG, WARP и Tunnel и все прокси-протоколы (SSH, Juicity, Mieru, ShadowQUIC, Sudoku, TrustTunnel, DNSTT, MasterDNS, Soar, GooseRelay, Call, Bond, MASQUE (WARP), устаревший WireGuard и Xray) поле за полем, с Xray-транспортами (XHTTP, XDRIVE, mKCP, raw), FinalMask, мультиплексом RMUX и VLESS Encryption; каждый сервер (включая VLESS) редактируется на месте и удаляется с экрана редактирования после подтверждения
 - 🌀 **Psiphon и цепочки прокси** — бесплатный Psiphon сам по себе или цепочка любого сервера (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard, …) или Aether перед/после Psiphon, сохранённым профилем Psiphon (при подключении никогда не спрашивается); страна выхода выбирается из локализованного списка
@@ -90,7 +90,7 @@ export ANDROID_HOME=/path/to/android-sdk
 bash build.sh
 ```
 
-Скрипт скачивает библиотеку ядра sing-box (Hiddify) в
+Скрипт скачивает библиотеку ядра Hiddify (x-ray, sing-box) в
 `app/libs/hiddify-core.aar` и бинарники ядра Aether в
 `app/src/main/jniLibs/<abi>/libaether.so` (с проверкой SHA-256, arm64-v8a /
 armeabi-v7a / x86_64), запускает тесты Kotlin и собирает APK.
@@ -103,7 +103,7 @@ GitHub Actions; см. `.github/workflows/android.yml`.
 | Слой | Технологии |
 | --- | --- |
 | Интерфейс | Kotlin · Jetpack Compose · Material 3 |
-| Ядра | sing-box (Hiddify) Core v6.2.1 (прокси, включая Xray-транспорты) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
+| Ядра | Hiddify (x-ray, sing-box) Core v6.2.1 (прокси, включая Xray-транспорты) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
 | Сеть | OkHttp · coroutines |
 | Сборка | Gradle · GitHub Actions |
 

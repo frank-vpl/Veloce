@@ -816,7 +816,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
         CardBox {
             Label(tr(LocalLang.current, "Core versions"))
             TwoLines(
-                "sing-box (Hiddify) Core " + Core.VERSION,
+                "Hiddify (x-ray, sing-box) Core " + Core.VERSION,
                 if (ui.core == Core.VERSION)
                     tr(
                         LocalLang.current,

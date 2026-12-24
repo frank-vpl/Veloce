@@ -1,5 +1,5 @@
 /**
- * Platform interface for the sing-box (Hiddify) core, adapted
+ * Platform interface for the Hiddify (x-ray, sing-box) core, adapted
  * from hiddify-app (GPL-3.0): network monitoring, local DNS and
  * the callbacks the core makes into Android.
  */

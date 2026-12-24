@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Downloads the pinned sing-box (Hiddify) core (unless already
+# Downloads the pinned Hiddify (x-ray, sing-box) core (unless already
 # present, or UPDATE_CORE=1), then the Aether/Psiphon/Tor
 # native libraries (scripts/aether.sh, scripts/tor.sh), runs
 # the unit tests and builds a debug APK.

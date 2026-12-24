@@ -16,7 +16,7 @@ export ANDROID_HOME=/path/to/android-sdk
 bash build.sh
 ```
 
-`build.sh` downloads the pinned sing-box (Hiddify) core library into
+`build.sh` downloads the pinned Hiddify (x-ray, sing-box) core library into
 `app/libs/hiddify-core.aar`, the pinned Aether core (v2.5.0) Android
 binaries into `app/src/main/jniLibs/<abi>/libaether.so` via
 `scripts/aether.sh`, and the pinned Tor binary (Guardian Project
@@ -34,7 +34,7 @@ time so it stays executable.
 Useful variants:
 
 ```bash
-bash build.sh --native-only   # sing-box (Hiddify) and Aether cores only, no APK
+bash build.sh --native-only   # Hiddify (x-ray, sing-box) and Aether cores only, no APK
 ```
 
 ## Tests
@@ -52,7 +52,7 @@ and — on request — publishes releases. CI caches `hiddify-core.aar` and
 the Aether `jniLibs` with keys based on the pinned core versions:
 
 - Cores unchanged → the cached cores are reused and only the app builds.
-- A new pinned sing-box (Hiddify) or Aether core version → that cache is
+- A new pinned Hiddify (x-ray, sing-box) or Aether core version → that cache is
   invalidated and the new core is downloaded and SHA-256-verified.
 - CI verifies every APK carries `libaether.so` for its ABI (all three
   in the universal APK, none in the x86 split) and the Tor

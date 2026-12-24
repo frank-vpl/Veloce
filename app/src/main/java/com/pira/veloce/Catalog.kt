@@ -33,7 +33,7 @@ class Catalog(given: JSONObject) {
             "psiphon",
             "tor",
             /*
-             * Hiddify-core protocols (sing-box (Hiddify) 6.2.1):
+             * Protocols of the Hiddify (x-ray, sing-box) core, 6.2.1:
              * every client outbound the core registers that is not
              * already above. SSH is already in the list.
              */
@@ -316,7 +316,7 @@ private fun xhttpFields() = arrayOf(
 )
 
 /**
- * V2Ray/Xray transports of the sing-box (Hiddify) core. gRPC's
+ * V2Ray/Xray transports of the Hiddify (x-ray, sing-box) core. gRPC's
  * service_name may be a custom path ("/my/path/Tun"); XHTTP, raw,
  * mKCP and XDRIVE are the Xray transports the core adds.
  */

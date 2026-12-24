@@ -1,5 +1,5 @@
 /**
- * sing-box (Hiddify) core adapter: setup, gRPC settings/parse,
+ * Hiddify (x-ray, sing-box) core adapter: setup, gRPC settings/parse,
  * start/stop and the delay probes. Everything that talks to the
  * bundled core goes through here.
  */
@@ -46,7 +46,7 @@ import okhttp3.Protocol
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The sing-box (Hiddify) core adapter (see the file header). */
+/** The Hiddify (x-ray, sing-box) core adapter (see the file header). */
 object Core {
     const val VERSION = "6.2.1"
     private const val FRONT_PORT = 17078
@@ -421,7 +421,7 @@ object Core {
             parse(c, config.toString())
         } catch (e: Exception) {
             error(
-                "Psiphon after server needs the sing-box (Hiddify) core's Psiphon outbound, which this core rejected: " +
+                "Psiphon after server needs the Hiddify (x-ray, sing-box) core's Psiphon outbound, which this core rejected: " +
                     (e.message ?: "unsupported")
             )
         }
@@ -453,7 +453,7 @@ object Core {
             parse(c, withTorBinary(c, config.toString()))
         } catch (e: Exception) {
             error(
-                "Tor needs the sing-box (Hiddify) core's Tor outbound, which this core rejected: " +
+                "Tor needs the Hiddify (x-ray, sing-box) core's Tor outbound, which this core rejected: " +
                     (e.message ?: "unsupported")
             )
         }

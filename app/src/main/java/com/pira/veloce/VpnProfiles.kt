@@ -1,7 +1,7 @@
 /**
  * WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
  * Tailscale profiles. These protocols run as endpoints inside the
- * bundled sing-box (Hiddify) core (wireguard, openconnect,
+ * bundled Hiddify (x-ray, sing-box) core (wireguard, openconnect,
  * openvpn-client, ikev2-client, sstp-client, masque-client and
  * tailscale endpoint types; the 6.2.1 core is built with
  * with_sstp, with_masque and with_tailscale), on every ABI the

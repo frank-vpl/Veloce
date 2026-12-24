@@ -1,6 +1,6 @@
 /**
  * Tor profiles and chaining. The sing-box `tor` outbound starts a
- * Tor executable: the bundled sing-box (Hiddify) core carries the
+ * Tor executable: the bundled Hiddify (x-ray, sing-box) core carries the
  * with_embedded_tor tag but is built without CGO, so its embedded
  * Tor is not linked and it falls back to exec-ing `tor` from PATH
  * (which Android does not have — v1.0.30 Tor failed to start with

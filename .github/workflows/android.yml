@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   build:
-    name: Fetch sing-box (Hiddify) and Aether cores, test Kotlin and build unsigned APK
+    name: Fetch Hiddify (x-ray, sing-box) and Aether cores, test Kotlin and build unsigned APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -48,13 +48,13 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;$ANDROID_BUILD_TOOLS" || true
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
-      - name: Cache sing-box (Hiddify) core
+      - name: Cache Hiddify (x-ray, sing-box) core
         id: core-cache
         uses: actions/cache@v4
         with:
           path: app/libs/hiddify-core.aar
           key: hiddify-core-v6.2.1
-      - name: Download sing-box (Hiddify) core
+      - name: Download Hiddify (x-ray, sing-box) core
         if: steps.core-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p app/libs

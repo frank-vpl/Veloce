@@ -5,7 +5,7 @@
  * Aether v2.5.0 archives) and the Aether core drives it as a child
  * process, serving loopback SOCKS5 that sing-box dials — exactly like
  * an Aether profile. The one direction that needs no child process,
- * Psiphon after a sing-box server, uses the sing-box (Hiddify) core's
+ * Psiphon after a sing-box server, uses the Hiddify (x-ray, sing-box) core's
  * own psiphon outbound with the chosen server as its detour, so
  * Psiphon dials its servers through that server.
  *

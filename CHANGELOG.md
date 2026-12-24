@@ -16,6 +16,18 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.40] - 2026-12-24
+
+### Changed
+- **Core naming**: the embedded core is now named
+  **Hiddify (x-ray, sing-box)** everywhere it is named — the About
+  core list in the app, the READMEs, the docs, the licenses page
+  and the repository description — instead of the previous
+  sing-box-first naming. Aether (WARP) naming is unchanged.
+  No functional change.
+
+---
+
 ## [1.0.39] - 2026-12-24
 
 ### Added

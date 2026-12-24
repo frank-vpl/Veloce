@@ -21,7 +21,7 @@ Like Hiddify, Veloce supports these routing regions, picked in
 | 🇧🇷 Brazil | Brazilian domains and IP ranges |
 | 🌍 Other | No region lists; everything follows the default route |
 
-The region is sent to the sing-box (Hiddify) core, which applies the matching
+The region is sent to the Hiddify (x-ray, sing-box) core, which applies the matching
 GeoSite/GeoIP rule sets. Iran is described in detail below; the other
 regions work the same way with their own lists.
 

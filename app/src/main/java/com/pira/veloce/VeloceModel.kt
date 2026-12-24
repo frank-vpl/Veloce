@@ -535,7 +535,7 @@ Core.coreVersion(app)
     /**
      * Add or edit a VPN endpoint profile (WireGuard, OpenConnect,
      * OpenVPN, IKEv2, SSTP, MASQUE or Tailscale). The endpoint
-     * JSON is validated by the sing-box (Hiddify) core parser before
+     * JSON is validated by the Hiddify (x-ray, sing-box) core parser before
      * anything is stored; credentials stay in the encrypted vault.
      */
     fun saveVpn(
