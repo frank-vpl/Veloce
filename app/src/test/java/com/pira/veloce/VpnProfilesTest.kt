@@ -567,7 +567,7 @@ class VpnProfilesTest {
         val out = Tor.outbound(alone, "tor1", null)
         assertEquals("tor", out.getString("type"))
         assertEquals("tor/tor1", out.getString("data_directory"))
-        assertTrue(out.getString("torrc").contains("ExitNodes {DE}"))
+        assertEquals("{DE}", out.getJSONObject("torrc").getString("ExitNodes"))
         assertFalse(out.has("executable_path"))
         val bridged =
             TorSettings(
