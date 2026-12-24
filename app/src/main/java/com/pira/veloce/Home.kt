@@ -60,20 +60,22 @@ fun Home(
     }
     // Exit location of the live connection (ipwho.is, falling back
     // to freeipapi.com), shown as flag + city/country on the
-    // selected-server card. Retried while connecting slowly (Tor).
+    // selected-server card. First try 2 seconds after connecting,
+    // up to 5 tries; if none answers, only the globe icon shows.
     var exit by remember(node?.id, active) { mutableStateOf<ExitLocation?>(null) }
     LaunchedEffect(active, node?.id, p.policy.serviceMode, p.policy.proxyPort) {
         exit = null
         if (!active) return@LaunchedEffect
         val port =
             if (p.policy.serviceMode == "proxy") p.policy.proxyPort else 12334
-        repeat(12) {
+        delay(2000)
+        repeat(5) { attempt ->
             val found = withContext(Dispatchers.IO) { ExitLocations.fetch(port) }
             if (found != null) {
                 exit = found
                 return@LaunchedEffect
             }
-            delay(5000)
+            if (attempt < 4) delay(2000)
         }
     }
     val status =
