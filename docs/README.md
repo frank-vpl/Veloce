@@ -23,7 +23,7 @@ jump straight to the guide you need.
 | --- | --- |
 | [Getting Started](Getting-Started.md) | Install, import a subscription or link, first connection, switching servers |
 | [Profiles and subscriptions](Profiles.md) | Every import format, protocol coverage, manual servers, deep links |
-| [Region Routing](Iran-Routing.md) | Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil and Other regions; Off / Automatic / Custom modes, GeoSite and GeoIP lists, local DNS for regional domains |
+| [Region Routing](Region-Routing.md) | Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil and Other regions; Off / Automatic / Custom modes, GeoSite and GeoIP lists, local DNS for regional domains |
 | [DNS](DNS.md) | Resolver, bootstrap DNS, FakeDNS, direct DNS and IP strategy |
 | [Per-App Proxy](Per-App-Proxy.md) | All / Exclude / Only modes and the app selection list |
 | [FAQ](FAQ.md) | Common problems and quick answers |

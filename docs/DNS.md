@@ -23,7 +23,7 @@ must be resolved before the tunnel exists. The bootstrap resolver
 
 Enabled by default. Apps receive fake IP addresses, and the core maps
 each fake IP back to its domain when routing. This keeps domain-based
-rules (including [region routing](Iran-Routing.md)) accurate even for
+rules (including [region routing](Region-Routing.md)) accurate even for
 apps that only connect by IP, and avoids leaking real lookups.
 
 ## Direct DNS
@@ -33,7 +33,7 @@ the proxy. It is faster on some networks, but your ISP can see the
 queries. Leave it off unless you have a reason.
 
 Regional domains always use local system DNS when region routing is on —
-see [Region Routing](Iran-Routing.md#local-dns-for-regional-domains).
+see [Region Routing](Region-Routing.md#local-dns-for-regional-domains).
 
 ## IP strategy
 

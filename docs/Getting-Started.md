@@ -107,7 +107,7 @@ automatically with the new server — no need to disconnect first.
 
 ## Next steps
 
-- [Region Routing](Iran-Routing.md) — keep your region's sites direct (Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil, Other)
+- [Region Routing](Region-Routing.md) — keep your region's sites direct (Iran, China, Russia, Afghanistan, Indonesia, Turkey, Brazil, Other)
 - [Per-App Proxy](Per-App-Proxy.md) — choose which apps use the tunnel
 - [DNS](DNS.md) — resolver and FakeDNS options
 - [FAQ](FAQ.md) — if something does not load
