@@ -30,6 +30,11 @@ Versions follow [Semantic Versioning](https://semver.org).
 - **obfs4, WebTunnel and Snowflake bridges work**: the bundled
   lyrebird pluggable-transport program is registered with Tor
   automatically, so pasted bridge lines of those types connect.
+- **Custom routing rules could stop configs starting**: the rule
+  sent to the core now uses exactly its route-rule fields (network
+  as an enum string, single ports in port_range, no plural
+  aliases), and pasted domains like `https://*.example.com/x` are
+  cleaned to bare suffixes — block-domain rules included.
 
 ---
 

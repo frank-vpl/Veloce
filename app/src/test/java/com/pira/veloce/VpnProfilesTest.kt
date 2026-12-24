@@ -608,8 +608,28 @@ class VpnProfilesTest {
             core.getJSONArray("domain_suffix").getString(0),
         )
         assertEquals("198.51.100.7/32", core.getJSONArray("ip_cidr").getString(1))
-        assertEquals(443, core.getJSONArray("port").getInt(0))
-        assertEquals("8000:9000", core.getJSONArray("port_range").getString(0))
+        assertEquals("443", core.getJSONArray("port_range").getString(0))
+        assertEquals("8000:9000", core.getJSONArray("port_range").getString(1))
+        // A block-domain rule must generate exactly the core's proto
+        // fields: network as an enum string, no port/plural aliases,
+        // pasted domain shapes cleaned to bare suffixes.
+        val block =
+            RoutingRules.coreRule(
+                CustomRule(
+                    action = "block",
+                    domainSuffixes = "https://*.Ads.Example.com:443/x, .tracker.org",
+                    network = "udp",
+                    ports = "53",
+                ),
+                1,
+            )
+        assertEquals("block", block.getString("outbound"))
+        assertEquals("ads.example.com", block.getJSONArray("domain_suffix").getString(0))
+        assertEquals("tracker.org", block.getJSONArray("domain_suffix").getString(1))
+        assertEquals("udp", block.getString("network"))
+        assertEquals("53", block.getJSONArray("port_range").getString(0))
+        assertFalse(block.has("port"))
+        assertFalse(block.has("domain_suffixes"))
         assertTrue(RoutingRules.error(CustomRule()).isNotEmpty())
         assertTrue(RoutingRules.error(rule.copy(ipCidrs = "999.1.1.0/24")).isNotEmpty())
         assertTrue(RoutingRules.error(rule.copy(ports = "70000")).isNotEmpty())

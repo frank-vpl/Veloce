@@ -90,9 +90,11 @@ object RoutingRules {
                 )
                 .any { it.isNotBlank() }
         if (!hasCondition) return "Add at least one condition to the rule"
-        for (domain in csv(rule.domainSuffixes) + csv(rule.domainKeywords))
-            if (domain.any { it.isWhitespace() } || "://" in domain)
+        for (domain in csv(rule.domainSuffixes) + csv(rule.domainKeywords)) {
+            val clean = cleanDomain(domain)
+            if (clean.isEmpty() || clean.any { it.isWhitespace() })
                 return "Invalid domain in routing rule"
+        }
         for (cidr in csv(rule.ipCidrs)) if (!isCidr(cidr))
             return "Invalid IP or CIDR in routing rule"
         for (port in csv(rule.ports)) {
@@ -135,9 +137,22 @@ object RoutingRules {
         return ip + "/" + if (':' in ip) "128" else "32"
     }
 
-    // One rule in the core's route-rule settings format. Both the
-    // sing-box field names and the Hiddify plural aliases are sent;
-    // the core ignores the spelling it does not use.
+    // "https://*.Example.com:443/path" -> "example.com": users paste
+    // domains in every shape; the core wants a bare suffix/keyword.
+    fun cleanDomain(value: String): String =
+        value.trim().lowercase()
+            .substringAfter("://")
+            .substringBefore('/')
+            .substringBefore(':')
+            .removePrefix("*.")
+            .removePrefix(".")
+
+    // One rule in the core's route-rule settings format: exactly the
+    // proto3 JSON fields of the core's RouteRule (route_rule.proto).
+    // Anything else breaks start: network is an enum string, not an
+    // array, single ports ride in port_range, and plural aliases are
+    // not fields (v1.0.30 sent all three wrong shapes, so a custom
+    // rule could stop every config from starting).
     fun coreRule(rule: CustomRule, order: Int): JSONObject {
         val out =
             JSONObject()
@@ -145,38 +160,29 @@ object RoutingRules {
                 .put("enabled", rule.enabled)
                 .put("name", rule.name.ifBlank { "custom" })
                 .put("outbound", rule.action)
-        fun putList(keys: List<String>, values: List<String>) {
-            if (values.isEmpty()) return
-            for (key in keys) out.put(key, JSONArray(values))
+        fun putList(key: String, values: List<String>) {
+            if (values.isNotEmpty()) out.put(key, JSONArray(values))
         }
         putList(
-            listOf("domain_suffix", "domain_suffixes"),
-            csv(rule.domainSuffixes).map { it.removePrefix(".").lowercase() },
+            "domain_suffix",
+            csv(rule.domainSuffixes).map { cleanDomain(it) }
+                .filter { it.isNotEmpty() },
         )
         putList(
-            listOf("domain_keyword", "domain_keywords"),
-            csv(rule.domainKeywords).map { it.lowercase() },
+            "domain_keyword",
+            csv(rule.domainKeywords).map { cleanDomain(it) }
+                .filter { it.isNotEmpty() },
         )
-        putList(listOf("ip_cidr"), csv(rule.ipCidrs).map { cidr(it) })
-        val ports = mutableListOf<Int>()
-        val ranges = mutableListOf<String>()
-        for (port in csv(rule.ports)) {
-            val parts = port.split(':', '-').map { it.trim() }
-            if (parts.size == 2) ranges += parts[0] + ":" + parts[1]
-            else parts.firstOrNull()?.toIntOrNull()?.let { ports += it }
-        }
-        if (ports.isNotEmpty()) out.put("port", JSONArray(ports))
-        if (ranges.isNotEmpty()) out.put("port_range", JSONArray(ranges))
-        putList(
-            listOf("package_name", "package_names"),
-            csv(rule.packageNames),
-        )
-        putList(
-            listOf("process_name", "process_names"),
-            csv(rule.processNames),
-        )
-        if (rule.network.isNotBlank())
-            out.put("network", JSONArray(listOf(rule.network)))
+        putList("ip_cidr", csv(rule.ipCidrs).map { cidr(it) })
+        val ranges =
+            csv(rule.ports).map { port ->
+                val parts = port.split(':', '-').map { it.trim() }
+                if (parts.size == 2) parts[0] + ":" + parts[1] else parts[0]
+            }
+        putList("port_range", ranges)
+        putList("package_name", csv(rule.packageNames))
+        putList("process_name", csv(rule.processNames))
+        if (rule.network.isNotBlank()) out.put("network", rule.network)
         return out
     }
 }
