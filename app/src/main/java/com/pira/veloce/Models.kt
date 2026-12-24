@@ -216,7 +216,12 @@ data class Policy(
     val fragmentDelay: Int = 500,
     val logLevel: String = "warn",
     val probeUrl: String = "http://captive.apple.com/hotspot-detect.html",
-    val warmDelay: Boolean = false,
+    /**
+     * Unified (warm) real delay by default, like Hiddify: the
+     * request runs twice on one connection and only the second
+     * is reported. Cold remains selectable in Settings.
+     */
+    val warmDelay: Boolean = true,
     val probeTimeout: Int = 8,
     val testType: String = "url",
     val autoUpdate: Boolean = false,
@@ -274,6 +279,7 @@ data class Policy(
             .put("LogLevel", logLevel)
             .put("ProbeURL", probeUrl)
             .put("WarmDelay", warmDelay)
+            .put("WarmDelayV2", true)
             .put("ProbeTimeout", probeTimeout)
             .put("TestType", testType)
             .put("autoUpdate", autoUpdate)
@@ -407,7 +413,14 @@ data class Policy(
                 j.optInt("FragmentDelay", 500),
                 j.optString("LogLevel", "warn"),
                 j.optString("ProbeURL", "https://www.gstatic.com/generate_204"),
-                j.optBoolean("WarmDelay", false),
+                /*
+                 * Settings saved before unified delay defaulted
+                 * to cold, which read several times Hiddify's
+                 * number for the same server; switch those to
+                 * warm once. The choice stays editable after.
+                 */
+                if (j.has("WarmDelayV2")) j.optBoolean("WarmDelay", true)
+                else true,
                 j.optInt("ProbeTimeout", 8),
                 j.optString("TestType", "url"),
                 j.optBoolean("autoUpdate", false),

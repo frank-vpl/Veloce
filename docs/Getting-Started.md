@@ -101,8 +101,13 @@ to add, edit or refresh servers. See
 
 ## First connection
 
-1. Pick a server in the list. Tap **Real Delay** to measure the actual
-   HTTPS response time through each server and sort by the fastest.
+1. Pick a server in the list. Tap **Real Delay** to measure each
+   server and sort by the fastest. By default this is the unified
+   (Warm) delay like Hiddify: the test request runs twice on the
+   same connection and only the second one is reported, so the
+   number is one round trip through the server, not the whole
+   cold connect. Settings → Real Delay can switch to Cold, or to
+   TCP/ICMP tests.
    WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
    Tailscale, AmneziaWG, WARP, Tunnel and Tor profiles have no ping/Test and are skipped.
 2. Tap the power button on the home screen.

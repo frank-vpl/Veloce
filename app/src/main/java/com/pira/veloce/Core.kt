@@ -30,12 +30,10 @@ import com.hiddify.core.start as coreStart
 import com.hiddify.core.stop as coreStop
 import com.squareup.wire.GrpcClient
 import java.io.File
-import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.Socket
-import java.net.URL
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
@@ -1250,38 +1248,26 @@ object Core {
     private fun httpThroughMixed(p: Policy, url: String = p.probeUrl): Int =
         httpThroughProxy(p, Proxy.Type.HTTP, 12334, url)
 
+    /**
+     * Real delay through the local proxy, unified like Hiddify:
+     * in warm mode (the default) the request is sent twice on
+     * the same connection and only the second is reported, so
+     * the number is one round trip through the server instead
+     * of the whole cold connect. See DelayProbe.
+     */
     private fun httpThroughProxy(
         p: Policy,
         type: Proxy.Type,
         port: Int,
         url: String = p.probeUrl,
-    ): Int {
-        fun once(): Int {
-            val started = System.nanoTime()
-            val connection =
-                URL(url).openConnection(
-                    Proxy(type, InetSocketAddress("127.0.0.1", port))
-                ) as HttpURLConnection
-            try {
-                connection.connectTimeout = p.probeTimeout.coerceIn(1, 30) * 1000
-                connection.readTimeout = p.probeTimeout.coerceIn(1, 30) * 1000
-                connection.instanceFollowRedirects = false
-                connection.setRequestProperty("Connection", "close")
-                connection.setRequestProperty("Cache-Control", "no-cache")
-                val code = connection.responseCode
-                runCatching {
-                    (if (code >= 400) connection.errorStream else connection.inputStream)
-                        ?.use { it.readBytes() }
-                }
-                check(code in 200..399) { "HTTP $code" }
-                return ((System.nanoTime() - started) / 1_000_000).toInt().coerceAtLeast(1)
-            } finally {
-                connection.disconnect()
-            }
-        }
-        if (p.warmDelay) runCatching { once() }
-        return once()
-    }
+    ): Int =
+        DelayProbe.measure(
+            url = url,
+            socks = type == Proxy.Type.SOCKS,
+            proxyPort = port,
+            timeoutMs = p.probeTimeout.coerceIn(1, 30) * 1000,
+            warm = p.warmDelay,
+        )
 
     private fun waitMixedPort(deadlineMs: Long, port: Int = 12334): Boolean {
         val deadline = System.currentTimeMillis() + deadlineMs

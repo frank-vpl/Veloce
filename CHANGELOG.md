@@ -16,6 +16,27 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.43] - 2026-12-25
+
+### Fixed
+- **Real Delay now matches Hiddify's number**: the URL test used
+  to send one cold GET through the local proxy and read the
+  whole body, so it counted DNS inside the tunnel, the connect
+  to the proxy server, the TLS/REALITY/WebSocket handshake, the
+  connect to the test target and the full download — a server
+  Hiddify showed at ~120 ms read ~600 ms here. The test is now
+  the unified delay Hiddify uses: a HEAD request opens the
+  connection, the same HEAD runs again on that same connection
+  and only the second request is reported (either failing fails
+  the test), for the mixed proxy and for Aether/Psiphon SOCKS5
+  alike, over HTTP and HTTPS test URLs. Warm is the default
+  now, including for settings saved before this release; Cold
+  (one request including the connect) stays selectable in
+  Settings → Real Delay, and the endpoint/Tor no-ping rules and
+  the WireGuard retry are unchanged.
+
+---
+
 ## [1.0.42] - 2026-12-24
 
 ### Changed

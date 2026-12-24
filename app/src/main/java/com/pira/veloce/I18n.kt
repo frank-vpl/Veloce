@@ -366,10 +366,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Timeout per request · 2–30 seconds" to "مهلت هر درخواست · ۲ تا ۳۰ ثانیه",
                 "Cold" to "سرد",
                 "Warm" to "گرم",
-                "Warm tests measure three requests on a reused connection after warm-up." to
-                    "تست‌های گرم بعد از گرم شدن، سه درخواست را روی یک اتصال استفاده‌شده اندازه می‌گیرند.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
-                    "تست‌های سرد اتصال HTTPS به مقصد تست را شامل می‌شوند. سه نمونه برای هر سرور.",
+                "Warm (unified) tests send the request twice on the same connection and report only the second one, like Hiddify." to "تست گرم (یکپارچه) درخواست را دو بار روی یک اتصال می‌فرستد و فقط دومی را گزارش می‌کند، مثل Hiddify.",
+                "Cold tests measure one request including connecting to the test target." to "تست سرد یک درخواست را با احتساب اتصال به مقصد تست اندازه می‌گیرد.",
                 "Language" to "زبان",
                 "Appearance" to "ظاهر",
                 "Lagoon" to "تالاب",
@@ -1145,10 +1143,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Timeout per request · 2–30 seconds" to "المهلة لكل طلب · 2–30 ثانية",
                 "Cold" to "بارد",
                 "Warm" to "دافئ",
-                "Warm tests measure three requests on a reused connection after warm-up." to
-                    "تقيس الاختبارات الدافئة ثلاثة طلبات على اتصال معاد استخدامه بعد الإحماء.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
-                    "تشمل الاختبارات الباردة اتصال HTTPS بهدف الاختبار. ثلاث عينات لكل خادم.",
+                "Warm (unified) tests send the request twice on the same connection and report only the second one, like Hiddify." to "الاختبار الدافئ (الموحّد) يرسل الطلب مرتين على الاتصال نفسه ويُظهر الثاني فقط، مثل Hiddify.",
+                "Cold tests measure one request including connecting to the test target." to "الاختبار البارد يقيس طلبًا واحدًا شاملًا الاتصال بهدف الاختبار.",
                 "Language" to "اللغة",
                 "Appearance" to "المظهر",
                 "Lagoon" to "البحيرة",
@@ -1917,10 +1913,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Timeout per request · 2–30 seconds" to "每个请求的超时 · 2–30 秒",
                 "Cold" to "冷启动",
                 "Warm" to "热启动",
-                "Warm tests measure three requests on a reused connection after warm-up." to
-                    "热测试在预热后测量复用连接上的三个请求。",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
-                    "冷测试包括到测试目标的 HTTPS 连接。每个服务器三个样本。",
+                "Warm (unified) tests send the request twice on the same connection and report only the second one, like Hiddify." to "热启动（统一）测试会在同一连接上发送两次请求，只报告第二次，与 Hiddify 相同。",
+                "Cold tests measure one request including connecting to the test target." to "冷启动测试测量单个请求，包括连接到测试目标的时间。",
                 "Language" to "语言",
                 "Appearance" to "外观",
                 "Lagoon" to "泻湖",
@@ -2684,10 +2678,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Timeout per request · 2–30 seconds" to "Тайм-аут запроса · 2–30 секунд",
                 "Cold" to "Холодный",
                 "Warm" to "Тёплый",
-                "Warm tests measure three requests on a reused connection after warm-up." to
-                    "Тёплые тесты измеряют три запроса по повторно используемому соединению после прогрева.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
-                    "Холодные тесты включают HTTPS-подключение к тестовой цели. Три образца на сервер.",
+                "Warm (unified) tests send the request twice on the same connection and report only the second one, like Hiddify." to "Тёплый (унифицированный) тест отправляет запрос дважды по одному соединению и показывает только второй, как Hiddify.",
+                "Cold tests measure one request including connecting to the test target." to "Холодный тест измеряет один запрос, включая подключение к тестовой цели.",
                 "Language" to "Язык",
                 "Appearance" to "Внешний вид",
                 "Lagoon" to "Лагуна",
@@ -3467,10 +3459,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Timeout per request · 2–30 seconds" to "Zeitlimit pro Anfrage · 2–30 Sekunden",
                 "Cold" to "Kalt",
                 "Warm" to "Warm",
-                "Warm tests measure three requests on a reused connection after warm-up." to
-                    "Warme Tests messen drei Anfragen über eine wiederverwendete Verbindung nach dem Aufwärmen.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
-                    "Kalte Tests umfassen die HTTPS-Verbindung zum Testziel. Drei Proben pro Server.",
+                "Warm (unified) tests send the request twice on the same connection and report only the second one, like Hiddify." to "Warme (vereinheitlichte) Tests senden die Anfrage zweimal über dieselbe Verbindung und zeigen nur die zweite, wie Hiddify.",
+                "Cold tests measure one request including connecting to the test target." to "Kalte Tests messen eine Anfrage einschließlich der Verbindung zum Testziel.",
                 "Language" to "Sprache",
                 "Appearance" to "Aussehen",
                 "Lagoon" to "Lagune",
@@ -4249,10 +4239,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Timeout per request · 2–30 seconds" to "İstek başına zaman aşımı · 2–30 saniye",
                 "Cold" to "Soğuk",
                 "Warm" to "Sıcak",
-                "Warm tests measure three requests on a reused connection after warm-up." to
-                    "Sıcak testler, ısınmanın ardından yeniden kullanılan bağlantıda üç isteği ölçer.",
-                "Cold tests include the HTTPS connection to the test target. Three samples per server." to
-                    "Soğuk testler, test hedefine HTTPS bağlantısını içerir. Sunucu başına üç örnek.",
+                "Warm (unified) tests send the request twice on the same connection and report only the second one, like Hiddify." to "Sıcak (birleşik) test isteği aynı bağlantı üzerinden iki kez gönderir ve yalnızca ikincisini gösterir, Hiddify gibi.",
+                "Cold tests measure one request including connecting to the test target." to "Soğuk test, test hedefine bağlanma dahil tek isteği ölçer.",
                 "Language" to "Dil",
                 "Appearance" to "Görünüm",
                 "Lagoon" to "Lagün",

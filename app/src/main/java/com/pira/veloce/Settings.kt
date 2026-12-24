@@ -678,9 +678,9 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 tr(
                     LocalLang.current,
                     if (d.warmDelay)
-                        "Warm tests measure three requests on a reused connection after warm-up."
+                        "Warm (unified) tests send the request twice on the same connection and report only the second one, like Hiddify."
                     else
-                        "Cold tests include the HTTPS connection to the test target. Three samples per server.",
+                        "Cold tests measure one request including connecting to the test target.",
                 ),
                 color = Mist,
                 fontSize = 13.sp,
