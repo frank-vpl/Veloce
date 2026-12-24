@@ -206,21 +206,28 @@ fun Home(
                         }
                     }
                 }
-                Text(
-                    tr(lang, action),
-                    color = if (active) tint else Ice,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                )
                 /**
                  * Ping of the connected config, measured once
                  * after connecting (see VeloceModel.watchHomePing)
                  * and shown only when this config has a delay
                  * test at all. Tapping it re-tests this config.
+                 * While the ping button is shown it replaces the
+                 * "Tap to disconnect" text under the power
+                 * button; profiles with no delay test keep that
+                 * text. The power button itself still
+                 * disconnects, with the same accessibility label.
                  */
-                if (active && node != null &&
-                    !VpnProfiles.hasNoDelayTest(node)
-                ) {
+                val showPing =
+                    active && node != null &&
+                        !VpnProfiles.hasNoDelayTest(node)
+                if (!showPing)
+                    Text(
+                        tr(lang, action),
+                        color = if (active) tint else Ice,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                if (showPing) {
                     val label =
                         ping?.label?.let { trMessage(lang, it) }
                             ?: tr(lang, "Testing…")

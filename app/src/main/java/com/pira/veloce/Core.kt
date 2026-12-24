@@ -33,10 +33,8 @@ import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
-import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.Callable
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
@@ -54,63 +52,6 @@ object Core {
     @Volatile private var frontReady = false
     @Volatile private var bgReady = false
 
-    /**
-     * Extra delay-test workers baked into the live tunnel
-     * config (selector group to loopback mixed port), so a
-     * bulk URL test while connected measures several servers
-     * at once too instead of switching the one "select" group
-     * per node. Empty when disconnected or when the config
-     * could not carry them; urlDelays preflights each worker
-     * and drops any the core did not keep.
-     */
-    @Volatile private var extraTestWorkers: List<Pair<String, Int>> = emptyList()
-
-    /** [count] currently-free loopback ports, for test workers. */
-    private fun freePorts(count: Int): List<Int> {
-        val sockets = mutableListOf<ServerSocket>()
-        return try {
-            repeat(count) {
-                sockets += ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
-            }
-            sockets.map { it.localPort }
-        } catch (_: Exception) {
-            emptyList()
-        } finally {
-            sockets.forEach { runCatching { it.close() } }
-        }
-    }
-
-    /**
-     * Selector groups + mixed inbounds for parallel delay-test
-     * workers, appended to a config under construction. Each
-     * group holds the same nodes and defaults to [defaultId];
-     * each inbound detours only to its own group, on loopback.
-     */
-    private fun addTestWorkers(
-        outbounds: JSONArray,
-        inbounds: JSONArray,
-        ids: List<String>,
-        defaultId: String,
-        workers: List<Pair<String, Int>>,
-    ) {
-        for ((group, port) in workers) {
-            outbounds.put(
-                JSONObject()
-                    .put("type", "selector")
-                    .put("tag", group)
-                    .put("outbounds", JSONArray(ids))
-                    .put("default", defaultId)
-            )
-            inbounds.put(
-                JSONObject()
-                    .put("type", "mixed")
-                    .put("tag", "mixed-$group")
-                    .put("listen", "127.0.0.1")
-                    .put("listen_port", port)
-                    .put("detour", group)
-            )
-        }
-    }
     @Volatile private var activePlatform: PlatformInterface? = null
     @Volatile var onCoreStopped: ((String) -> Unit)? = null
 
@@ -579,6 +520,8 @@ object Core {
         tags: List<String>,
         deadlineMs: Long,
         onResult: ((String, String) -> Unit)?,
+        idleMs: Long = 0,
+        reportErrors: Boolean = true,
     ): Pair<Map<String, Int>, Map<String, String>> {
         val wanted = tags.toSet()
         val delays = mutableMapOf<String, Int>()
@@ -611,9 +554,12 @@ object Core {
                     }
                 }
             val deadline = System.currentTimeMillis() + deadlineMs
+            var lastProgressAt = System.currentTimeMillis()
             while (!testCancelled &&
                 !delays.keys.containsAll(wanted) &&
-                System.currentTimeMillis() < deadline) {
+                System.currentTimeMillis() < deadline &&
+                (idleMs <= 0 ||
+                    System.currentTimeMillis() - lastProgressAt < idleMs)) {
                 val message =
                     kotlinx.coroutines.withTimeoutOrNull(500) {
                         runCatching { inbox.receive() }.getOrNull()
@@ -627,6 +573,7 @@ object Core {
                         d in 1..65534 -> {
                             if (delays[item.tag] != d) {
                                 delays[item.tag] = d
+                                lastProgressAt = System.currentTimeMillis()
                                 errors.remove(item.tag)
                                 onResult?.invoke(item.tag, delayJson(d))
                             }
@@ -634,21 +581,29 @@ object Core {
                         d >= 65535 && item.error.isNotBlank() -> {
                             if (delays[item.tag] != d) {
                                 delays[item.tag] = d
+                                lastProgressAt = System.currentTimeMillis()
                                 errors[item.tag] = item.error
-                                onResult?.invoke(
-                                    item.tag,
-                                    JSONObject().put("reason", item.error.take(90)).toString(),
-                                )
+                                if (reportErrors)
+                                    onResult?.invoke(
+                                        item.tag,
+                                        JSONObject()
+                                            .put("reason", item.error.take(90))
+                                            .toString(),
+                                    )
                             }
                         }
                         d < 0 && item.error.isNotBlank() -> {
                             if (delays[item.tag] != d) {
                                 delays[item.tag] = d
+                                lastProgressAt = System.currentTimeMillis()
                                 errors[item.tag] = item.error
-                                onResult?.invoke(
-                                    item.tag,
-                                    JSONObject().put("reason", item.error.take(90)).toString(),
-                                )
+                                if (reportErrors)
+                                    onResult?.invoke(
+                                        item.tag,
+                                        JSONObject()
+                                            .put("reason", item.error.take(90))
+                                            .toString(),
+                                    )
                             }
                         }
                     }
@@ -1043,9 +998,12 @@ object Core {
 
     /**
      * ---- Three selectable delay tests (Settings > Test type) ----
-     * URL test (default): real request through each server, measured by
-     * the app itself over the core's local mixed proxy. This bypasses
-     * the gRPC UrlTest stream entirely, which kept failing on device.
+     * URL test (default): a bulk warm test asks the core itself
+     * (UrlTest batches, see bulkUrlDelays); single, Cold and chain
+     * tests are measured by the app over the core's local mixed
+     * proxy. The gRPC UrlTest stream kept failing on device while
+     * the settings left monitoring/unified delay out of the built
+     * config; settingsJson now enables them.
      * TCP: direct connect to the server host:port. ICMP: system ping.
      */
     fun delays(
@@ -1106,7 +1064,10 @@ object Core {
                     when (p.testType) {
                         "tcp" -> directDelays(direct, p, onResult, icmp = false)
                         "icmp" -> directDelays(direct, p, onResult, icmp = true)
-                        else -> urlDelays(c, direct, p, selectedId, onResult)
+                        else ->
+                            if (direct.size > 1 && p.warmDelay)
+                                bulkUrlDelays(c, direct, p, selectedId, onResult)
+                            else urlDelays(c, direct, p, selectedId, onResult)
                     }
             return out
         }
@@ -1174,6 +1135,181 @@ object Core {
                             .filterKeys { it == node.id }
             }
         }
+        return results
+    }
+
+    /**
+     * Bulk warm URL test, several servers at once for real.
+     *
+     * The 1.0.44 workers (extra selector groups select-1.. with
+     * their own mixed inbounds) never existed on device: the
+     * Hiddify core builder takes only outbounds/endpoints from
+     * the input config, discards extra selector groups, and
+     * discards inbounds unless full-config is on (verified
+     * against the real core 6.2.1 `build` output) — so every
+     * worker was dropped by preflight and the test ran one by
+     * one. The core's own UrlTest is the parallel mechanism
+     * Hiddify uses: monitoring tests the requested tags
+     * concurrently with unified (warm) delay, as long as the
+     * settings enable it (see settingsJson). Tags are asked
+     * for in batches of the user's concurrency (default 5),
+     * so exactly that many servers are measured at the same
+     * time, connected or disconnected. A tag the core gives
+     * no usable result for falls back to the app-layer probe
+     * (urlDelays) instead of failing, and if a whole batch
+     * comes back empty the core path is abandoned for the
+     * rest of the test rather than waiting batch after batch.
+     * Single-server tests, Cold mode, chains and the
+     * Aether/Psiphon/VPN/url-only profiles keep the app probe.
+     */
+    private fun bulkUrlDelays(
+        c: Context,
+        nodes: List<Node>,
+        p: Policy,
+        selectedId: String,
+        onResult: ((String, String) -> Unit)?,
+    ): Map<String, String> {
+        val results = mutableMapOf<String, String>()
+        val batchSize = p.testConcurrency.coerceIn(1, 10)
+        val deadlineMs = (p.probeTimeout.coerceIn(1, 30) + 4) * 1000L
+        fun runBatches() {
+            for (batch in nodes.chunked(batchSize)) {
+                if (testCancelled) return
+                val (delays, _) =
+                    collectDelays(
+                        client(BG_PORT),
+                        batch.map { it.id },
+                        deadlineMs,
+                        onResult,
+                        idleMs = 7_000,
+                        reportErrors = false,
+                    )
+                var got = 0
+                for (node in batch) {
+                    val delay = delays[node.id]
+                    if (delay != null && delay in 1..65534) {
+                        results[node.id] = delayJson(delay)
+                        got++
+                    }
+                }
+                // Whole batch empty: core path is not answering
+                // (or every server is dead); let the app probe
+                // decide the rest instead of idling per batch.
+                if (got == 0) return
+            }
+        }
+        synchronized(testLock) {
+            testCancelled = false
+            try {
+                if (bgReady) {
+                    runBatches()
+                } else {
+                    // Disconnected: one test core holding every
+                    // node, like realDelays; UrlTest batches run
+                    // against it, then it stops.
+                    val outbounds = JSONArray()
+                    val endpoints = JSONArray()
+                    val dnsServers = JSONArray()
+                    val seenTags = mutableSetOf<String>()
+                    for (node in nodes)
+                        addNode(
+                            node, outbounds, endpoints, dnsServers, seenTags
+                        )
+                    val testableIds =
+                        nodes.filter { it.id in seenTags }.map { it.id }
+                    check(testableIds.isNotEmpty()) { "no testable servers" }
+                    outbounds.put(
+                        JSONObject()
+                            .put("type", "selector")
+                            .put("tag", "select")
+                            .put("outbounds", JSONArray(testableIds))
+                            .put("default", testableIds.first())
+                    )
+                    val config = JSONObject().put("outbounds", outbounds)
+                    if (endpoints.length() > 0)
+                        config.put("endpoints", endpoints)
+                    if (dnsServers.length() > 0)
+                        config.put(
+                            "dns", JSONObject().put("servers", dnsServers)
+                        )
+                    try {
+                        runCatching {
+                            ensureFront(c)
+                            client(FRONT_PORT)
+                                .ChangeHiddifySettings()
+                                .executeBlocking(
+                                    ChangeHiddifySettingsRequest(
+                                        hiddify_settings_json =
+                                            settingsJson(
+                                                p, tun = false, mixed = true
+                                            )
+                                    )
+                                )
+                        }
+                        setupWithPlatform(
+                            options(c, 4, BG_PORT),
+                            TestPlatform(c.applicationContext),
+                        )
+                        val reply =
+                            client(BG_PORT)
+                                .ChangeHiddifySettings()
+                                .executeBlocking(
+                                    ChangeHiddifySettingsRequest(
+                                        hiddify_settings_json =
+                                            settingsJson(
+                                                p, tun = false, mixed = true
+                                            )
+                                    )
+                                )
+                        check(reply.message.isBlank()) { reply.message }
+                        coreStart("", withTorBinary(c, config.toString()))
+                        testRunning = true
+                        check(waitMixedPort(30_000)) {
+                            "core proxy did not start"
+                        }
+                        /*
+                         * UrlTest before the core is ready fails
+                         * with "service not ready"; retry the
+                         * batches until accepted, like realDelays.
+                         */
+                        val readyDeadline =
+                            System.currentTimeMillis() + 30_000
+                        while (true) {
+                            try {
+                                runBatches()
+                                break
+                            } catch (e: Exception) {
+                                val msg = e.message.orEmpty()
+                                if (!msg.contains("service not ready") ||
+                                    testCancelled ||
+                                    System.currentTimeMillis() > readyDeadline
+                                )
+                                    throw e
+                                Thread.sleep(500)
+                            }
+                        }
+                    } finally {
+                        testRunning = false
+                        runCatching { coreStop() }
+                        runCatching { coreClose(4) }
+                    }
+                }
+            } catch (_: Exception) {
+                // Fall through: every node without a core result
+                // is measured by the app probe below.
+            }
+        }
+        val missing = nodes.filter { it.id !in results }
+        if (missing.isEmpty()) return results
+        if (testCancelled) {
+            for (node in missing) {
+                val json = reasonJson("Stopped")
+                results[node.id] = json
+                onResult?.invoke(node.id, json)
+            }
+            return results
+        }
+        results += urlDelays(c, missing, p, selectedId, onResult)
         return results
     }
 
@@ -1367,23 +1503,6 @@ object Core {
              */
             val mixedPort =
                 if (bgReady && p.serviceMode == "proxy") p.proxyPort else 12334
-            /**
-             * How many servers to measure at the same time
-             * (Settings -> Real Delay, default 5). Each worker
-             * owns one selector group and one mixed inbound
-             * port, so workers never fight over which server
-             * the shared selector points at: worker 0 is the
-             * usual "select" group on the mixed port, extra
-             * workers (disconnected test core only, see below)
-             * use "select-1".."select-9" on the next ports.
-             * A worker whose group or port the core did not
-             * keep is dropped before any node is assigned to
-             * it, so the test falls back to fewer workers -
-             * in the worst case the old one-by-one behaviour -
-             * instead of failing nodes.
-             */
-            val wantedWorkers =
-                p.testConcurrency.coerceIn(1, 10).coerceAtMost(nodes.size)
             fun selectIn(group: String, nodeId: String): Boolean =
                 runCatching {
                     val reply =
@@ -1438,23 +1557,11 @@ object Core {
                     if (testCancelled) reasonJson("Stopped")
                     else reasonJson(e.message ?: "Failed")
                 }
-            fun testAll(workers: List<Pair<String, Int>>) {
-                val queue = ConcurrentLinkedQueue(nodes)
-                val threads =
-                    workers.map { (group, port) ->
-                        Thread {
-                            while (true) {
-                                val node = queue.poll() ?: break
-                                if (testCancelled) {
-                                    record(node, reasonJson("Stopped"))
-                                    continue
-                                }
-                                record(node, testOne(node, group, port))
-                            }
-                        }
-                    }
-                threads.forEach { it.start() }
-                threads.forEach { it.join() }
+            fun testAll(group: String, port: Int) {
+                for (node in nodes) {
+                    if (testCancelled) record(node, reasonJson("Stopped"))
+                    else record(node, testOne(node, group, port))
+                }
             }
             if (bgReady) {
                 /*
@@ -1464,22 +1571,7 @@ object Core {
                  */
                 try {
                     check(waitMixedPort(5_000, mixedPort)) { "proxy not ready" }
-                    /*
-                     * The tunnel config carries extra selector +
-                     * mixed-port workers (see extraTestWorkers),
-                     * so a bulk test while connected also runs
-                     * several servers at once; worker 0 switches
-                     * the main "select" group (restored below),
-                     * the others switch only their own group and
-                     * never disturb the live traffic. Workers the
-                     * core did not keep are dropped by preflight.
-                     */
-                    val workers = mutableListOf("select" to mixedPort)
-                    val probeId = selectedId.ifBlank { nodes.first().id }
-                    for ((group, port) in extraTestWorkers.take(wantedWorkers - 1))
-                        if (waitMixedPort(800, port) && selectIn(group, probeId))
-                            workers += group to port
-                    testAll(workers)
+                    testAll("select", mixedPort)
                 } catch (e: Exception) {
                     val reason = e.message ?: "Failed"
                     for (node in nodes) if (node.id !in results) record(node, reasonJson(reason))
@@ -1554,23 +1646,6 @@ object Core {
                             .put("listen_port", 12334)
                             .put("detour", "select")
                     )
-            /*
-             * One extra selector group + mixed port per
-             * parallel worker, all holding the same nodes;
-             * each worker switches only its own group and
-             * probes through its own port, so five servers
-             * really are measured at the same time instead of
-             * one by one. Ports are picked free right now so
-             * an unrelated app cannot make the test core fail
-             * to start by already holding a fixed port.
-             */
-            val extraWorkers =
-                freePorts(wantedWorkers - 1).mapIndexed { index, port ->
-                    "select-${index + 1}" to port
-                }
-            addTestWorkers(
-                outbounds, inbounds, testableIds, testableIds.first(), extraWorkers
-            )
             val config =
                 JSONObject()
                     .put("outbounds", outbounds)
@@ -1602,23 +1677,7 @@ object Core {
                 coreStart("", withTorBinary(c, config.toString()))
                 testRunning = true
                 check(waitMixedPort(30_000)) { "core proxy did not start" }
-                /*
-                 * Keep only the extra workers the core actually
-                 * kept: their mixed port must listen and their
-                 * selector group must accept a selection. Any
-                 * worker that fails either check is dropped and
-                 * its share of the queue goes to the rest, so a
-                 * core that discards the extra groups/inbounds
-                 * degrades to the old sequential test instead of
-                 * failing every node.
-                 */
-                val workers = mutableListOf("select" to 12334)
-                for ((group, port) in extraWorkers)
-                    if (waitMixedPort(1_500, port) &&
-                        selectIn(group, testableIds.first())
-                    )
-                        workers += group to port
-                testAll(workers)
+                testAll("select", 12334)
             } catch (e: Exception) {
                 val reason = e.message ?: "Failed"
                 for (node in nodes) if (node.id !in results) record(node, reasonJson(reason))
@@ -1733,6 +1792,19 @@ object Core {
              */
             .put("default-proxy", "first")
             .put("connection-test-url", p.probeUrl)
+            .put("connection-test-urls", JSONArray().put(p.probeUrl))
+            /*
+             * The builder only adds its monitoring + unified
+             * delay block when the Clash API is enabled
+             * (verified in core 6.2.1 `build` output: without
+             * this key there is no monitoring and no unified
+             * delay, so the core UrlTest bulk test and its
+             * warm number cannot work). Port 0 keeps the API
+             * on a random loopback port with a generated
+             * secret; nothing in the app connects to it.
+             */
+            .put("enable-clash-api", true)
+            .put("clash-api-port", 0)
             .put(
                 "mux",
                 JSONObject()
@@ -1765,7 +1837,6 @@ object Core {
         node: Node,
         all: List<Node> = listOf(node),
         aetherPort: Int? = null,
-        testWorkers: List<Pair<String, Int>> = emptyList(),
     ): String {
         val wrapped = JSONObject(node.outbound)
         wrapped.optJSONObject("_config")?.let { return it.toString() }
@@ -1848,19 +1919,7 @@ object Core {
                 .put("outbounds", JSONArray(ids))
                 .put("default", node.id)
         )
-        /*
-         * Parallel delay-test workers inside the live config:
-         * extra selector groups over the same nodes, each with
-         * its own loopback mixed inbound. They default to the
-         * connected node and only ever carry delay-test
-         * probes; if the core discards them, urlDelays drops
-         * those workers by preflight and tests sequentially.
-         */
-        val inbounds = JSONArray()
-        if (testWorkers.isNotEmpty() && ids.isNotEmpty())
-            addTestWorkers(outbounds, inbounds, ids, node.id, testWorkers)
         val config = JSONObject().put("outbounds", outbounds)
-        if (inbounds.length() > 0) config.put("inbounds", inbounds)
         if (endpoints.length() > 0) config.put("endpoints", endpoints)
         if (dnsServers.length() > 0) config.put("dns", JSONObject().put("servers", dnsServers))
         return config.toString()
@@ -1898,16 +1957,13 @@ object Core {
                     ChangeHiddifySettingsRequest(hiddify_settings_json = settingsJson(p))
                 )
         check(reply.message.isBlank()) { reply.message }
-        extraTestWorkers =
-            freePorts(p.testConcurrency.coerceIn(1, 10) - 1)
-                .mapIndexed { index, port -> "select-${index + 1}" to port }
         coreStart(
             "",
             withTorBinary(
                 c,
                 withTailscaleState(
                     c,
-                    configContent(node, all, aetherPort, extraTestWorkers),
+                    configContent(node, all, aetherPort),
                 ),
             ),
         )
@@ -2075,7 +2131,6 @@ object Core {
         if (bgReady) {
             runCatching { coreClose(4) }
             bgReady = false
-            extraTestWorkers = emptyList()
         }
     }
 }

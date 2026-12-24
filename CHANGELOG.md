@@ -16,6 +16,37 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.45] - 2026-12-25
+
+### Fixed
+- **Bulk delay tests really run several servers at once**:
+  1.0.44 still tested one by one on device. Its parallel
+  workers were extra selector groups with their own mixed
+  ports, but the Hiddify core builder discards extra selector
+  groups and inbounds from the input config, so every worker
+  was dropped and the test fell back to sequential. A bulk
+  Warm URL test now asks the core itself (UrlTest, the
+  mechanism Hiddify uses) in batches of "Servers tested at
+  once" (1-10, default 5), connected and disconnected, with
+  the same unified warm number; the settings now enable the
+  core monitoring/unified-delay block that UrlTest needs.
+  A server the core gives no result for falls back to the
+  app-layer probe instead of failing. Single-server, Cold,
+  chain, Aether/Psiphon/VPN and url-only profile tests keep
+  the app probe; TCP/ICMP keep the same parallel count.
+
+### Changed
+- **Home ping button replaces "Tap to disconnect"**: while
+  the connected config's ping button is shown under the
+  power button, the "Tap to disconnect" text is gone;
+  profiles with no delay test keep that text, and the power
+  button still disconnects.
+- **Language is a select box** in Settings: one closed row
+  with the current language, opening the full list, instead
+  of one row per language.
+
+---
+
 ## [1.0.44] - 2026-12-25
 
 ### Added

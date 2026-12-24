@@ -159,8 +159,9 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
 
     /**
      * Home ping: once a connection is up, measure the connected
-     * config once and show the result under "Tap to disconnect"
-     * on Home; tapping it there re-runs the same test. Only for
+     * config once and show the result as a ping button under
+     * the power button on Home (replacing the "Tap to
+     * disconnect" text there); tapping it re-runs the test. Only for
      * configs that have a delay test at all (endpoint/Tor
      * profiles show nothing), and only once per session, so tab
      * switches and recompositions never re-test by themselves.

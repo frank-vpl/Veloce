@@ -710,15 +710,70 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
         }
         CardBox {
             Label(tr(LocalLang.current, "Language"))
-            Languages.forEach { lang ->
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clickable { d = d.copy(language = lang.code) }
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(lang.label, Modifier.weight(1f))
-                    if (d.language == lang.code) Icon(Icons.Outlined.Check, null, tint = tint)
+            /*
+             * Language select box: one closed row showing the
+             * current language in its own name; tapping opens
+             * the list of every shipped language instead of
+             * taking a full row per language in Settings.
+             */
+            run {
+                var languageOpen by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(
+                        onClick = { languageOpen = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(15.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                langOf(d.language).label,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                fontSize = 14.sp,
+                                color = Ice,
+                            )
+                            Icon(Icons.Outlined.ArrowDropDown, null)
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = languageOpen,
+                        onDismissRequest = { languageOpen = false },
+                    ) {
+                        Languages.forEach { lang ->
+                            DropdownMenuItem(
+                                text = {
+                                    Row(
+                                        verticalAlignment =
+                                            Alignment.CenterVertically,
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            lang.label,
+                                            color =
+                                                if (lang.code == d.language)
+                                                    tint
+                                                else Ice,
+                                        )
+                                        if (lang.code == d.language)
+                                            Icon(
+                                                Icons.Outlined.Check,
+                                                null,
+                                                tint = tint,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                    }
+                                },
+                                onClick = {
+                                    languageOpen = false
+                                    d = d.copy(language = lang.code)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
