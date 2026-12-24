@@ -16,6 +16,34 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.39] - 2026-12-24
+
+### Added
+- **Every Hiddify-core protocol in manual add & pencil edit**:
+  the Server list now also offers SSH, Juicity, Mieru,
+  ShadowQUIC, Sudoku, TrustTunnel, DNSTT, MasterDNS, Soar,
+  GooseRelay, Call, Bond, MASQUE (WARP), legacy WireGuard and
+  Xray, and the Endpoint list adds AmneziaWG, WARP (wg/awg/
+  masque/auto modes, MASQUE device and WARP Scanner) and
+  Tunnel client — all field by field, validated by the
+  sing-box (Hiddify) core before saving, and imported configs
+  of these types edit in place without losing fields.
+- **Xray transports in the manual form**: XHTTP (host, path,
+  mode, headers, padding/session options, xmux and the
+  separate download leg), XDRIVE, mKCP and raw join WS, HTTP,
+  HTTPUpgrade, gRPC (custom-path `service_name`) and QUIC;
+  plus FinalMask masks on the dial fields, RMUX multiplex,
+  the Shadowsocks `obfs-local` plugin fields and VLESS
+  Encryption. An imported XHTTP config now shows and edits
+  its transport instead of hiding it.
+- AmneziaWG, WARP and Tunnel profiles have no ping/Test, like
+  the other endpoint protocols and Tor; DNSTT, MasterDNS,
+  Soar, GooseRelay, Call, Bond, MASQUE (WARP) and Xray always
+  use the real URL delay test, since they have no fixed
+  server to ping.
+
+---
+
 ## [1.0.38] - 2026-12-24
 
 ### Fixed

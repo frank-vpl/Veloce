@@ -43,7 +43,7 @@ geoip и geosite.
 - **Профили Aether WARP** — Добавить серверы → Aether: подключение через Cloudflare WARP без сервера и файла конфигурации; встроенное ядро [Aether](https://github.com/CluvexStudio/Aether) v2.5.0 (AGPL-3.0) регистрирует бесплатную идентичность и ищет шлюз (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE), редактируется в любой момент карандашом в строке сервера. Недоступно на 32-битном x86, для которого нет официального бинарника Aether
 - **Профили WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE и Tailscale** — Добавить серверы → VPN: полная форма (ключи/адреса/разрешённые IP/поддержка соединения WireGuard; сервер, разновидность/транспорт, логин/пароль, группа аутентификации, идентификаторы, предварительный общий ключ, сертификаты CA/клиента, TLS-ключ OpenVPN; заголовок хоста/EAP-идентификатор/методы аутентификации/MPPE для SSTP; пользовательский MASQUE CONNECT-IP с версией HTTP, путём и адресами туннеля — ваш собственный MASQUE-сервер, отдельно от Aether WARP; ключ аутентификации/URL управления/имя хоста/выходной узел и параметры маршрутов Tailscale, идентичность узла хранится на устройстве), работающая как эндпоинты внутри ядра sing-box (Hiddify) на всех ABI, редактируемая карандашом в строке сервера и удаляемая с экрана редактирования после подтверждения; файлы `.ovpn` (профиль `auth-user-pass` без сохранённых учётных данных спросит логин и пароль при подключении), strongSwan `.sswan`, Apple `.mobileconfig` и XML-профили AnyConnect импортируются со вкладок «Файл»/«Текст»
 - **Локальные подписки** — именованные группы без URL: создайте одну через **Серверы → Источники → Новая подписка → Локальная** (или **Внешняя ссылка** для URL подписки — откроется добавление серверов с предвыбранным типом URL) и добавляйте конфигурации по одной или списком (вставка, файл, QR, вручную, Aether, VPN, Psiphon, Tor); каждый локальный импорт спрашивает, к какой локальной подписке относится конфигурация
-- ✏️ **Ручное добавление и редактирование карандашом для всех протоколов** — WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE и Tailscale поле за полем; каждый сервер (включая VLESS) редактируется на месте и удаляется с экрана редактирования после подтверждения
+- ✏️ **Ручное добавление и редактирование карандашом для всех протоколов** — эндпоинты WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE, Tailscale, AmneziaWG, WARP и Tunnel и все прокси-протоколы (SSH, Juicity, Mieru, ShadowQUIC, Sudoku, TrustTunnel, DNSTT, MasterDNS, Soar, GooseRelay, Call, Bond, MASQUE (WARP), устаревший WireGuard и Xray) поле за полем, с Xray-транспортами (XHTTP, XDRIVE, mKCP, raw), FinalMask, мультиплексом RMUX и VLESS Encryption; каждый сервер (включая VLESS) редактируется на месте и удаляется с экрана редактирования после подтверждения
 - 🌀 **Psiphon и цепочки прокси** — бесплатный Psiphon сам по себе или цепочка любого сервера (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard, …) или Aether перед/после Psiphon, сохранённым профилем Psiphon (при подключении никогда не спрашивается); страна выхода выбирается из локализованного списка
 - 🌗 **Тёмная / светлая тема** — Настройки → Внешний вид, применяется во всём приложении и запоминается
 - 🧅 **Профили и цепочки Tor** — Добавить серверы → Tor: бесплатный Tor сам по себе (встроенный бинарник Tor 0.4.9.18; нет на 32-битном x86) или цепочки Tor → сервер, сервер → Tor, Aether (WARP) → Tor, сохранённые профилем Tor; необязательные страна выхода и строки мостов — мосты obfs4, WebTunnel и Snowflake поддерживаются через встроенный lyrebird. Мосты необязательны — если Tor фильтруется в вашей сети, форма Tor может получить мосты автоматически (тип моста obfs4/WebTunnel/Snowflake/meek-azure/vanilla и флажок IPv6, как на bridges.torproject.org/options; если BridgeDB запросит капчу, Veloce не обходит её и переходит к публичным мостам Tor по умолчанию или просит решить её в браузере и вставить строки), а бесплатные строки мостов можно также получить у Telegram-бота проекта Tor [@GetBridgesBot](https://t.me/GetBridgesBot) (или кнопка **Открыть @GetBridgesBot в Telegram** в форме Tor) и вставить в профиль Tor
@@ -66,11 +66,11 @@ geoip и geosite.
 
 | Категория | Поддержка |
 | --- | --- |
-| Прокси | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
-| VPN-эндпоинты | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
+| Прокси | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP · Juicity · Mieru · ShadowQUIC · Sudoku · TrustTunnel · DNSTT · MasterDNS · Soar · GooseRelay · Call · Bond · MASQUE (WARP) · WireGuard (legacy) · Xray |
+| VPN-эндпоинты | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE · AmneziaWG · WARP · Tunnel |
 | Psiphon | Psiphon (free, exit-country select, proxy chaining) |
 | Tor | Tor (бесплатный, Tor Core 0.4.9.18 в комплекте, выбор страны выхода, мосты, цепочки прокси) |
-| Транспорты | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
+| Транспорты | TCP · WebSocket · HTTPUpgrade · gRPC (custom path) · QUIC · Xray transports: XHTTP · XDRIVE · mKCP · raw · FinalMask · RMUX multiplex · Shadowsocks obfs plugin |
 | Безопасность | TLS · REALITY · отпечаток uTLS |
 
 ## Скачать
@@ -103,7 +103,7 @@ GitHub Actions; см. `.github/workflows/android.yml`.
 | Слой | Технологии |
 | --- | --- |
 | Интерфейс | Kotlin · Jetpack Compose · Material 3 |
-| Ядра | sing-box (Hiddify) Core v6.2.1 (прокси) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
+| Ядра | sing-box (Hiddify) Core v6.2.1 (прокси, включая Xray-транспорты) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
 | Сеть | OkHttp · coroutines |
 | Сборка | Gradle · GitHub Actions |
 

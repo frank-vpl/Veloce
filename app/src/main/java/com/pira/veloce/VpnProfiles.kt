@@ -120,6 +120,10 @@ object VpnProfiles {
             "masque-client",
             "tailscale",
             "tor",
+            // Persistent endpoints like the VPN protocols above.
+            "awg",
+            "warp",
+            "tunnel_client",
         )
 
     fun endpointType(node: Node): String {

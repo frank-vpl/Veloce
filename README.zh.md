@@ -40,7 +40,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 - **Aether WARP 配置** — 添加服务器 → Aether：无需服务器或配置文件即可通过 Cloudflare WARP 连接；内置 [Aether](https://github.com/CluvexStudio/Aether) 内核 v2.5.0（AGPL-3.0）会注册免费身份并扫描网关（MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE），可随时通过服务器行上的铅笔图标编辑。32 位 x86 无上游 Aether 二进制文件，因此不支持
 - **WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE 和 Tailscale 配置** — 添加服务器 → VPN：完整表单（WireGuard 密钥/地址/允许的 IP/保活；服务器、类型/传输、用户名/密码、认证组、标识、预共享密钥、CA/客户端证书、OpenVPN TLS 密钥；SSTP 主机头/EAP 标识/认证方法/MPPE；自定义 MASQUE CONNECT-IP 的 HTTP 版本、路径和隧道地址——你自己的 MASQUE 服务器，与 Aether WARP 分开；Tailscale 认证密钥、控制 URL、主机名、出口节点和路由选项，节点身份保存在设备上），作为端点在 sing-box (Hiddify) 核心内运行，支持所有 ABI，可通过服务器行上的铅笔图标编辑，并可在编辑界面确认后删除；`.ovpn`（没有保存凭据的 `auth-user-pass` 配置会在连接时询问用户名和密码）、strongSwan `.sswan`、Apple `.mobileconfig` 和 AnyConnect XML 配置文件可从文件/文本选项卡导入
 - **本地订阅** — 没有 URL 的命名分组：通过**服务器 → 来源 → 新建订阅 → 本地**创建（或选**外部链接**添加订阅 URL，会打开预选 URL 类型的添加服务器窗口），然后逐个或以列表形式向其中添加配置（粘贴、文件、QR、手动、Aether、VPN、Psiphon、Tor）；每次本地导入都会询问配置属于哪个本地订阅
-- ✏️ **所有协议均可手动添加和铅笔编辑** — WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE、Tailscale 逐字段填写；每个服务器（包括 VLESS）都可原地编辑，并可在其编辑界面确认后删除
+- ✏️ **所有协议均可手动添加和铅笔编辑** — WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE、Tailscale、AmneziaWG、WARP、Tunnel 端点和所有代理协议（SSH、Juicity、Mieru、ShadowQUIC、Sudoku、TrustTunnel、DNSTT、MasterDNS、Soar、GooseRelay、Call、Bond、MASQUE (WARP)、旧版 WireGuard 和 Xray）逐字段填写，支持 Xray 传输（XHTTP、XDRIVE、mKCP、raw）、FinalMask、RMUX 多路复用和 VLESS Encryption；每个服务器（包括 VLESS）都可原地编辑，并可在其编辑界面确认后删除
 - 🌀 **Psiphon 与代理链** — 免费 Psiphon 单独使用，或将任意服务器（VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC、WireGuard 等）或 Aether 串联在 Psiphon 之前/之后，保存为 Psiphon 配置（连接时从不询问）；出口国家可从本地化下拉框中选择
 - 🌗 **深色 / 浅色主题** — 设置 → 外观，全应用生效并记住选择
 - 🧅 **Tor 配置与链** — 添加服务器 → Tor：免费 Tor 单独使用（捆绑 Tor 0.4.9.18 二进制；32 位 x86 不支持），或串联为 Tor → 服务器、服务器 → Tor、Aether (WARP) → Tor，保存为 Tor 配置；可选出口国家和网桥行——通过捆绑的 lyrebird 支持 obfs4、WebTunnel 和 Snowflake 网桥。网桥是可选的——如果你的网络过滤 Tor，Tor 表单可以自动获取网桥（网桥类型 obfs4/WebTunnel/Snowflake/meek-azure/vanilla 加 IPv6 复选框，与 bridges.torproject.org/options 一致；如果 BridgeDB 要求验证码，Veloce 不会绕过它，而是改用 Tor 的公开默认网桥，或请你在浏览器中完成验证码后粘贴），也可以从 Tor 项目的 Telegram 机器人 [@GetBridgesBot](https://t.me/GetBridgesBot)（或 Tor 表单中的 **在 Telegram 打开 @GetBridgesBot** 按钮） 获取免费网桥行，并粘贴到 Tor 配置中
@@ -63,11 +63,11 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 
 | 类别 | 支持 |
 | --- | --- |
-| 代理 | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
-| VPN 端点 | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
+| 代理 | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP · Juicity · Mieru · ShadowQUIC · Sudoku · TrustTunnel · DNSTT · MasterDNS · Soar · GooseRelay · Call · Bond · MASQUE (WARP) · WireGuard (legacy) · Xray |
+| VPN 端点 | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE · AmneziaWG · WARP · Tunnel |
 | Psiphon | Psiphon (free, exit-country select, proxy chaining) |
 | Tor | Tor（免费、捆绑 Tor Core 0.4.9.18、出口国家选择、网桥、代理链） |
-| 传输 | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
+| 传输 | TCP · WebSocket · HTTPUpgrade · gRPC (custom path) · QUIC · Xray transports: XHTTP · XDRIVE · mKCP · raw · FinalMask · RMUX multiplex · Shadowsocks obfs plugin |
 | 安全 | TLS · REALITY · uTLS 指纹 |
 
 ## 下载

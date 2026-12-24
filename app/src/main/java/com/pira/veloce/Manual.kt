@@ -645,6 +645,40 @@ fun ManualDialog(
                             "sstp-client" to "SSTP",
                             "masque-client" to "MASQUE",
                             "tailscale" to "Tailscale",
+                            "awg" to "AmneziaWG",
+                            "warp" to "WARP",
+                            "tunnel_client" to "Tunnel",
+                            "juicity" to "Juicity",
+                            "mieru" to "Mieru",
+                            "shadowquic" to "ShadowQUIC",
+                            "sudoku" to "Sudoku",
+                            "trusttunnel" to "TrustTunnel",
+                            "dnstt" to "DNSTT",
+                            "masterdns" to "MasterDNS",
+                            "soar" to "Soar",
+                            "gooserelay" to "GooseRelay",
+                            "call" to "Call",
+                            "bond" to "Bond",
+                            "masque" to "MASQUE (WARP)",
+                            "wireguard_legacy" to "WireGuard (legacy)",
+                            "xray" to "Xray",
+                            "ssh" to "SSH",
+                            "snell" to "Snell",
+                            "shadowtls" to "ShadowTLS",
+                            "naive" to "Naive",
+                            "socks" to "SOCKS",
+                            "http" to "HTTP",
+                            "hysteria" to "Hysteria",
+                            "anytls" to "AnyTLS",
+                            "shadowsocks" to "Shadowsocks",
+                            "hysteria2" to "Hysteria 2",
+                            "vmess" to "VMess",
+                            "vless" to "VLESS",
+                            "trojan" to "Trojan",
+                            "tuic" to "TUIC",
+                            "psiphon" to "Psiphon",
+                            "tor" to "Tor",
+                            "tailcat" to "Tailcat",
                         )
                     Pick(
                         "Protocol",
@@ -661,7 +695,7 @@ fun ManualDialog(
                         Text(
                             tr(
                                 LocalLang.current,
-                                "WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale can all be created manually here, field by field.",
+                                "WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE, Tailscale, AmneziaWG, WARP and Tunnel can all be created manually here, field by field.",
                             ),
                             color = Mist,
                             fontSize = 13.sp,
@@ -760,6 +794,14 @@ fun ManualDialog(
                     Text(tr(LocalLang.current, "Pin the host key to verify the server identity."), color = Violet)
                 if (protocol == "naive")
                     Text(tr(LocalLang.current, "NaiveProxy requires a Cronet-enabled build."), color = Violet)
+                if (protocol in setOf("bond", "tunnel_client", "xray"))
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            "The nested outbound (Bond, Tunnel) and the Xray xconfig are edited as JSON objects, exactly as the core reads them.",
+                        ),
+                        color = Violet,
+                    )
             }
             if (error.isNotBlank() || invalid.isNotEmpty())
                 Text(

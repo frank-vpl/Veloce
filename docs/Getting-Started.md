@@ -27,7 +27,12 @@ Veloce does not provide servers; bring your own from a provider you trust.
   import from a file, scan a QR code with the camera or from an
   image, or tap a `veloce://import` deep link.
 - **Manual server** — **Servers → + → Add manually** opens a form for any
-  supported protocol, or a JSON editor for full sing-box documents.
+  supported protocol — including SSH, Juicity, Mieru, ShadowQUIC, Sudoku,
+  TrustTunnel, the DNSTT/MasterDNS/Soar DNS tunnels, GooseRelay, Call,
+  Bond, MASQUE (WARP), legacy WireGuard and Xray, with the Xray transports
+  XHTTP, XDRIVE, mKCP and raw, FinalMask, RMUX multiplex and VLESS
+  Encryption — or a JSON editor for full sing-box documents. AmneziaWG,
+  WARP and Tunnel endpoints are in the same form under **Endpoint**.
 - **WireGuard / OpenConnect / OpenVPN / IKEv2 / SSTP / MASQUE / Tailscale** — **Servers → + → VPN** opens a form
   for each protocol (server, username/password, certificates and more),
   running inside the sing-box (Hiddify) core. An `.ovpn` file, a
@@ -97,7 +102,7 @@ to add, edit or refresh servers. See
 1. Pick a server in the list. Tap **Real Delay** to measure the actual
    HTTPS response time through each server and sort by the fastest.
    WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
-   Tailscale and Tor profiles have no ping/Test and are skipped.
+   Tailscale, AmneziaWG, WARP, Tunnel and Tor profiles have no ping/Test and are skipped.
 2. Tap the power button on the home screen.
 3. Android asks for VPN permission the first time — accept it. One VPN
    interface and one ongoing notification are created. (In Proxy

@@ -820,7 +820,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 if (ui.core == Core.VERSION)
                     tr(
                         LocalLang.current,
-                        "Embedded VPN core · WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale endpoints",
+                        "Embedded VPN core · Xray-compatible transports (XHTTP, XDRIVE, mKCP, raw, FinalMask) · WireGuard, AmneziaWG, WARP, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE, Tailscale and Tunnel endpoints",
                     )
                 else ui.core,
             )

@@ -218,6 +218,22 @@ object Core {
                 out.optJSONArray("servers")?.optJSONObject(0)?.optString("server").orEmpty()
             }.ifBlank {
                 out.optJSONArray("peers")?.optJSONObject(0)?.optString("address").orEmpty()
+            }.ifBlank {
+                /*
+                 * DNS tunnels, GooseRelay, Call and WARP have no
+                 * server field: show their tunnel domain, Google
+                 * host, call host or mode so the row is not blank.
+                 */
+                out.optString("domain")
+                    .ifBlank { out.optJSONArray("domains")?.optString(0).orEmpty() }
+                    .ifBlank { out.optString("google_host") }
+                    .ifBlank {
+                        out.optString("join_link")
+                            .substringAfter("://").substringBefore('/')
+                    }
+                    .ifBlank {
+                        if (type in setOf("warp", "masque")) "Cloudflare WARP" else ""
+                    }
             }
         /**
          * OpenConnect servers are HTTPS URLs; keep the bare host for
@@ -1005,21 +1021,34 @@ object Core {
                     Psiphon.isPsiphon(it) || Tor.isTor(it) ||
                     VpnProfiles.hasNoDelayTest(it)
             }
+        /*
+         * DNS tunnels, GooseRelay, Call, Bond, WARP MASQUE and
+         * Xray profiles have no fixed server host:port to ping, so
+         * like Aether and Psiphon they always get the real URL
+         * test, whatever test type is selected.
+         */
+        val urlOnlyKinds =
+            setOf("dnstt", "masterdns", "soar", "gooserelay", "call", "bond", "masque", "xray")
+        val urlOnly = rest.filter { it.kind in urlOnlyKinds }
+        val direct = rest.filterNot { it.kind in urlOnlyKinds }
+        fun restDelays(): Map<String, String> {
+            val out = mutableMapOf<String, String>()
+            if (urlOnly.isNotEmpty())
+                out += urlDelays(c, urlOnly, p, selectedId, onResult)
+            if (direct.isNotEmpty())
+                out +=
+                    when (p.testType) {
+                        "tcp" -> directDelays(direct, p, onResult, icmp = false)
+                        "icmp" -> directDelays(direct, p, onResult, icmp = true)
+                        else -> urlDelays(c, direct, p, selectedId, onResult)
+                    }
+            return out
+        }
         if (aether.isEmpty() && vpn.isEmpty() && psiphon.isEmpty())
-            return when (p.testType) {
-                "tcp" -> directDelays(rest, p, onResult, icmp = false)
-                "icmp" -> directDelays(rest, p, onResult, icmp = true)
-                else -> urlDelays(c, rest, p, selectedId, onResult)
-            }
+            return restDelays()
         testCancelled = false
         val results = mutableMapOf<String, String>()
-        if (rest.isNotEmpty())
-            results +=
-                when (p.testType) {
-                    "tcp" -> directDelays(rest, p, onResult, icmp = false)
-                    "icmp" -> directDelays(rest, p, onResult, icmp = true)
-                    else -> urlDelays(c, rest, p, selectedId, onResult)
-                }
+        if (rest.isNotEmpty()) results += restDelays()
         for (node in vpn) {
             if (bgReady && node.id != selectedId) {
                 val json = reasonJson("Disconnect to test this VPN profile")

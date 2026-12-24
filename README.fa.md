@@ -41,7 +41,7 @@
 - **هسته داخلی sing-box (Hiddify) نسخه 6.2.1 و Aether نسخه 2.5.0** — هر دو هسته داخل APK به‌صورت کتابخانه بومی هستند و هنگام ساخت با SHA-256 بررسی می‌شوند
 - **پروفایل‌های WARP با Aether** — افزودن سرور ← Aether: بدون سرور یا فایل کانفیگ از Cloudflare WARP وصل شو؛ هسته داخلی [Aether](https://github.com/CluvexStudio/Aether) نسخه 2.5.0 (AGPL-3.0) هویت رایگان ثبت می‌کند و دروازه پیدا می‌کند (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE) و با مداد روی ردیف سرورش هر وقت قابل ویرایش است. روی x86 سی‌ودوبیتی در دسترس نیست، چون باینری رسمی Aether برای آن وجود ندارد
 - **پروفایل‌های WireGuard و OpenConnect و OpenVPN و IKEv2 و SSTP و MASQUE و Tailscale** — افزودن سرور ← VPN: فرم کامل (کلیدها/آدرس‌ها/IPهای مجاز/نگه‌داری اتصال WireGuard؛ سرور، نوع/ترانسپورت، نام کاربری/رمز، گروه احراز هویت، هویت‌ها، کلید از پیش مشترک، گواهی‌های CA/کلاینت و کلید TLS در OpenVPN؛ هدر هاست/هویت EAP/روش‌های احراز هویت/MPPE در SSTP؛ MASQUE سفارشی CONNECT-IP با نسخه HTTP و مسیر و آدرس‌های تونل — سرور MASQUE خودت، جدا از Aether WARP؛ کلید احراز هویت/URL کنترل/نام هاست/نود خروجی و گزینه‌های مسیر Tailscale با هویت نود روی خود دستگاه) که به‌صورت اندپوینت داخل هسته sing-box (Hiddify) روی همه معماری‌ها اجرا می‌شود و با مداد روی ردیف سرورش قابل ویرایش و از صفحه ویرایش با تأیید قابل حذف است؛ فایل‌های `.ovpn` (پروفایل `auth-user-pass` بدون اطلاعات ورود ذخیره‌شده، هنگام اتصال نام کاربری و رمز را می‌پرسد) و `.sswan` و `.mobileconfig` و پروفایل XML مربوط به AnyConnect هم از زبانه فایل/متن وارد می‌شوند
-- ✏️ **افزودن دستی و ویرایش با مداد برای همه پروتکل‌ها** — WireGuard و OpenConnect و OpenVPN و IKEv2 و SSTP و MASQUE و Tailscale فیلدبه‌فیلد؛ هر سرور (حتی VLESS) در همان جای خودش قابل ویرایش است و از صفحه ویرایشش با تأیید قابل حذف است
+- ✏️ **افزودن دستی و ویرایش با مداد برای همه پروتکل‌ها** — اندپوینت‌های WireGuard و OpenConnect و OpenVPN و IKEv2 و SSTP و MASQUE و Tailscale و AmneziaWG و WARP و Tunnel و همه پروتکل‌های پروکسی (SSH و Juicity و Mieru و ShadowQUIC و Sudoku و TrustTunnel و DNSTT و MasterDNS و Soar و GooseRelay و Call و Bond و MASQUE (WARP) و WireGuard قدیمی و Xray) فیلدبه‌فیلد، با ترنسپورت‌های Xray ‏(XHTTP و XDRIVE و mKCP و raw) و FinalMask و مالتی‌پلکس RMUX و رمزنگاری VLESS؛ هر سرور (حتی VLESS) در همان جای خودش قابل ویرایش است و از صفحه ویرایشش با تأیید قابل حذف است
 - 🌀 **Psiphon و زنجیره پروکسی** — Psiphon رایگان به‌تنهایی، یا زنجیره هر سرور (VLESS، VMess، Trojan، Shadowsocks، Hysteria2، TUIC، WireGuard و…) یا Aether پشت/جلوی Psiphon، با ذخیره به‌صورت پروفایل Psiphon (هنگام اتصال هرگز پرسیده نمی‌شود)؛ کشور خروجی از یک باکس انتخاب محلی‌شده انتخاب می‌شود
 - 🌗 **پوسته تیره / روشن** — تنظیمات ← ظاهر، در کل برنامه اعمال و ذخیره می‌شود
 - **سابسکریپشن محلی** — گروه‌های نام‌دار بدون URL: از **سرورها ← منابع ← سابسکریپشن جدید ← محلی** یکی بساز (یا **لینک خارجی** برای URL سابسکریپشن، که افزودن سرور را با نوع URL از پیش انتخاب‌شده باز می‌کند) و کانفیگ‌ها را یکی‌یکی یا به‌صورت فهرست به آن اضافه کن (چسباندن، فایل، QR، دستی، Aether، VPN)؛ هر وارد کردن محلی می‌پرسد کانفیگ مال کدام سابسکریپشن محلی است
@@ -65,11 +65,11 @@
 
 | دسته | پشتیبانی |
 | --- | --- |
-| پروکسی | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
-| اندپوینت VPN | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
+| پروکسی | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP · Juicity · Mieru · ShadowQUIC · Sudoku · TrustTunnel · DNSTT · MasterDNS · Soar · GooseRelay · Call · Bond · MASQUE (WARP) · WireGuard (legacy) · Xray |
+| اندپوینت VPN | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE · AmneziaWG · WARP · Tunnel |
 | Psiphon | Psiphon (free, exit-country select, proxy chaining) |
 | Tor | Tor (رایگان، هسته Tor 0.4.9.18 همراه اپ، انتخاب کشور خروجی، بریج، زنجیره پروکسی) |
-| ترنسپورت | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
+| ترنسپورت | TCP · WebSocket · HTTPUpgrade · gRPC (custom path) · QUIC · Xray transports: XHTTP · XDRIVE · mKCP · raw · FinalMask · RMUX multiplex · Shadowsocks obfs plugin |
 | امنیت | TLS · REALITY · اثر انگشت uTLS |
 
 ## دانلود
@@ -102,7 +102,7 @@ APK را می‌سازد.
 | لایه | تکنولوژی |
 | --- | --- |
 | رابط کاربری | Kotlin · Jetpack Compose · Material 3 |
-| هسته‌ها | sing-box (Hiddify) Core v6.2.1 (پروکسی) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
+| هسته‌ها | sing-box (Hiddify) Core v6.2.1 (پروکسی، با ترنسپورت‌های Xray) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
 | شبکه | OkHttp · coroutines |
 | بیلد | Gradle · GitHub Actions |
 

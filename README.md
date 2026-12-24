@@ -45,7 +45,7 @@ with bundled geoip/geosite rule sets.
 - **Aether WARP profiles** — Add servers → Aether: connect through Cloudflare WARP with no server or config file; the bundled [Aether core](https://github.com/CluvexStudio/Aether) v2.5.0 (AGPL-3.0) registers a free identity and scans for a gateway (MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE), editable any time from the pencil on its server row. Not available on 32-bit x86, which has no upstream Aether binary
 - **WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale profiles** — Add servers → VPN: full form (WireGuard keys/addresses/allowed IPs/keepalive; server, flavor/transport, username/password, auth group, identities, pre-shared key, CA/client certificates, OpenVPN TLS key; SSTP host/identity/auth methods/MPPE; custom MASQUE CONNECT-IP with HTTP version, path and tunnel addresses — your own MASQUE server, separate from Aether WARP; Tailscale auth key, control URL, hostname, exit node and route options, with node identity kept on-device) running as endpoints inside the sing-box (Hiddify) core on every ABI, editable from the pencil on its server row and deletable from the edit screen with confirmation; `.ovpn` (an `auth-user-pass` profile without saved credentials asks for its username/password at connect time), strongSwan `.sswan`, Apple `.mobileconfig` and AnyConnect XML profile files import from the File/Text tabs
 - **Local subscriptions** — named groups with no URL: **Servers → Sources → New subscription → Local** creates one (or **External link** for a subscription URL, opening Add servers preset to the URL type), then add configs into it one by one or as a list (paste, file, QR, manual, Aether, VPN, Psiphon, Tor); every local import asks which local subscription it belongs to
-- ✏️ **Manual add & pencil edit for every protocol** — WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale field by field; every server (VLESS included) editable in place, and deletable from its edit screen with confirmation
+- ✏️ **Manual add & pencil edit for every protocol** — WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE, Tailscale, AmneziaWG, WARP and Tunnel endpoints and every proxy protocol (SSH, Juicity, Mieru, ShadowQUIC, Sudoku, TrustTunnel, DNSTT, MasterDNS, Soar, GooseRelay, Call, Bond, MASQUE (WARP), legacy WireGuard and Xray) field by field, with Xray transports (XHTTP, XDRIVE, mKCP, raw), FinalMask, RMUX multiplex and VLESS Encryption; every server (VLESS included) editable in place, and deletable from its edit screen with confirmation
 - 🌀 **Psiphon & proxy chaining** — free Psiphon alone, or chain any server (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard, …) or Aether behind/before Psiphon, saved as a Psiphon profile (connecting never asks); exit country picked from a localized select box
 - 🌗 **Dark / Light theme** — Settings → Appearance, applied app-wide (also while connected, no disconnect needed) and remembered, with readable accent contrast in both themes
 - 🧅 **Tor profiles & chaining** — Add servers → Tor: free Tor alone (bundled Tor 0.4.9.18 binary; not on 32-bit x86), or chained as Tor → server, server → Tor, or Aether (WARP) → Tor, saved as a Tor profile; optional exit country and bridge lines — obfs4, WebTunnel and Snowflake bridges supported via bundled lyrebird. Bridges are optional — if Tor is filtered on your network, the Tor form can fetch bridges automatically (bridge type obfs4/WebTunnel/Snowflake/meek-azure/vanilla plus an IPv6 checkbox, mirroring bridges.torproject.org/options; if BridgeDB asks for a captcha, Veloce does not bypass it and falls back to Tor's public default bridges or asks you to solve it in the browser and paste), or you can get free bridge lines from the Tor Project's Telegram bot [@GetBridgesBot](https://t.me/GetBridgesBot) (or the **Open @GetBridgesBot on Telegram** button in the Tor form) and paste them into the Tor profile
@@ -68,11 +68,11 @@ with bundled geoip/geosite rule sets.
 
 | Category | Supported |
 | --- | --- |
-| Proxy | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
-| VPN endpoints | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
+| Proxy | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP · Juicity · Mieru · ShadowQUIC · Sudoku · TrustTunnel · DNSTT · MasterDNS · Soar · GooseRelay · Call · Bond · MASQUE (WARP) · WireGuard (legacy) · Xray |
+| VPN endpoints | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE · AmneziaWG · WARP · Tunnel |
 | Psiphon | Psiphon (free, exit-country select, proxy chaining) |
 | Tor | Tor (free, bundled Tor Core 0.4.9.18, exit-country select, bridges, proxy chaining) |
-| Transports | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
+| Transports | TCP · WebSocket · HTTPUpgrade · gRPC (custom path) · QUIC · Xray transports: XHTTP · XDRIVE · mKCP · raw · FinalMask · RMUX multiplex · Shadowsocks obfs plugin |
 | Security | TLS · REALITY · uTLS fingerprinting |
 
 ## Download
@@ -103,7 +103,7 @@ see `.github/workflows/android.yml`.
 | Layer | Technology |
 | --- | --- |
 | UI | Kotlin · Jetpack Compose · Material 3 |
-| Cores | sing-box (Hiddify) Core v6.2.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
+| Cores | sing-box (Hiddify) Core v6.2.1 (proxy, incl. Xray transports) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
 | Networking | OkHttp · coroutines |
 | Build | Gradle · GitHub Actions |
 

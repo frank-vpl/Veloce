@@ -32,6 +32,25 @@ class Catalog(given: JSONObject) {
             "tailcat",
             "psiphon",
             "tor",
+            /*
+             * Hiddify-core protocols (sing-box (Hiddify) 6.2.1):
+             * every client outbound the core registers that is not
+             * already above. SSH is already in the list.
+             */
+            "juicity",
+            "mieru",
+            "shadowquic",
+            "sudoku",
+            "trusttunnel",
+            "dnstt",
+            "masterdns",
+            "soar",
+            "gooserelay",
+            "call",
+            "bond",
+            "masque",
+            "wireguard_legacy",
+            "xray",
         )
     val endpointNames =
         listOf(
@@ -42,6 +61,9 @@ class Catalog(given: JSONObject) {
             "ikev2-client",
             "sstp-client",
             "masque-client",
+            "awg",
+            "warp",
+            "tunnel_client",
         )
 
     fun resolve(schema: JSONObject): JSONObject {
@@ -214,6 +236,26 @@ class Catalog(given: JSONObject) {
                 "cipher", "auth", "data_ciphers", "pre_shared_key", "local_id",
                 "remote_id", "certificate", "client_certificate", "client_key",
                 "packet_encoding", "egress_region", "alter_id", "global_padding", "authenticated_length",
+                /*
+                 * Hiddify-core manual fields: VLESS Encryption, the
+                 * Xray-style finalmask dial block and the main fields
+                 * of Juicity, Mieru, ShadowQUIC, Sudoku, TrustTunnel,
+                 * DNSTT, MasterDNS, Soar, GooseRelay, Call, Bond,
+                 * MASQUE (WARP), legacy WireGuard, Xray, AmneziaWG,
+                 * WARP and Tunnel client profiles.
+                 */
+                "encryption", "finalmask", "portBindings", "multiplexing",
+                "handshake_mode", "server_name", "alpn", "pinned_certchain_sha256",
+                "underlay", "key", "aead_method", "table_type", "http_mask",
+                "quic", "quic_congestion_control", "health_check",
+                "pubkey", "domain", "domains", "resolvers", "record-type",
+                "smart_pool", "public_key", "script_keys", "tunnel_key",
+                "google_host", "sni", "platform", "mode", "join_link",
+                "cookies", "outbounds", "outbound", "profile", "device",
+                "use_http2", "use_ipv6", "vhttp", "scanner", "local_address",
+                "peer_public_key", "xconfig", "awg", "useIntegratedTun",
+                "unique_identifier", "noise", "rotate_ports", "mtu_discovery",
+                "fallback_address", "peer_outside_ranges",
             )
     }
 }
@@ -243,20 +285,70 @@ private fun tls() = obj(
     "utls" to obj("enabled" to f("boolean"), "fingerprint" to f("string", "chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android", "random", "randomized")),
     "reality" to obj("enabled" to f("boolean"), "public_key" to f("string"), "short_id" to f("string")),
 )
+/** An array whose items are objects with [fields] (peers, masks, cookies, …). */
+private fun arr(vararg fields: Pair<String, JSONObject>): JSONObject =
+    JSONObject().put("type", "array").put("items", obj(*fields))
+
+/** Xray xmux connection reuse, shared by the XHTTP and XDRIVE transports. */
+private fun xmux() = obj(
+    "max_concurrency" to f("string"), "max_connections" to f("string"),
+    "c_max_reuse_times" to f("string"), "h_max_request_times" to f("string"),
+    "h_max_reusable_secs" to f("string"), "h_keep_alive_period" to f("integer"),
+)
+
+/** The fields an XHTTP transport and its separate download leg share. */
+private fun xhttpFields() = arrayOf(
+    "host" to f("string"), "path" to f("string"), "headers" to f("object"),
+    "x_padding_bytes" to f("string"), "no_grpc_header" to f("boolean"),
+    "no_sse_header" to f("boolean"), "sc_max_each_post_bytes" to f("string"),
+    "sc_min_posts_interval_ms" to f("string"), "sc_max_buffered_posts" to f("integer"),
+    "sc_stream_up_server_secs" to f("string"), "xmux" to xmux(),
+    "x_padding_obfs_mode" to f("boolean"), "x_padding_key" to f("string"),
+    "x_padding_header" to f("string"),
+    "x_padding_placement" to f("string", "queryInHeader", "cookie", "header", "query"),
+    "x_padding_method" to f("string", "repeat-x", "tokenish"),
+    "uplink_http_method" to f("string", "POST", "GET", "PUT"),
+    "session_placement" to f("string", "path", "cookie", "header", "query"),
+    "session_key" to f("string"),
+    "seq_placement" to f("string", "path", "cookie", "header", "query"),
+    "seq_key" to f("string"),
+    "uplink_data_placement" to f("string", "body", "cookie", "header"),
+    "uplink_data_key" to f("string"), "uplink_chunk_size" to f("integer"),
+)
+
+/**
+ * V2Ray/Xray transports of the sing-box (Hiddify) core. gRPC's
+ * service_name may be a custom path ("/my/path/Tun"); XHTTP, raw,
+ * mKCP and XDRIVE are the Xray transports the core adds.
+ */
 private fun transport() = JSONObject().put("oneOf", JSONArray(listOf(
     variant("ws", "path" to f("string"), "headers" to f("object"), "max_early_data" to f("integer"), "early_data_header_name" to f("string")),
-    variant("http", "host" to f("array"), "path" to f("string"), "method" to f("string"), "headers" to f("object"), "idle_timeout" to f("string"), "ping_timeout" to f("string")),
+    variant("http", "host" to f("array"), "path" to f("string"), "method" to f("string"), "headers" to f("object"), "idle_timeout" to f("string"), "ping_timeout" to f("string"), "version" to f("integer", "1", "2")),
     variant("httpupgrade", "host" to f("string"), "path" to f("string"), "headers" to f("object")),
     variant("grpc", "service_name" to f("string"), "idle_timeout" to f("string"), "ping_timeout" to f("string"), "permit_without_stream" to f("boolean")),
     variant("quic"),
+    variant("xhttp", "mode" to f("string", "auto", "packet-up", "stream-up", "stream-one"), *xhttpFields(),
+        "download" to obj(*xhttpFields(), "server" to f("string"), "server_port" to f("integer"), "tls" to tls(), "detour" to f("string"))),
+    variant("raw"),
+    variant("mkcp", "mtu" to f("integer"), "tti" to f("integer"), "uplink_capacity" to f("integer"), "downlink_capacity" to f("integer"), "cwnd_multiplier" to f("integer"), "max_sending_window" to f("integer")),
+    variant("xdrive", "service" to f("string", "google-drive", "s3", "template", "local"), "remote_folder" to f("string"), "secrets" to f("array"), "segment_bytes" to f("integer"), "flush_interval_ms" to f("integer"), "poll_interval_ms" to f("integer"), "max_poll_interval_ms" to f("integer"), "session_ttl_seconds" to f("integer"), "concurrency" to f("integer"), "eager_window_ms" to f("integer"), "hole_timeout_ms" to f("integer"), "template" to f("object"),
+        "s3" to obj("endpoint" to f("string"), "region" to f("string"), "bucket" to f("string"), "path_style" to f("boolean")),
+        "xmux" to xmux(), "fronting_address" to f("string"), "fronting_port" to f("integer")),
 )))
 private fun mux() = obj(
-    "enabled" to f("boolean"), "protocol" to f("string", "smux", "yamux", "h2mux"),
+    "enabled" to f("boolean"), "protocol" to f("string", "smux", "yamux", "h2mux", "rmux"),
     "max_connections" to f("integer"), "min_streams" to f("integer"), "max_streams" to f("integer"),
     "padding" to f("boolean"), "brutal" to obj("enabled" to f("boolean"), "up_mbps" to f("integer"), "down_mbps" to f("integer")),
 )
+/** Xray finalmask masks on the dial fields of any outbound/endpoint. */
+private fun finalmask() = obj(
+    "tcp" to arr("type" to f("string"), "settings" to f("object")),
+    "udp" to arr("type" to f("string"), "settings" to f("object")),
+    "quicParams" to f("object"),
+)
 private fun dial() = arrayOf(
-    "detour" to f("string"), "bind_interface" to f("string"), "inet4_bind_address" to f("string"),
+    "detour" to f("string"), "finalmask" to finalmask(),
+    "tls_fragment" to obj("enabled" to f("boolean"), "size" to f("string"), "sleep" to f("string"), "method" to f("string", "tlsHello", "range"), "range" to f("string")), "bind_interface" to f("string"), "inet4_bind_address" to f("string"),
     "inet6_bind_address" to f("string"), "routing_mark" to f("integer"), "reuse_addr" to f("boolean"),
     "connect_timeout" to f("string"), "tcp_fast_open" to f("boolean"), "tcp_multi_path" to f("boolean"),
     "udp_fragment" to f("boolean"), "domain_resolver" to f("string"),
@@ -264,9 +356,73 @@ private fun dial() = arrayOf(
     "fallback_delay" to f("string"), "domain_strategy" to f("string", "prefer_ipv4", "prefer_ipv6", "ipv4_only", "ipv6_only"), "fallback_network_type" to f("array"), "fallback_network" to f("array"),
 )
 private fun base() = arrayOf("tag" to f("string"), "server" to f("string"), "server_port" to f("integer"))
+/** Resolver pool shared by the DNS tunnels (DNSTT, MasterDNS, Soar). */
+private fun smartPool() = obj(
+    "enabled" to f("boolean"),
+    "load_balance" to f("string", "auto", "roundrobin", "weighted", "lowest_latency"),
+    "deadline" to f("string"), "per_attempt" to f("string"),
+    "probe_interval" to f("string"), "down_after" to f("integer"),
+    "duplicate" to f("integer"),
+    "discovery" to obj("country" to f("string"), "sample_ranges" to f("integer"), "want" to f("integer"), "concurrency" to f("integer"), "pace" to f("string")),
+)
+
+/** An enrolled Cloudflare MASQUE device (masque outbound / warp endpoint). */
+private fun masqueDevice() = obj(
+    "private_key" to f("string"), "endpoint_public_key" to f("string"),
+    "ipv4" to f("string"), "ipv6" to f("string"),
+    "endpoint_v4" to f("string"), "endpoint_v6" to f("string"),
+    "endpoint_h2_v4" to f("string"), "endpoint_h2_v6" to f("string"),
+    "id" to f("string"), "license" to f("string"),
+)
+
+/** TLS options of the WARP MASQUE outbound and warp endpoint masque block. */
+private fun masqueTls() = obj(
+    "insecure" to f("boolean"), "certificate_public_key_sha256" to f("array"),
+    "cipher_suites" to f("array"), "curve_preferences" to f("array"),
+    "fragment" to f("boolean"), "fragment_fallback_delay" to f("string"),
+    "record_fragment" to f("boolean"), "kernel_tx" to f("boolean"),
+    "kernel_rx" to f("boolean"), "disable_sni" to f("boolean"),
+)
+
+/** Connect tuning shared by the masque outbound and warp masque block. */
+private fun masqueConnect() = arrayOf(
+    "refused_retries" to f("integer"), "server_names" to f("array"),
+    "server_name_labels" to f("array"),
+    "opener" to f("string", "off", "stun", "quic-v2", "auto"),
+    "opener_wait" to f("string"), "opener_refresh" to f("string"),
+    "handshake_detour" to f("string"), "handshake_detour_timeout" to f("string"),
+    "handoff_timeout" to f("string"), "handoff_try" to f("string"),
+    "handoff_settle" to f("string"),
+)
+
+/** WARP endpoint scanner (the core's WARP Scanner feature). */
+private fun warpScanner() = obj(
+    "enabled" to f("boolean"), "mode" to f("string", "stealth"),
+    "ports" to f("array"), "cidrs" to f("array"), "exclude_addresses" to f("array"),
+    "max_rtt" to f("string"), "timeout" to f("string"), "count" to f("integer"),
+    "concurrency" to f("integer"), "probe_interval" to f("string"),
+    "probe_jitter" to f("string"), "enough" to f("integer"),
+    "search_noise" to f("boolean"), "noise_presets" to f("array"),
+)
+
+/** AmneziaWG obfuscation block of the awg and warp endpoints. */
+private fun awgOptions() = obj(
+    "jc" to f("integer"), "jmin" to f("integer"), "jmax" to f("integer"),
+    "s1" to f("integer"), "s2" to f("integer"), "s3" to f("integer"), "s4" to f("integer"),
+    "h1" to f("string"), "h2" to f("string"), "h3" to f("string"), "h4" to f("string"),
+    "i1" to f("string"), "i2" to f("string"), "i3" to f("string"),
+    "i4" to f("string"), "i5" to f("string"),
+    "header_protection_key" to f("string"),
+    "content_padding_addition" to f("string"), "rekey_after_time" to f("string"),
+    "rekey_timeout" to f("string"), "reject_after_time" to f("string"),
+    "keepalive_timeout" to f("string"), "max_handshake_attempts" to f("string"),
+    "random_trailers" to f("boolean"), "disable_cookies" to f("boolean"),
+    "ip" to f("string"), "id" to f("string"), "ib" to f("string"),
+)
+
 private fun builtinSchema(): JSONObject {
     val outbounds = listOf(
-        variant("vless", *base(), "uuid" to f("string"), "flow" to f("string", "", "xtls-rprx-vision"), "network" to f("string", "tcp", "udp"), "packet_encoding" to f("string", "", "packetaddr", "xudp"), "tls" to tls(), "transport" to transport(), "multiplex" to mux(), *dial()),
+        variant("vless", *base(), "uuid" to f("string"), "flow" to f("string", "", "xtls-rprx-vision"), "encryption" to f("string"), "network" to f("string", "tcp", "udp"), "packet_encoding" to f("string", "", "packetaddr", "xudp"), "tls" to tls(), "transport" to transport(), "multiplex" to mux(), *dial()),
         variant("vmess", *base(), "uuid" to f("string"), "security" to f("string", "auto", "none", "zero", "aes-128-gcm", "chacha20-poly1305"), "alter_id" to f("integer"), "global_padding" to f("boolean"), "authenticated_length" to f("boolean"), "network" to f("string", "tcp", "udp"), "packet_encoding" to f("string", "", "packetaddr", "xudp"), "tls" to tls(), "transport" to transport(), "multiplex" to mux(), *dial()),
         variant("trojan", *base(), "password" to f("string"), "network" to f("string", "tcp", "udp"), "tls" to tls(), "transport" to transport(), "multiplex" to mux(), *dial()),
         variant("shadowsocks", *base(), "method" to f("string", "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305", "none", "aes-128-gcm", "aes-192-gcm", "aes-256-gcm", "chacha20-ietf-poly1305", "xchacha20-ietf-poly1305", "aes-128-ctr", "aes-192-ctr", "aes-256-ctr", "aes-128-cfb", "aes-192-cfb", "aes-256-cfb", "rc4-md5", "chacha20-ietf", "xchacha20"), "password" to f("string"), "plugin" to f("string"), "plugin_opts" to f("string"), "managed" to f("boolean"), "network" to f("string", "tcp", "udp"), "udp_over_tcp" to f("boolean"), "multiplex" to mux(), *dial()),
@@ -283,6 +439,104 @@ private fun builtinSchema(): JSONObject {
         variant("tailcat", "tag" to f("string"), "peer" to f("string"), "password" to f("string"), *dial()),
         variant("psiphon", "tag" to f("string"), "egress_region" to f("string"), "config" to f("string"), "data_directory" to f("string"), *dial()),
         variant("tor", "tag" to f("string"), "data_directory" to f("string"), "extra_args" to f("array"), "torrc" to f("object"), *dial()),
+        /*
+         * Hiddify-core client outbounds. Field names and enums are
+         * the core's option structs (hiddify-sing-box option/);
+         * saving validates through the core parser, so a wrong
+         * combination is rejected instead of stored.
+         */
+        variant("juicity", *base(), "uuid" to f("string"), "password" to f("string"), "congestion_control" to f("string", "bbr", "cubic", "new_reno"), "pinned_certchain_sha256" to f("string"), "network" to f("string", "tcp", "udp"), "underlay" to f("boolean"), "tls" to tls(), *dial()),
+        variant("mieru", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"),
+            "portBindings" to arr("protocol" to f("string", "TCP", "UDP"), "port" to f("integer"), "portRange" to f("string")),
+            "username" to f("string"), "password" to f("string"),
+            "multiplexing" to f("string", "DEFAULT", "LOW", "MIDDLE", "HIGH"),
+            "handshake_mode" to f("string", "DEFAULT", "STANDARD", "NO_WAIT"),
+            "network" to f("string", "tcp", "udp"), *dial()),
+        variant("shadowquic", *base(), "username" to f("string"), "password" to f("string"), "server_name" to f("string"), "alpn" to f("array"), "congestion_control" to f("string", "bbr", "cubic", "new_reno"), "udp_over_stream" to f("boolean"), "zero_rtt_handshake" to f("boolean"), "network" to f("string", "tcp", "udp"), *dial()),
+        variant("sudoku", *base(), "key" to f("string"),
+            "aead_method" to f("string", "chacha20-poly1305", "aes-128-gcm", "none"),
+            "padding_min" to f("integer"), "padding_max" to f("integer"),
+            "table_type" to f("string", "prefer_entropy", "prefer_ascii", "up_ascii_down_entropy", "up_entropy_down_ascii"),
+            "enable_pure_downlink" to f("boolean"), "custom_table" to f("string"), "custom_tables" to f("array"),
+            "multiplex" to f("string", "off", "auto", "on"),
+            "http_mask" to obj("enabled" to f("boolean"), "mode" to f("string", "legacy", "stream", "poll", "ws", "auto"), "host" to f("string"), "path_root" to f("string"), "multiplex" to f("string", "off", "auto", "on"), "tls" to tls()),
+            *dial()),
+        variant("trusttunnel", *base(), "username" to f("string"), "password" to f("string"), "health_check" to f("boolean"), "quic" to f("boolean"), "quic_congestion_control" to f("string", "bbr", "cubic", "new_reno"), "tls" to tls(), *dial()),
+        variant("dnstt", "tag" to f("string"), "pubkey" to f("string"), "domain" to f("string"),
+            "pretest-domain" to f("string"),
+            "pretest-record-type" to f("string", "a", "aaaa", "cname", "mx", "ns", "ptr", "soa", "srv", "txt"),
+            "record-type" to f("string", "txt", "cname", "a", "aaaa", "mx", "ns", "srv"),
+            "utls" to f("string"), "resolvers" to f("array"), "single-resolver" to f("boolean"),
+            "dnstt-compat" to f("boolean"), "clientid-size" to f("integer"),
+            "max-qname-len" to f("integer"), "max-num-labels" to f("integer"),
+            "rps" to f("number"), "mtu" to f("integer"),
+            "idle-timeout" to f("string"), "keepalive" to f("string"),
+            "open-stream-timeout" to f("string"), "max-streams" to f("integer"),
+            "reconnect-min" to f("string"), "reconnect-max" to f("string"),
+            "session-check-interval" to f("string"), "handshake-timeout" to f("string"),
+            "udp-accept-errors" to f("boolean"), "udp-shared-socket" to f("boolean"),
+            "udp-timeout" to f("string"), "udp-workers" to f("integer"),
+            "smart_pool" to smartPool(), *dial()),
+        variant("masterdns", "tag" to f("string"), "domains" to f("array"), "resolvers" to f("array"),
+            "encryption" to f("string", "none", "xor", "chacha20", "aes-128-gcm", "aes-192-gcm", "aes-256-gcm"),
+            "key" to f("string"), "mode" to f("string", "socks5", "tcp"),
+            "smart_pool" to smartPool(), "pretest_domain" to f("string"), "pretest_record_type" to f("string"),
+            "balancing" to f("string", "random", "round-robin", "least-loss", "lowest-latency", "hybrid", "loss-then-latency", "least-loss-top-random", "least-loss-top-round-robin"),
+            "packet_duplication" to f("integer"), "setup_packet_duplication" to f("integer"),
+            "upload_compression" to f("string", "off", "zstd", "lz4", "zlib"),
+            "download_compression" to f("string", "off", "zstd", "lz4", "zlib"),
+            "base_encode" to f("boolean"),
+            "min_upload_mtu" to f("integer"), "max_upload_mtu" to f("integer"),
+            "min_download_mtu" to f("integer"), "max_download_mtu" to f("integer"),
+            "mtu_test_timeout" to f("string"), "mtu_test_retries" to f("integer"),
+            "mtu_test_parallelism" to f("integer"),
+            "auto_remove_low_mtu_resolvers" to f("boolean"),
+            "recheck_inactive_resolvers" to f("boolean"),
+            "auto_disable_timeout_resolvers" to f("boolean"),
+            "workers" to f("integer"), "process_workers" to f("integer"),
+            "arq_window" to f("integer"), "ready_timeout" to f("string"),
+            "connect_timeout" to f("string"), "log_level" to f("string", "debug", "info", "warn", "error"),
+            *dial()),
+        variant("soar", "tag" to f("string"), "domain" to f("string"), "public_key" to f("string"),
+            "resolvers" to f("array"), "smart_pool" to smartPool(),
+            "pretest_domain" to f("string"), "pretest_record_type" to f("string"),
+            "tcp" to f("string", "auto", "on", "only", "off"),
+            "safe_qname" to f("integer"), "max_qname" to f("integer"),
+            "max_answer" to f("integer"), "hold" to f("string"),
+            "max_inflight" to f("integer"), "max_path_window" to f("integer"),
+            "max_streams" to f("integer"), "stream_window" to f("integer"),
+            "send_buffer" to f("integer"), "session_idle" to f("string"),
+            "connect_timeout" to f("string"), *dial()),
+        variant("gooserelay", "tag" to f("string"), "script_keys" to f("array"),
+            "tunnel_key" to f("string"), "google_host" to f("string"), "sni" to f("array"),
+            "debug_timing" to f("boolean"), "handshake_timeout" to f("string"), *dial()),
+        variant("call", "tag" to f("string"),
+            "platform" to f("string", "vk", "telemost", "dion", "wbstream", "bitrix"),
+            "mode" to f("string", "dc", "video"), "join_link" to f("string"),
+            "cookies" to arr("name" to f("string"), "value" to f("string")),
+            "read_buffer" to f("integer"), "max_buffered_amount" to f("integer"),
+            "memory_limit" to f("integer"), *dial()),
+        variant("bond", "tag" to f("string"),
+            "outbounds" to arr("outbound" to f("object"), "download_ratio" to f("integer"), "upload_ratio" to f("integer"), "count" to f("integer")),
+            *dial()),
+        variant("masque", "tag" to f("string"),
+            "profile" to obj("id" to f("string"), "auth_token" to f("string"), "private_key" to f("string"), "recreate" to f("boolean"), "detour" to f("string")),
+            "device" to masqueDevice(), "tls" to masqueTls(),
+            "use_http2" to f("boolean"), "use_ipv6" to f("boolean"),
+            "udp_timeout" to f("string"), "udp_keepalive_period" to f("string"),
+            "udp_initial_packet_size" to f("integer"), "mtu" to f("integer"),
+            "unique_identifier" to f("string"), "reconnect_delay" to f("string"),
+            "scanner" to warpScanner(), "vhttp" to f("string", "h3", "h2", "auto"),
+            "server_name" to f("string"), *masqueConnect(), *dial()),
+        variant("wireguard_legacy", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"),
+            "local_address" to f("array"), "private_key" to f("string"),
+            "peers" to arr("server" to f("string"), "server_port" to f("integer"), "public_key" to f("string"), "pre_shared_key" to f("string"), "allowed_ips" to f("array"), "reserved" to f("array")),
+            "peer_public_key" to f("string"), "pre_shared_key" to f("string"),
+            "reserved" to f("array"), "workers" to f("integer"), "mtu" to f("integer"),
+            "network" to f("string", "tcp", "udp"), "system_interface" to f("boolean"),
+            "gso" to f("boolean"), "interface_name" to f("string"), *dial()),
+        variant("xray", "tag" to f("string"), "network" to f("string", "tcp", "udp"),
+            "xconfig" to f("object"), "xdebug" to f("boolean"), *dial()),
     )
     val endpoints = listOf(
         variant("wireguard", "tag" to f("string"), "system" to f("boolean"), "name" to f("string"), "mtu" to f("integer"), "address" to f("array"), "private_key" to f("string"), "listen_port" to f("integer"), "workers" to f("integer"), "reserved" to f("array"), "peers" to JSONObject().put("type", "array").put("items", obj("address" to f("string"), "port" to f("integer"), "public_key" to f("string"), "pre_shared_key" to f("string"), "allowed_ips" to f("array"), "persistent_keepalive_interval" to f("integer"), "reserved" to f("array"))), "udp_timeout" to f("string"), *dial()),
@@ -292,6 +546,34 @@ private fun builtinSchema(): JSONObject {
         variant("ikev2-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "transport" to f("string", "udp", "udp_encapsulation", "tcp"), "username" to f("string"), "password" to f("string"), "pre_shared_key" to f("string"), "local_id" to f("string"), "remote_id" to f("string"), "certificate" to f("array"), "client_certificate" to f("array"), "client_key" to f("array"), "mtu" to f("integer"), *dial()),
         variant("sstp-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "host" to f("string"), "username" to f("string"), "password" to f("string"), "identity" to f("string"), "auth_methods" to f("array"), "mppe" to f("boolean"), "mtu" to f("integer"), "tls" to tls(), *dial()),
         variant("masque-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "username" to f("string"), "password" to f("string"), "path" to f("string"), "headers" to f("object"), "version" to f("integer", "1", "2", "3"), "disable_version_fallback" to f("boolean"), "address" to f("array"), "advertise_routes" to f("array"), "mtu" to f("integer"), "tls" to tls(), *dial()),
+        /*
+         * Hiddify-core endpoints: AmneziaWG, WARP (WireGuard /
+         * AmneziaWG / MASQUE modes, with the WARP Scanner block)
+         * and the Tunnel client. The Tunnel server side is a
+         * server, not a client profile, so it is not offered.
+         */
+        variant("awg", "tag" to f("string"), "useIntegratedTun" to f("boolean"),
+            "private_key" to f("string"), "address" to f("array"), "mtu" to f("integer"),
+            "listen_port" to f("integer"), "awg" to awgOptions(),
+            "peers" to arr("name" to f("string"), "address" to f("string"), "port" to f("integer"), "public_key" to f("string"), "preshared_key" to f("string"), "allowed_ips" to f("array"), "persistent_keepalive_interval" to f("integer"), "reserved" to f("array")),
+            "mtu_discovery" to f("boolean"), "fallback_address" to f("array"), *dial()),
+        variant("warp", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"),
+            "mode" to f("string", "wg", "awg", "masque", "auto"),
+            "profile" to obj("id" to f("string"), "private_key" to f("string"), "auth_token" to f("string"), "recreate" to f("boolean"), "detour" to f("string"), "license" to f("string"), "check_on_reject" to f("boolean"), "reject_check_interval" to f("string")),
+            "unique_identifier" to f("string"), "mtu" to f("integer"),
+            "listen_port" to f("integer"), "udp_timeout" to f("string"), "workers" to f("integer"),
+            "noise" to f("object"), "awg" to awgOptions(),
+            "masque" to obj("enabled" to f("boolean"), "tls" to masqueTls(), "use_ipv6" to f("boolean"),
+                "udp_keepalive_period" to f("string"), "udp_initial_packet_size" to f("integer"),
+                "reconnect_delay" to f("string"), "vhttp" to f("string", "h3", "h2", "auto"),
+                "server_name" to f("string"), "device" to masqueDevice(), *masqueConnect()),
+            "scanner" to warpScanner(), "rotate_ports" to f("boolean"),
+            "mtu_discovery" to f("boolean"), "fallback_address" to f("array"),
+            "peer_outside_ranges" to f("string", "last", "first", "keep"),
+            "nat64" to f("object"), "persistent_keepalive_interval" to f("integer"),
+            *dial()),
+        variant("tunnel_client", "tag" to f("string"), "uuid" to f("string"),
+            "key" to f("string"), "outbound" to f("object")),
     )
     return JSONObject().put("\$defs", JSONObject()
         .put("Outbound", JSONObject().put("oneOf", JSONArray(outbounds)))
