@@ -5,9 +5,10 @@
 # `aether` executable as app/src/main/jniLibs/<abi>/libaether.so plus
 # the archive's official psiphon-tunnel-core helper (Psiphon-Labs,
 # GPL-3.0, v2.0.44) as libpsiphon.so, which the Aether core drives
-# for Psiphon profiles and chains. Legacy native-library packaging
-# extracts both at install time so they stay executable; the Tor
-# helper in the archive is not used. There is no upstream 32-bit x86
+# for Psiphon profiles and chains, plus pt/lyrebird as
+# liblyrebird.so — Tor pluggable transports (obfs4, WebTunnel,
+# Snowflake, meek) registered via ClientTransportPlugin. Legacy
+# native-library packaging extracts all at install time. There is no upstream 32-bit x86
 # Android binary, so the x86 split ships without Aether/Psiphon and
 # the app disables them there.
 set -euo pipefail
@@ -26,6 +27,7 @@ for entry in "${assets[@]}"; do
     read -r abi _ _ <<<"$entry"
     [[ -s "app/src/main/jniLibs/$abi/libaether.so" ]] || missing=1
     [[ -s "app/src/main/jniLibs/$abi/libpsiphon.so" ]] || missing=1
+    [[ -s "app/src/main/jniLibs/$abi/liblyrebird.so" ]] || missing=1
 done
 if [[ "$missing" == 0 && "${UPDATE_CORE:-0}" != 1 ]]; then
     echo "Aether core $AETHER_VERSION already installed"
@@ -52,5 +54,7 @@ for entry in "${assets[@]}"; do
     chmod 755 "app/src/main/jniLibs/$abi/libaether.so"
     tar xOzf "$tmp/$archive" pt/psiphon-tunnel-core >"app/src/main/jniLibs/$abi/libpsiphon.so"
     chmod 755 "app/src/main/jniLibs/$abi/libpsiphon.so"
-    echo "Installed libaether.so + libpsiphon.so ($abi) $AETHER_VERSION"
+    tar xOzf "$tmp/$archive" pt/lyrebird >"app/src/main/jniLibs/$abi/liblyrebird.so"
+    chmod 755 "app/src/main/jniLibs/$abi/liblyrebird.so"
+    echo "Installed libaether.so + libpsiphon.so + liblyrebird.so ($abi) $AETHER_VERSION"
 done

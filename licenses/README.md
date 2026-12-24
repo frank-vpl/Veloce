@@ -88,6 +88,7 @@ psiphon-tunnel-core is **GPL-3.0**, the same license as Veloce:
 | 🌐 [OkHttp](https://square.github.io/okhttp/) | 4.12.0 | Apache-2.0 | Downloading subscriptions and update checks | [📄](Apache-2.0-OkHttp.txt) |
 | 📷 [ZXing](https://github.com/zxing/zxing) | 3.5.3 | Apache-2.0 | Decoding QR codes from the camera and image files, and encoding the LAN-sharing QR code | [📄](Apache-2.0-ZXing.txt) |
 | 🧅 [Tor](https://www.torproject.org) | 0.4.9.18 (Guardian Project tor-android 0.4.9.18.1) | BSD-3-Clause | Free Tor profiles and chains; bundled Tor binary started by the sing-box tor outbound | [🌐](https://gitlab.torproject.org/tpo/core/tor/-/blob/main/LICENSE) |
+| 🌉 [lyrebird](https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird) | bundled with Aether core archive | BSD-3-Clause / GPL-3.0 parts | Tor pluggable transports: obfs4, WebTunnel, Snowflake, meek bridges | [🌐](https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird/-/blob/main/LICENSE) |
 | ✍️ [Vazirmatn](https://github.com/rastikerdar/vazirmatn) | — | SIL OFL 1.1 | Persian/Arabic font in the interface | [📄](OFL-Vazirmatn.txt) |
 
 Test-only dependencies (JUnit, org.json) are not shipped in the app.

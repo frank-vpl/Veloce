@@ -122,7 +122,7 @@ fun TorForm(
         Text(
             tr(
                 LocalLang.current,
-                "Bridge lines from bridges.torproject.org help when Tor is blocked. Pluggable transports such as obfs4 need their transport program, which is not bundled.",
+                "Bridge lines from bridges.torproject.org help when Tor is blocked. obfs4, WebTunnel and Snowflake bridges are supported.",
             ),
             color = Mist,
             fontSize = 13.sp,

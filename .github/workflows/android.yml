@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/src/main/jniLibs
-          key: aether-core-v2.5.0-psiphon-tor-0.4.9.18.1
+          key: aether-core-v2.5.0-psiphon-tor-0.4.9.18.1-lyrebird
       - name: Download Aether core
         if: steps.aether-cache.outputs.cache-hit != 'true'
         run: bash scripts/aether.sh && bash scripts/tor.sh
@@ -118,6 +118,17 @@ jobs:
                   ), tor
               if "-x86-" in apk:
                   assert tor == [], tor
+              lyrebird = [n for n in names if n.endswith("liblyrebird.so")]
+              print(apk, lyrebird)
+              for abi, path in expect.items():
+                  if f"-{abi}-" in apk:
+                      assert lyrebird == [path.replace("libaether", "liblyrebird")], (apk, lyrebird)
+              if "-universal-" in apk:
+                  assert sorted(lyrebird) == sorted(
+                      p.replace("libaether", "liblyrebird") for p in expect.values()
+                  ), lyrebird
+              if "-x86-" in apk:
+                  assert lyrebird == [], lyrebird
           PY
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4

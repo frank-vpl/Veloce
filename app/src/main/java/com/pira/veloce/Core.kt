@@ -1714,6 +1714,20 @@ object Core {
                 }
                 out.put("executable_path", binary.absolutePath)
             }
+            // obfs4/WebTunnel/Snowflake/meek bridges need their
+            // pluggable-transport program: bundled lyrebird, the
+            // same PT binary Tor Browser ships.
+            val lyrebird =
+                java.io.File(c.applicationInfo.nativeLibraryDir, "liblyrebird.so")
+            if (lyrebird.isFile) {
+                val args = out.optJSONArray("extra_args") ?: JSONArray()
+                args.put("--ClientTransportPlugin")
+                    .put(
+                        "meek_lite,obfs2,obfs3,obfs4,scramblesuit,snowflake,webtunnel exec " +
+                            lyrebird.absolutePath
+                    )
+                out.put("extra_args", args)
+            }
             val tag =
                 out.optString("tag").ifBlank { "default" }
                     .replace(Regex("[^A-Za-z0-9._-]"), "_")

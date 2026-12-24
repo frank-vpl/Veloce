@@ -27,6 +27,9 @@ Versions follow [Semantic Versioning](https://semver.org).
   outbound at it, with a private per-profile data directory.
   Tor is unavailable on 32-bit x86 (no upstream build), like
   Aether/Psiphon. About now lists Tor Core 0.4.9.18.
+- **obfs4, WebTunnel and Snowflake bridges work**: the bundled
+  lyrebird pluggable-transport program is registered with Tor
+  automatically, so pasted bridge lines of those types connect.
 
 ---
 
