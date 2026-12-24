@@ -250,29 +250,30 @@ fun Veloce(vm: VeloceModel) {
         lastImport = ui.imports
     }
     BackHandler(enabled = tab != 0 || showApps) { if (showApps) showApps = false else tab = 0 }
+    val rtlFont = if (langOf(ui.profile.policy.language).rtl) vazirmatn(c) else null
     MaterialTheme(
         typography =
-            if (langOf(ui.profile.policy.language).rtl)
+            if (rtlFont != null)
                 Typography(
                     bodyLarge =
                         MaterialTheme.typography.bodyLarge.copy(
                             fontFamily =
-                                vazirmatn(androidx.compose.ui.platform.LocalContext.current)
+                                rtlFont
                         ),
                     bodyMedium =
                         MaterialTheme.typography.bodyMedium.copy(
                             fontFamily =
-                                vazirmatn(androidx.compose.ui.platform.LocalContext.current)
+                                rtlFont
                         ),
                     titleLarge =
                         MaterialTheme.typography.titleLarge.copy(
                             fontFamily =
-                                vazirmatn(androidx.compose.ui.platform.LocalContext.current)
+                                rtlFont
                         ),
                     labelLarge =
                         MaterialTheme.typography.labelLarge.copy(
                             fontFamily =
-                                vazirmatn(androidx.compose.ui.platform.LocalContext.current)
+                                rtlFont
                         ),
                 )
             else Typography(),

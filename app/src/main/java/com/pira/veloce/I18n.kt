@@ -11,16 +11,46 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 
-// Loaded from assets like CCloud-Android so every Android version renders it.
+/*
+ * Loaded from assets like CCloud-Android so every Android version
+ * renders it. Parsed once and cached: createFromAsset re-reads and
+ * re-parses the TTF on every call, and these were called on every
+ * recomposition (four times for the RTL typography alone), which
+ * froze the UI thread on mid-range phones at startup.
+ */
+private val fontLock = Any()
+@Volatile private var vazirmatnFamily: FontFamily? = null
+@Volatile private var flagFamily: FontFamily? = null
+
 fun vazirmatn(context: Context): FontFamily =
-    FontFamily(Typeface.createFromAsset(context.assets, "Vazirmatn-Regular.ttf"))
+    vazirmatnFamily
+        ?: synchronized(fontLock) {
+            vazirmatnFamily
+                ?: FontFamily(
+                        Typeface.createFromAsset(
+                            context.applicationContext.assets,
+                            "Vazirmatn-Regular.ttf",
+                        )
+                    )
+                    .also { vazirmatnFamily = it }
+        }
 
 /**
  * All country flags, bundled offline from Hiddify's Emoji font
  * (assets/flags/Emoji.ttf, Iran as the lion and sun).
  */
 fun flagFont(context: Context): FontFamily =
-    FontFamily(Typeface.createFromAsset(context.assets, "flags/Emoji.ttf"))
+    flagFamily
+        ?: synchronized(fontLock) {
+            flagFamily
+                ?: FontFamily(
+                        Typeface.createFromAsset(
+                            context.applicationContext.assets,
+                            "flags/Emoji.ttf",
+                        )
+                    )
+                    .also { flagFamily = it }
+        }
 
 /** One app language: code, its own label, and RTL or not. */
 data class Lang(val code: String, val label: String, val rtl: Boolean)
@@ -46,10 +76,16 @@ fun directionOf(code: String) = if (langOf(code).rtl) LayoutDirection.Rtl else L
 /** The current UI language code, provided by the app root. */
 val LocalLang = staticCompositionLocalOf { "en" }
 
-// UI strings by English source text. Missing entries fall back to English.
-private val Strings: Map<String, Map<String, String>> =
+/*
+ * UI strings by English source text. Missing entries fall back to
+ * English. Each language table is lazy: building all six (about
+ * 4,000 entries) on the main thread at first use stalled cold
+ * start on mid-range phones; now only the chosen language is
+ * built, warmed on a background thread during startup.
+ */
+private val Strings: Map<String, Lazy<Map<String, String>>> =
     mapOf(
-        "fa" to
+        "fa" to lazy {
             mapOf(
                 "Theme" to "پوسته",
                 "Dark" to "تیره",
@@ -827,8 +863,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "سرور انتخابی‌ات حامل Tor است و ترافیک از Tor خارج می‌شود. وقتی خود Tor فیلتر است ولی سرورت کار می‌کند از این استفاده کن.",
                 "Exit" to "خروجی",
                 "Exit location" to "موقعیت خروج",
-            ),
-        "ar" to
+            ) },
+        "ar" to lazy {
             mapOf(
                 "Theme" to "السمة",
                 "Dark" to "داكن",
@@ -1603,8 +1639,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "خادمك المختار يحمل Tor وتخرج الحركة عبر Tor. استخدمه عندما يُحظر Tor نفسه لكن خادمك يعمل.",
                 "Exit" to "الخروج",
                 "Exit location" to "موقع الخروج",
-            ),
-        "zh" to
+            ) },
+        "zh" to lazy {
             mapOf(
                 "Theme" to "主题",
                 "Dark" to "深色",
@@ -2366,8 +2402,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "所选服务器承载 Tor，流量经 Tor 出口。当 Tor 本身被过滤但服务器仍可用时使用。",
                 "Exit" to "出口",
                 "Exit location" to "出口位置",
-            ),
-        "ru" to
+            ) },
+        "ru" to lazy {
             mapOf(
                 "Theme" to "Тема",
                 "Dark" to "Тёмная",
@@ -3146,8 +3182,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "Выбранный сервер несёт Tor, трафик выходит через Tor. Используйте, когда сам Tor фильтруется, а сервер работает.",
                 "Exit" to "Выход",
                 "Exit location" to "Локация выхода",
-            ),
-        "de" to
+            ) },
+        "de" to lazy {
             mapOf(
                 "Theme" to "Design",
                 "Dark" to "Dunkel",
@@ -3931,8 +3967,8 @@ private val Strings: Map<String, Map<String, String>> =
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "Ihr gewählter Server trägt Tor; der Verkehr tritt über Tor aus. Nutzen Sie dies, wenn Tor selbst gefiltert ist, Ihr Server aber funktioniert.",
                 "Exit" to "Ausgang",
                 "Exit location" to "Ausgangsort",
-            ),
-        "tr" to
+            ) },
+        "tr" to lazy {
             mapOf(
                 "Theme" to "Tema",
                 "Dark" to "Koyu",
@@ -4710,11 +4746,16 @@ private val Strings: Map<String, Map<String, String>> =
                 "Your chosen server carries Tor; traffic exits through Tor. Use it when Tor itself is filtered but your server still works." to "Seçtiğiniz sunucu Tor'u taşır; trafik Tor'dan çıkar. Tor'un kendisi filtreli ama sunucunuz çalışıyorsa kullanın.",
                 "Exit" to "Çıkış",
                 "Exit location" to "Çıkış konumu",
-            ),
+            ) },
     )
 
 /** Translate [text] into [lang]; untranslated text stays English. */
-fun tr(lang: String, text: String): String = Strings[lang]?.get(text) ?: text
+fun tr(lang: String, text: String): String = Strings[lang]?.value?.get(text) ?: text
+
+/** Build [lang]'s table now; called off the main thread at startup. */
+fun warmStrings(lang: String) {
+    Strings[lang]?.value
+}
 
 // Field labels may carry a trailing " *" marking schema requirements.
 fun trLabel(lang: String, text: String): String =

@@ -103,23 +103,44 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             try {
-                val p = withContext(Dispatchers.IO) { Vault.read(app) }
-                val version =
+                val p =
                     withContext(Dispatchers.IO) {
-                        runCatching {
-Core.coreVersion(app)
-                            }
-                            .getOrDefault("Unavailable")
+                        Vault.read(app).also { warmStrings(it.policy.language) }
                     }
-                state.update { it.copy(profile = p, loading = false, core = version) }
-                if (p.policy.autoUpdate) checkUpdates()
-                if (p.policy.refresh && Tunnel.live.value.phase == Phase.OFF) {
-                    val expired =
-                        p.sources.filter {
-                            it.url.isNotBlank() &&
-                                System.currentTimeMillis() - it.updated > 86400000L
+                /*
+                 * Show the UI as soon as the profiles are read.
+                 * Native core setup (loading the Go library and
+                 * starting its front service) used to gate this
+                 * just to fill in the About version string, which
+                 * froze cold start on mid-range phones such as
+                 * the Redmi Note 10; the version is a constant,
+                 * and the core warms up below, off the startup
+                 * path. Every core user (parse, delay test,
+                 * connect) ensures setup itself, so nothing waits
+                 * for the warm-up.
+                 */
+                state.update {
+                    it.copy(profile = p, loading = false, core = Core.VERSION)
+                }
+                viewModelScope.launch {
+                    // Let the first frames draw before competing
+                    // for CPU with core setup, the update check
+                    // and any expired-subscription refresh.
+                    delay(2500)
+                    val ready =
+                        withContext(Dispatchers.IO) {
+                            runCatching { Core.coreVersion(app) }.isSuccess
                         }
-                    if (expired.isNotEmpty()) refresh(expired)
+                    if (!ready) state.update { it.copy(core = "Unavailable") }
+                    if (p.policy.autoUpdate) checkUpdates()
+                    if (p.policy.refresh && Tunnel.live.value.phase == Phase.OFF) {
+                        val expired =
+                            p.sources.filter {
+                                it.url.isNotBlank() &&
+                                    System.currentTimeMillis() - it.updated > 86400000L
+                            }
+                        if (expired.isNotEmpty()) refresh(expired)
+                    }
                 }
             } catch (_: Exception) {
                 state.value =

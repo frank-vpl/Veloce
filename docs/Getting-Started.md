@@ -13,7 +13,9 @@
    when Android asks.
 3. Veloce requires **Android 6.0 (API 23)** or newer. The Hiddify (x-ray, sing-box) and
    Aether cores are embedded in the APK — there is nothing else to
-   download.
+   download. On cold start the interface appears first and the
+   cores warm up in the background, so mid-range phones do not
+   freeze on the loading screen.
 
 ## Add your first server
 

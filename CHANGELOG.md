@@ -24,7 +24,20 @@ Versions follow [Semantic Versioning](https://semver.org).
   core list in the app, the READMEs, the docs, the licenses page
   and the repository description — instead of the previous
   sing-box-first naming. Aether (WARP) naming is unchanged.
-  No functional change.
+
+### Fixed
+- **Startup freeze on mid-range phones (e.g. Redmi Note 10)**:
+  cold start no longer waits for the native
+  Hiddify (x-ray, sing-box) core setup — the interface appears
+  as soon as the profiles are read and the core warms up in the
+  background a couple of seconds later (connecting, importing
+  or delay-testing sooner still sets the core up on demand).
+  The Vazirmatn and flag fonts are parsed once and cached
+  instead of being re-parsed from assets on every
+  recomposition, only the chosen language's string table is
+  built (on a background thread) instead of all six on the
+  main thread, and the update check and expired-subscription
+  refresh are deferred until after the first frames.
 
 ---
 
