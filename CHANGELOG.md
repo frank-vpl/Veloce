@@ -16,6 +16,31 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.33] - 2026-12-24
+
+### Fixed
+- **Exit flag in VPN mode** (it only ever showed in Proxy mode,
+  Tor included): the sing-box (Hiddify) core closes its local
+  mixed port while the TUN is up unless `local-proxy-in-vpn` is
+  set — with the VPN on it assumes every app already goes
+  through the tunnel. Veloce itself sits outside its own VPN, so
+  the Home exit-location lookup to 127.0.0.1:12334 was refused
+  in VPN mode and only the globe icon showed, however long Tor
+  had been connected and however well the same sites opened in
+  the browser. The core settings now keep the loopback mixed
+  port open in VPN mode (LAN access stays off), which also
+  unbreaks the connected delay test and the LAN-sharing
+  forwarder in VPN mode. Same schedule as before: first try
+  2 seconds after connecting, five tries in total, globe only
+  if every try fails.
+- **Faster exit lookup**: ipwho.is and freeipapi.com now race in
+  parallel with a 10-second cap each and the first answer wins,
+  instead of one hung provider eating 15 seconds and the
+  fallback another 15. freeipapi is asked at its redirect
+  target directly, saving a round trip over Tor.
+
+---
+
 ## [1.0.32] - 2026-12-24
 
 ### Fixed

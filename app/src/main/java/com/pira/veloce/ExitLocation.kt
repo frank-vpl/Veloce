@@ -6,7 +6,11 @@ package com.pira.veloce
 
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -50,10 +54,15 @@ object ExitLocations {
     // custom port in Proxy mode), so the answer is the exit the
     // selected server actually gives. The lookup goes through the
     // mixed inbound as an HTTP proxy (the proven path the delay
-    // test uses), not SOCKS, with a Tor-friendly 15-second timeout
-    // and a user agent, because the lookup services reject bare
-    // clients. Each attempt tries ipwho.is first and falls back
-    // to freeipapi.com.
+    // test uses), not SOCKS, with a user agent, because the
+    // lookup services reject bare clients.
+    //
+    // Both providers race in parallel with a 10-second cap each
+    // and the first answer wins: sequentially, one hung provider
+    // ate 15s and the fallback another 15s, so a single attempt
+    // could burn 30s of the five-try schedule over Tor and the
+    // flag arrived a minute late or never. freeipapi is asked at
+    // its redirect target directly, saving a Tor round trip.
     fun fetch(mixedPort: Int): ExitLocation? {
         val client =
             OkHttpClient.Builder()
@@ -63,33 +72,53 @@ object ExitLocations {
                         InetSocketAddress("127.0.0.1", mixedPort),
                     )
                 )
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(15, TimeUnit.SECONDS)
-                .writeTimeout(15, TimeUnit.SECONDS)
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .writeTimeout(10, TimeUnit.SECONDS)
+                .callTimeout(10, TimeUnit.SECONDS)
                 .build()
-        return fetch(client, "https://ipwho.is/", ::parseIpWho)
-            ?: fetch(client, "https://freeipapi.com/api/json", ::parseFreeIpApi)
+        val calls =
+            listOf(
+                "https://ipwho.is/" to ::parseIpWho,
+                "https://free.freeipapi.com/api/v1/json" to ::parseFreeIpApi,
+            ).map { (url, parse) ->
+                client.newCall(
+                    Request.Builder()
+                        .url(url)
+                        .header("User-Agent", "Veloce (Android)")
+                        .header("Accept", "application/json")
+                        .build()
+                ) to parse
+            }
+        val pool = Executors.newFixedThreadPool(calls.size)
+        try {
+            val done = ExecutorCompletionService<ExitLocation?>(pool)
+            for ((call, parse) in calls)
+                done.submit(Callable { fetch(call, parse) })
+            repeat(calls.size) {
+                val found =
+                    runCatching {
+                            done.poll(12, TimeUnit.SECONDS)?.get()
+                        }
+                        .getOrNull()
+                if (found != null) return found
+            }
+            return null
+        } finally {
+            calls.forEach { (call, _) -> call.cancel() }
+            pool.shutdownNow()
+        }
     }
 
     private fun fetch(
-        client: OkHttpClient,
-        url: String,
+        call: Call,
         parse: (JSONObject) -> ExitLocation?,
     ): ExitLocation? =
         runCatching {
-                client
-                    .newCall(
-                        Request.Builder()
-                            .url(url)
-                            .header("User-Agent", "Veloce (Android)")
-                            .header("Accept", "application/json")
-                            .build()
-                    )
-                    .execute()
-                    .use {
-                        if (!it.isSuccessful) return null
-                        parse(JSONObject(it.body?.string().orEmpty()))
-                    }
+                call.execute().use {
+                    if (!it.isSuccessful) return null
+                    parse(JSONObject(it.body?.string().orEmpty()))
+                }
             }
             .getOrNull()
 

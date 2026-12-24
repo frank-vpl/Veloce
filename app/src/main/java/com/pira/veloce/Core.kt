@@ -1425,6 +1425,17 @@ object Core {
                 "mixed-port",
                 if (tun && p.serviceMode == "proxy") p.proxyPort else 12334,
             )
+            // The core closes the mixed port in VPN mode unless
+            // asked (localPortOpen: !EnableTun || LocalProxyInVpn):
+            // with the TUN up it assumes every app already goes
+            // through the tunnel. Our own app is excluded from the
+            // VPN, so the Home exit-location lookup, the connected
+            // delay test and the LAN-sharing forwarder all reach
+            // the core through 127.0.0.1:12334 — without this the
+            // port never listens in VPN mode and the exit flag
+            // only ever worked in Proxy mode. Loopback only; LAN
+            // access stays off (allow-connection-from-lan below).
+            .put("local-proxy-in-vpn", tun)
             .put("enable-ntp", true)
             .put("find-process", true)
             .put("ipv6-mode", p.strategy)

@@ -714,4 +714,27 @@ class VpnProfilesTest {
             ExitLocations.RETRY_GAPS_MS,
         )
     }
+
+    @Test
+    fun vpnModeKeepsMixedPortOpenForExitLookup() {
+        // The core closes the mixed port while the TUN is up
+        // unless local-proxy-in-vpn is set; the app itself is
+        // outside the VPN, so without it the exit-location
+        // lookup (and the connected delay test / LAN forwarder)
+        // cannot reach 127.0.0.1:12334 in VPN mode at all.
+        val vpn = JSONObject(Core.settingsJson(Policy(serviceMode = "vpn")))
+        assertEquals(true, vpn.optBoolean("enable-tun"))
+        assertEquals(true, vpn.optBoolean("enable-mixed-port"))
+        assertEquals(12334, vpn.optInt("mixed-port"))
+        assertEquals(true, vpn.optBoolean("local-proxy-in-vpn"))
+        assertEquals(false, vpn.optBoolean("allow-connection-from-lan"))
+        val proxy =
+            JSONObject(
+                Core.settingsJson(
+                    Policy(serviceMode = "proxy", proxyPort = 10808)
+                )
+            )
+        assertEquals(false, proxy.optBoolean("enable-tun"))
+        assertEquals(10808, proxy.optInt("mixed-port"))
+    }
 }
