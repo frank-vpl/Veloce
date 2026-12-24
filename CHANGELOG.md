@@ -16,6 +16,24 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.36] - 2026-12-24
+
+### Fixed
+- **Tor bridge buttons no longer clip their text**: the
+  **Fetch bridges automatically** and
+  **Open bridges.torproject.org/options** buttons in the Tor
+  profile form were side by side with a fixed height, so their
+  wrapped labels were cut off. They are now stacked full-width
+  with automatic height and centered text.
+
+### Added
+- **Open @GetBridgesBot on Telegram** button in the Tor profile
+  form, next to the bridge fetch controls, opening the Tor
+  Project's Telegram bot for free bridge lines. The new string
+  is translated in all 6 in-app languages.
+
+---
+
 ## [1.0.35] - 2026-12-24
 
 ### Added

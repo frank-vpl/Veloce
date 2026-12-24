@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
@@ -197,7 +198,7 @@ fun TorBridgeFetch(
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
             )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
                 onClick = {
                     fetching = true
@@ -247,7 +248,7 @@ fun TorBridgeFetch(
                     }
                 },
                 enabled = enabled && !fetching,
-                modifier = Modifier.weight(1f).height(50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             ) {
                 if (fetching) {
                     CircularProgressIndicator(Modifier.size(20.dp))
@@ -258,7 +259,8 @@ fun TorBridgeFetch(
                         LocalLang.current,
                         if (fetching) "Fetching bridges…"
                         else "Fetch bridges automatically",
-                    )
+                    ),
+                    textAlign = TextAlign.Center,
                 )
             }
             OutlinedButton(
@@ -273,7 +275,7 @@ fun TorBridgeFetch(
                     }
                 },
                 enabled = enabled,
-                modifier = Modifier.weight(1f).height(50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(15.dp),
             ) {
                 Text(
@@ -283,6 +285,32 @@ fun TorBridgeFetch(
                     ),
                     fontSize = 13.sp,
                     lineHeight = 17.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://t.me/GetBridgesBot"),
+                            )
+                        )
+                    }
+                },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                shape = RoundedCornerShape(15.dp),
+            ) {
+                Text(
+                    tr(
+                        LocalLang.current,
+                        "Open @GetBridgesBot on Telegram",
+                    ),
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
