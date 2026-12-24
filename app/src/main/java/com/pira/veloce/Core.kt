@@ -917,10 +917,11 @@ object Core {
         // Aether has no fixed server to ping: its delay test is always a
         // real URL request through the tunnel it scans for, whatever
         // test type is selected in Settings. WireGuard, OpenConnect,
-        // OpenVPN and IKEv2 are excluded from every delay mode: they
-        // are persistent sing-box endpoints with no urltest support,
-        // and their ports answer neither TCP nor ICMP probes
-        // reliably, so they have no ping/Test at all.
+        // OpenVPN, IKEv2, SSTP, MASQUE, Tailscale and Tor are
+        // excluded from every delay mode (NO_DELAY_KINDS): the VPN
+        // protocols are persistent sing-box endpoints with no
+        // urltest support, and Tor has no fixed server to ping, so
+        // none of them has a ping/Test at all.
         val aether = nodes.filter { Aether.isAether(it) }
         val vpn = nodes.filter { VpnProfiles.isVpn(it) && !VpnProfiles.hasNoDelayTest(it) }
         // Psiphon profiles always get the URL test: alone and the
@@ -928,19 +929,17 @@ object Core {
         // chains through a one-off sing-box config holding the chain
         // and its partner server.
         val psiphon = nodes.filter { Psiphon.isPsiphon(it) }
-        // Tor profiles always get the URL test (never TCP/ICMP:
-        // there is no fixed server to ping), through a one-off
-        // sing-box config holding Tor and its chain partner.
-        val tor = nodes.filter { Tor.isTor(it) }
+        // Tor profiles have no delay test in any mode or chain:
+        // they are in NO_DELAY_KINDS, so they never reach here as
+        // a test target (VeloceModel and Servers exclude them,
+        // and the rest filter below drops them too).
         val rest =
             nodes.filterNot {
                 Aether.isAether(it) || VpnProfiles.isVpn(it) ||
                     Psiphon.isPsiphon(it) || Tor.isTor(it) ||
                     VpnProfiles.hasNoDelayTest(it)
             }
-        if (aether.isEmpty() && vpn.isEmpty() && psiphon.isEmpty() &&
-            tor.isEmpty()
-        )
+        if (aether.isEmpty() && vpn.isEmpty() && psiphon.isEmpty())
             return when (p.testType) {
                 "tcp" -> directDelays(rest, p, onResult, icmp = false)
                 "icmp" -> directDelays(rest, p, onResult, icmp = true)
@@ -1010,51 +1009,6 @@ object Core {
                     results +=
                         urlDelays(c, listOf(node, partner), p, selectedId, onResult)
                             .filterKeys { it == node.id }
-            }
-        }
-        for (node in tor) {
-            val settings = Tor.settingsOf(node)
-            val partner = all.find { it.id == settings.partnerId }
-            when {
-                bgReady && node.id != selectedId -> {
-                    val json = reasonJson("Disconnect to test this Tor chain")
-                    results[node.id] = json
-                    onResult?.invoke(node.id, json)
-                }
-                (settings.needsServer || settings.needsAether) &&
-                    partner == null -> {
-                    val json =
-                        reasonJson("The other hop for this Tor chain was not found")
-                    results[node.id] = json
-                    onResult?.invoke(node.id, json)
-                }
-                settings.needsAether -> {
-                    // Probe Aether first, then URL-test Tor through it.
-                    val json =
-                        try {
-                            val session = AetherRuntime.startProbe(c, partner!!, null)
-                            try {
-                                urlDelays(
-                                    c, listOf(node, partner), p, selectedId,
-                                    onResult, chainPort = session.port,
-                                )[node.id] ?: reasonJson("Failed")
-                            } finally {
-                                AetherRuntime.stopProbe(session)
-                            }
-                        } catch (_: AetherCancelled) {
-                            reasonJson("Stopped")
-                        } catch (e: Exception) {
-                            reasonJson(e.message ?: "Failed")
-                        }
-                    results[node.id] = json
-                    onResult?.invoke(node.id, json)
-                }
-                partner != null ->
-                    results +=
-                        urlDelays(c, listOf(node, partner), p, selectedId, onResult)
-                            .filterKeys { it == node.id }
-                else ->
-                    results += urlDelays(c, listOf(node), p, selectedId, onResult)
             }
         }
         return results

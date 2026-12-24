@@ -679,7 +679,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Text(
                 tr(
                     LocalLang.current,
-                    "Tests contact the configured target through each tested server. WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale profiles have no delay test.",
+                    "Tests contact the configured target through each tested server. WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE, Tailscale and Tor profiles have no delay test.",
                 ),
                 color = Mist,
                 fontSize = 12.sp,

@@ -35,21 +35,37 @@ data class ExitLocation(
 }
 
 object ExitLocations {
+    // Home schedule: first try 2 seconds after connecting (the
+    // user's rule), then spaced retries. Tor bootstrap can take
+    // well over the old 2-second spacing, so five quick tries all
+    // failed before Tor was ready and only the globe icon showed
+    // even though the same sites opened in the browser. The gaps
+    // below keep trying for about a minute in total; if every try
+    // fails, only the globe icon shows.
+    const val FIRST_DELAY_MS = 2_000L
+    val RETRY_GAPS_MS = listOf(5_000L, 10_000L, 15_000L, 20_000L)
+
     // Blocking; call from a background dispatcher. [mixedPort] is
     // the core's local SOCKS/HTTP inbound (12334 in VPN mode, the
     // custom port in Proxy mode), so the answer is the exit the
-    // selected server actually gives.
+    // selected server actually gives. The lookup goes through the
+    // mixed inbound as an HTTP proxy (the proven path the delay
+    // test uses), not SOCKS, with a Tor-friendly 15-second timeout
+    // and a user agent, because the lookup services reject bare
+    // clients. Each attempt tries ipwho.is first and falls back
+    // to freeipapi.com.
     fun fetch(mixedPort: Int): ExitLocation? {
         val client =
             OkHttpClient.Builder()
                 .proxy(
                     Proxy(
-                        Proxy.Type.SOCKS,
+                        Proxy.Type.HTTP,
                         InetSocketAddress("127.0.0.1", mixedPort),
                     )
                 )
-                .connectTimeout(8, TimeUnit.SECONDS)
-                .readTimeout(8, TimeUnit.SECONDS)
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
                 .build()
         return fetch(client, "https://ipwho.is/", ::parseIpWho)
             ?: fetch(client, "https://freeipapi.com/api/json", ::parseFreeIpApi)
@@ -61,10 +77,19 @@ object ExitLocations {
         parse: (JSONObject) -> ExitLocation?,
     ): ExitLocation? =
         runCatching {
-                client.newCall(Request.Builder().url(url).build()).execute().use {
-                    if (!it.isSuccessful) return null
-                    parse(JSONObject(it.body?.string().orEmpty()))
-                }
+                client
+                    .newCall(
+                        Request.Builder()
+                            .url(url)
+                            .header("User-Agent", "Veloce (Android)")
+                            .header("Accept", "application/json")
+                            .build()
+                    )
+                    .execute()
+                    .use {
+                        if (!it.isSuccessful) return null
+                        parse(JSONObject(it.body?.string().orEmpty()))
+                    }
             }
             .getOrNull()
 

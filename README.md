@@ -10,7 +10,7 @@
 
 # Veloce
 
-**A fast, modern VPN client for Android, powered by the sing-box (Hiddify), Aether (WARP) and Psiphon cores.**
+**A fast, modern VPN client for Android, powered by the sing-box (Hiddify), Aether (WARP), Psiphon and Tor cores.**
 
 [![Latest release](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -29,7 +29,8 @@ Veloce is a native Android VPN client built with Kotlin and Jetpack Compose,
 with the [sing-box (Hiddify) core](https://github.com/hiddify/hiddify-core) v6.2.1
 embedded directly in the app, plus the bundled
 [Aether core](https://github.com/CluvexStudio/Aether) **v2.5.0** for
-Cloudflare WARP profiles. No separate sing-box (Hiddify) or Aether installation is
+Cloudflare WARP profiles, the Psiphon core and the bundled Tor core
+**0.4.9.18** for Tor profiles. No separate core installation is
 needed — install the APK and connect.
 
 It imports subscriptions and share links, measures real delay through the
@@ -47,14 +48,14 @@ with bundled geoip/geosite rule sets.
 - ✏️ **Manual add & pencil edit for every protocol** — WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale field by field; every server (VLESS included) editable in place, and deletable from its edit screen with confirmation
 - 🌀 **Psiphon & proxy chaining** — free Psiphon alone, or chain any server (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard, …) or Aether behind/before Psiphon, saved as a Psiphon profile (connecting never asks); exit country picked from a localized select box
 - 🌗 **Dark / Light theme** — Settings → Appearance, applied app-wide (also while connected, no disconnect needed) and remembered, with readable accent contrast in both themes
-- 🧅 **Tor profiles & chaining** — Add servers → Tor: free Tor alone (bundled Tor 0.4.9.18 binary; not on 32-bit x86), or chained as Tor → server, server → Tor, or Aether (WARP) → Tor, saved as a Tor profile; optional exit country and bridge lines — obfs4, WebTunnel and Snowflake bridges supported via bundled lyrebird
+- 🧅 **Tor profiles & chaining** — Add servers → Tor: free Tor alone (bundled Tor 0.4.9.18 binary; not on 32-bit x86), or chained as Tor → server, server → Tor, or Aether (WARP) → Tor, saved as a Tor profile; optional exit country and bridge lines — obfs4, WebTunnel and Snowflake bridges supported via bundled lyrebird. Bridges are optional — if Tor is filtered on your network, you can get free bridge lines from the Tor Project's Telegram bot [@GetBridgesBot](https://t.me/GetBridgesBot) and paste them into the Tor profile
 - **VPN / Proxy service mode** — Settings → Service mode: VPN (default, Android VpnService TUN) or Proxy (no TUN; a local SOCKS5/HTTP mixed inbound on your custom port that other apps point at by hand), persisted across restarts
 - **Custom routing rules** — Routing → Custom routing rules: your own rules by domain suffix/keyword, IP/CIDR, port or range, Android package name and process name (where supported), each routing to proxy, direct or block, with order (first match wins) and enable/disable, applied before region routing
 - **LAN / Wi-Fi sharing** — Routing → LAN sharing: share the proxy with other devices as mixed SOCKS5+HTTP, SOCKS5 only or HTTP only, on a custom port, bound to all interfaces or the LAN address only, with optional username/password authentication, LAN IP display and a QR code for configuring another device; start/stop with the share toggle (sharing runs while connected)
 - **One File tab for everything** — WireGuard `.conf`, OpenVPN `.ovpn`, `.txt`, `.json`, Clash `.yaml`/`.yml`, Base64, share links, SIP008 and VPN profile files are detected automatically by content. **Clash YAML import**: paste or open a Clash/Clash.Meta config and its `proxies` entries are converted automatically (common proxy types with their TLS/transport options); Clash-specific rules, proxy groups and providers are not imported — use Veloce routing rules and subscriptions for those, and native sing-box JSON when exact option preservation matters
 - **Subscriptions & share links** — import profiles from URLs or pasted links
 - **Exit location on Home** — while connected, the selected-server card shows the exit flag and city/country, looked up through the tunnel from [ipwho.is](https://ipwho.is) with [freeipapi.com](https://freeipapi.com) as fallback
-- **Real-delay testing** — measures actual HTTPS response time through each server (WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale profiles have no ping/Test: the endpoints have no urltest support; Tor and Psiphon always use the URL test)
+- **Real-delay testing** — measures actual HTTPS response time through each server (WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE, Tailscale and Tor profiles have no ping/Test in any mode; Psiphon always uses the URL test)
 - **Smart routing** — region routing (Iran, China, Russia, Afghanistan,
   Indonesia, Turkey, Brazil, Other) with direct/proxy modes and bundled
   rule sets
@@ -102,7 +103,7 @@ see `.github/workflows/android.yml`.
 | Layer | Technology |
 | --- | --- |
 | UI | Kotlin · Jetpack Compose · Material 3 |
-| Cores | sing-box (Hiddify) Core v6.2.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 |
+| Cores | sing-box (Hiddify) Core v6.2.1 (proxy) · Aether Core v2.5.0 (Cloudflare WARP) · Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
 | Networking | OkHttp · coroutines |
 | Build | Gradle · GitHub Actions |
 

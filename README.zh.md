@@ -10,7 +10,7 @@
 
 # Veloce
 
-**快速、现代的 Android VPN 客户端，内置 sing-box (Hiddify) 、Aether (WARP) 和 Psiphon 内核。**
+**快速、现代的 Android VPN 客户端，内置 sing-box (Hiddify)、Aether (WARP)、Psiphon 和 Tor 内核。**
 
 [![最新版本](https://img.shields.io/github/v/release/frank-vpl/Veloce?style=for-the-badge&label=Latest%20release&color=6d5df6)](https://github.com/frank-vpl/Veloce/releases/latest)
 [![下载量](https://img.shields.io/github/downloads/frank-vpl/Veloce/total?style=for-the-badge&label=Downloads&color=00b894)](https://github.com/frank-vpl/Veloce/releases)
@@ -29,7 +29,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 构建，[sing-box (Hiddify)](https://github.com/hiddify/hiddify-core) v6.2.1 内核直接
 内置在应用中，并附带用于 Cloudflare WARP 配置的
 [Aether](https://github.com/CluvexStudio/Aether) 内核 **v2.5.0**。
-无需单独安装 sing-box (Hiddify) 或 Aether；安装 APK 即可连接。
+还附带 Psiphon 内核和用于 Tor 配置的 Tor 内核 **0.4.9.18**。无需单独安装任何内核；安装 APK 即可连接。
 
 它可以导入订阅和分享链接，通过代理测量真实延迟，并以智能路由引导
 流量，包括与 sing-box (Hiddify) 相同的区域路由（伊朗、中国、俄罗斯、阿富汗、印度尼西亚、土耳其、巴西和其他），内置 geoip 和 geosite 规则集。
@@ -43,7 +43,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 - ✏️ **所有协议均可手动添加和铅笔编辑** — WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE、Tailscale 逐字段填写；每个服务器（包括 VLESS）都可原地编辑，并可在其编辑界面确认后删除
 - 🌀 **Psiphon 与代理链** — 免费 Psiphon 单独使用，或将任意服务器（VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC、WireGuard 等）或 Aether 串联在 Psiphon 之前/之后，保存为 Psiphon 配置（连接时从不询问）；出口国家可从本地化下拉框中选择
 - 🌗 **深色 / 浅色主题** — 设置 → 外观，全应用生效并记住选择
-- 🧅 **Tor 配置与链** — 添加服务器 → Tor：免费 Tor 单独使用（捆绑 Tor 0.4.9.18 二进制；32 位 x86 不支持），或串联为 Tor → 服务器、服务器 → Tor、Aether (WARP) → Tor，保存为 Tor 配置；可选出口国家和网桥行——通过捆绑的 lyrebird 支持 obfs4、WebTunnel 和 Snowflake 网桥
+- 🧅 **Tor 配置与链** — 添加服务器 → Tor：免费 Tor 单独使用（捆绑 Tor 0.4.9.18 二进制；32 位 x86 不支持），或串联为 Tor → 服务器、服务器 → Tor、Aether (WARP) → Tor，保存为 Tor 配置；可选出口国家和网桥行——通过捆绑的 lyrebird 支持 obfs4、WebTunnel 和 Snowflake 网桥。网桥是可选的——如果你的网络过滤 Tor，可以从 Tor 项目的 Telegram 机器人 [@GetBridgesBot](https://t.me/GetBridgesBot) 获取免费网桥行，并粘贴到 Tor 配置中
 - **VPN / 代理服务模式** — 设置 → 服务模式：VPN（默认，Android VpnService 隧道）或代理（无隧道；本地 SOCKS5/HTTP 混合入站监听你的自定义端口，其他应用手动指向它），选择和端口会被记住
 - **自定义路由规则** — 路由 → 自定义路由规则：按域名后缀/关键词、IP/CIDR、端口或范围、Android 包名和进程名（如支持）自定规则，分别路由到代理、直连或阻止，可排序（第一个匹配生效）并启用/禁用，在区域路由之前应用
 - **LAN / Wi-Fi 共享** — 路由 → LAN 共享：将代理共享给其他设备，可选混合 SOCKS5+HTTP、仅 SOCKS5 或仅 HTTP，自定义端口，绑定所有接口或仅 LAN 地址，可选用户名/密码认证，显示 LAN IP 并提供二维码配置其他设备；用共享开关启停（连接时运行）
@@ -51,7 +51,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 - **一个文件选项卡搞定一切** — WireGuard `.conf`、OpenVPN `.ovpn`、`.txt`、`.json`、Clash `.yaml`/`.yml`、Base64、分享链接、SIP008 和 VPN 配置文件都会按内容自动识别
 - **订阅和分享链接** — 通过 URL 或链接导入配置
 - **主页出口位置** — 连接时，所选服务器卡片显示出口旗帜和城市/国家，通过隧道从 ipwho.is 查询，失败时回退到 freeipapi.com
-- **真实延迟测试** — 测量每个服务器的真实 HTTPS 响应时间（WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE 和 Tailscale 配置没有 Ping/测试：这些端点不支持 urltest；Tor 和 Psiphon 始终使用 URL 测试）
+- **真实延迟测试** — 测量每个服务器的真实 HTTPS 响应时间（WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE、Tailscale 和 Tor 配置在任何模式下都没有 Ping/测试；Psiphon 始终使用 URL 测试）
 - **智能路由** — 区域路由（伊朗、中国、俄罗斯、阿富汗、印度尼西亚、土耳其、巴西、其他），直连/代理模式，内置规则集
 - **按应用代理** — 选择哪些应用通过隧道
 - **不断开切换服务器** — 连接时更换服务器，自动重新连接
@@ -98,7 +98,7 @@ armeabi-v7a / x86_64），运行 Kotlin 测试，并构建 APK。
 | 层 | 技术 |
 | --- | --- |
 | 界面 | Kotlin · Jetpack Compose · Material 3 |
-| 内核 | sing-box (Hiddify) Core v6.2.1（代理）· Aether Core v2.5.0（Cloudflare WARP） · Psiphon Core v2.0.44 |
+| 内核 | sing-box (Hiddify) Core v6.2.1（代理）· Aether Core v2.5.0（Cloudflare WARP）· Psiphon Core v2.0.44 · Tor Core v0.4.9.18 |
 | 网络 | OkHttp · coroutines |
 | 构建 | Gradle · GitHub Actions |
 

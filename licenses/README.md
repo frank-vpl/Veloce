@@ -7,14 +7,14 @@ Every component below ships inside the app — here is who made it,
 which version we use, and the full license text for each one.
 
 [![License](https://img.shields.io/badge/Veloce-GPL--3.0-blue?style=for-the-badge)](../LICENSE)
-[![Cores](https://img.shields.io/badge/Cores-sing--box%20(Hiddify)%20%2B%20Aether%20%2B%20Psiphon-6d5df6?style=for-the-badge)](https://github.com/hiddify/hiddify-core)
+[![Cores](https://img.shields.io/badge/Cores-sing--box%20(Hiddify)%20%2B%20Aether%20(WARP)%20%2B%20Psiphon%20%2B%20Tor-6d5df6?style=for-the-badge)](https://github.com/hiddify/hiddify-core)
 [![Platform](https://img.shields.io/badge/Platform-Android-00b894?style=for-the-badge)](https://github.com/frank-vpl/Veloce)
 
 </div>
 
 ---
 
-## 🚀 The cores: sing-box (Hiddify), Aether and Psiphon
+## 🚀 The cores: sing-box (Hiddify), Aether (WARP), Psiphon and Tor
 
 > **Veloce's tunneling engine is [sing-box (Hiddify) core](https://github.com/hiddify/hiddify-core).**
 > All proxy protocols, DNS handling, routing and the TUN stack come from

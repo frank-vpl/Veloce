@@ -348,6 +348,16 @@ class VpnProfilesTest {
         val openConnect = Node("c1", "OC", "openconnect", "vpn.example.com", 443, "{}")
         val wireGuard = Node("w1", "WG", "wireguard", "vpn.example.com", 51820, "{}")
         val vless = Node("v1", "V", "vless", "vpn.example.com", 443, "{}")
+        val tor = Tor.node("Tor", TorSettings(), "t1")
+        val rawTor =
+            Node(
+                "t2", "Tor raw", "native", "", 0,
+                JSONObject()
+                    .put("_out", JSONObject().put("type", "tor").put("tag", "Tor raw"))
+                    .toString(),
+            )
+        assertTrue(VpnProfiles.hasNoDelayTest(tor))
+        assertTrue(VpnProfiles.hasNoDelayTest(rawTor))
         assertTrue(VpnProfiles.hasNoDelayTest(byKind))
         assertTrue(VpnProfiles.hasNoDelayTest(wrapped))
         assertTrue(VpnProfiles.hasNoDelayTest(openVpn))
@@ -696,5 +706,12 @@ class VpnProfilesTest {
         assertEquals("Paris, France", free.label)
         assertEquals("FR", free.countryCode)
         assertEquals(null, ExitLocations.parseFreeIpApi(JSONObject("{}")))
+        // First try 2s after connecting, then spaced retries so a
+        // slow Tor bootstrap still gets its flag (5 tries total).
+        assertEquals(2_000L, ExitLocations.FIRST_DELAY_MS)
+        assertEquals(
+            listOf(5_000L, 10_000L, 15_000L, 20_000L),
+            ExitLocations.RETRY_GAPS_MS,
+        )
     }
 }

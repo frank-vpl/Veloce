@@ -93,13 +93,15 @@ object VpnProfiles {
 
     fun isVpn(node: Node) = node.kind in KINDS
 
-    // WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
-    // Tailscale have no delay test
-    // in any mode: they are persistent sing-box endpoints, not
-    // urltest outbounds, and their ports answer neither TCP nor
-    // ICMP probes reliably, so every Test/ping path excludes them
-    // entirely. A node imported as raw endpoint JSON may carry
-    // another kind, so the wrapped endpoint type counts too.
+    // WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
+    // Tailscale and Tor have no delay test in any mode: the VPN
+    // protocols are persistent sing-box endpoints, not urltest
+    // outbounds, and their ports answer neither TCP nor ICMP
+    // probes reliably; Tor has no fixed server to ping and its
+    // bootstrap makes a delay number meaningless, in every chain
+    // mode too. Every Test/ping path excludes them entirely. A
+    // node imported as raw endpoint/endpoint JSON may carry
+    // another kind, so the wrapped type counts too.
     val NO_DELAY_KINDS =
         setOf(
             "wireguard",
@@ -109,6 +111,7 @@ object VpnProfiles {
             "sstp-client",
             "masque-client",
             "tailscale",
+            "tor",
         )
 
     fun endpointType(node: Node): String {

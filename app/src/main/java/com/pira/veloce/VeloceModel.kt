@@ -827,7 +827,7 @@ Core.coreVersion(app)
     fun measure(nodes: List<Node>) {
         if (state.value.busy || nodes.isEmpty()) return
         val p = state.value.profile.policy
-        // VPN endpoints have no ping/Test in
+        // VPN endpoints and Tor have no ping/Test in
         // any delay mode (URL, TCP or ICMP): they never enter a
         // test, bulk or single.
         val todo = nodes.distinctBy { it.id }.filterNot { VpnProfiles.hasNoDelayTest(it) }

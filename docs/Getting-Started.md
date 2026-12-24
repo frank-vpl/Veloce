@@ -57,8 +57,10 @@ Veloce does not provide servers; bring your own from a provider you trust.
 - **Tor & chaining** — **Servers → + → Tor** creates a free Tor
   profile (bundled Tor binary; not on 32-bit x86), alone or chained
   Tor → server, server → Tor, or Aether (WARP) → Tor, with an
-  optional exit country and bridge lines. The first Tor connection
-  can take a while.
+  optional exit country and bridge lines (bridges are optional;
+  free bridge lines are available from the Tor Project's Telegram
+  bot [@GetBridgesBot](https://t.me/GetBridgesBot)). The first Tor
+  connection can take a while. Tor has no delay test.
 - **Service mode** — **Settings → Service mode** chooses VPN
   (default; Android VPN tunnel for eligible apps) or Proxy (no
   tunnel; a local SOCKS5/HTTP proxy on your custom port that other
@@ -88,8 +90,8 @@ to add, edit or refresh servers. See
 
 1. Pick a server in the list. Tap **Real Delay** to measure the actual
    HTTPS response time through each server and sort by the fastest.
-   WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
-   Tailscale profiles have no ping/Test and are skipped.
+   WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
+   Tailscale and Tor profiles have no ping/Test and are skipped.
 2. Tap the power button on the home screen.
 3. Android asks for VPN permission the first time — accept it. One VPN
    interface and one ongoing notification are created. (In Proxy

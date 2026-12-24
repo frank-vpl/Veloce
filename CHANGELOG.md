@@ -16,6 +16,37 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.32] - 2026-12-24
+
+### Fixed
+- **Exit flag over Tor**: the Home card exit-location lookup
+  (ipwho.is first, freeipapi.com fallback on every attempt) now
+  waits out a slow Tor bootstrap instead of giving up before Tor
+  is ready. First try is still 2 seconds after connecting, then
+  spaced retries 5/10/15/20 seconds apart (5 tries in total),
+  through the mixed inbound as an HTTP proxy with 15-second
+  timeouts and a user agent, instead of SOCKS with 8-second
+  timeouts and no user agent — so the flag and city/country show
+  over Tor instead of only the globe icon (the globe still shows
+  if every try fails). A result that lands after disconnecting or
+  switching server is discarded.
+
+### Removed
+- Delay testing for Tor is gone entirely, in every delay mode
+  (URL, TCP and ICMP) and every Tor chain mode: Tor rows no
+  longer offer a Test button and Test all skips them, like
+  WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
+  Tailscale.
+
+### Changed
+- README (English, Persian, Chinese, Russian) and docs now
+  mention the Tor core alongside sing-box (Hiddify), Aether
+  (WARP) and Psiphon, and that free Tor bridge lines are
+  available (optional) from the Tor Project's Telegram bot
+  [@GetBridgesBot](https://t.me/GetBridgesBot).
+
+---
+
 ## [1.0.31] - 2026-12-24
 
 ### Fixed

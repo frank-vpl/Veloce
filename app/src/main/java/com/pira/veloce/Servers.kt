@@ -829,7 +829,7 @@ fun Servers(
                     key = { it.id },
                 ) { n ->
                     val chosen = p.selected == n.id
-                    // VPN endpoints have no ping/Test in any mode.
+                    // VPN endpoints and Tor have no ping/Test in any mode.
                     val ms = if (VpnProfiles.hasNoDelayTest(n)) null else ui.ping[n.id]
                     Row(
                         Modifier.fillMaxWidth()
