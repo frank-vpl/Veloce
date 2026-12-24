@@ -24,7 +24,7 @@
 
 Limits are 4 MiB per document, 1,500 unique endpoints per source and 3,000 stored entries overall. The importer removes exact duplicates within a source and displays skipped counts. An entirely failed refresh retains the previous list. A partially successful refresh replaces the list with the parsed entries. A selected server that disappears requires a new selection.
 
-Duplicate names inside one source are numbered for display as `Name`, `Name (2)`, `Name (3)`, … The Hiddify (x-ray, sing-box) core uniquifies duplicate tags as `Name § 2`; Veloce converts that marker to `Name (2)` on import and refresh and when loading names stored by older versions, without changing any id, the selection or the subscription assignment. Opening **Servers** starts filtered to the subscription (or local/manual group) that holds the currently selected config — All when nothing is selected — and the chips can be switched freely afterwards.
+Duplicate names inside one source are shown exactly as named, with no numbering added — two configs with the same name display the identical name. The Hiddify (x-ray, sing-box) core uniquifies duplicate tags as `Name § 2`; Veloce strips that marker on import and refresh and when loading names stored by older versions (including the `(N)` numbering 1.0.41 added, when the base name is present in the same source; a genuinely unique config named `Name (2)` keeps its name), without changing any id, the selection or the subscription assignment. Opening **Servers** starts filtered to the subscription (or local/manual group) that holds the currently selected config — All when nothing is selected — and the chips can be switched freely afterwards.
 
 ## Local subscriptions
 

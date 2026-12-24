@@ -16,6 +16,22 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.42] - 2026-12-24
+
+### Changed
+- **Duplicate server names are no longer numbered**: a config now
+  shows its own name only, so duplicates display the identical
+  name (for example two `Super Tunnel 1` rows) with no `§` marker
+  and no `(2)` suffix. The core's trailing `§ N` marker is
+  stripped on import, refresh, load and merge, and the `(N)`
+  numbering 1.0.41 added to stored names is removed when the base
+  name is present in the same source — a genuinely unique config
+  legitimately named `Name (2)` keeps its name. Ids, the selection
+  and the subscription assignment do not change, so no re-import
+  is needed.
+
+---
+
 ## [1.0.41] - 2026-12-24
 
 ### Fixed

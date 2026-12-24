@@ -11,40 +11,47 @@ import org.json.JSONObject
 /**
  * The Hiddify (x-ray, sing-box) core uniquifies duplicate tags as
  * `Name § 2`. That is a core-internal marker, not a name the user
- * chose, so the display name shows it as `Name (2)` instead. Only
- * a trailing `§ N` is converted; the stored outbound (and every
- * tag reference inside it) and the node id stay untouched, so
- * existing selections survive the rename.
+ * chose, so it is stripped and the config shows its own name only
+ * — duplicates simply display the identical name, with no number
+ * added. Only a trailing `§ N` is stripped; the stored outbound
+ * (and every tag reference inside it) and the node id stay
+ * untouched, so existing selections survive the rename.
  */
 internal fun displayNodeName(name: String): String {
-    val match = Regex("""^(.*\S)\s*§\s*(\d+)\s*$""").matchEntire(name)
-        ?: Regex("""^\s*§\s*(\d+)\s*$""").matchEntire(name)?.let {
-            return "(" + it.groupValues[1] + ")"
-        }
-        ?: return name
-    return displayNodeName(match.groupValues[1]) + " (" + match.groupValues[2] + ")"
+    val match = Regex("""^(.*\S)\s*§\s*\d+\s*$""").matchEntire(name)
+        ?: return if (Regex("""^\s*§\s*\d+\s*$""").matches(name)) "" else name
+    return displayNodeName(match.groupValues[1])
 }
 
 /**
- * Make the names in one source unique as `Name`, `Name (2)`,
- * `Name (3)`, … (after the `§ N` conversion above), keeping every
- * id, order and outbound exactly as it was. A name that already
- * ends in `(N)` counts up from there, so `Name`, `Name § 2` and a
- * literal `Name (2)` become `Name`, `Name (2)` and `Name (3)`.
+ * Clean the names in one source without numbering duplicates:
+ * strip the core's trailing `§ N` marker, and also strip a
+ * trailing `(N)` left by 1.0.41's numbering when the base name
+ * itself is present in the same source (so `Name` and `Name (2)`
+ * both show as `Name`). A config genuinely named `Name (2)` with
+ * no `Name` beside it keeps its name. Every id, order and
+ * outbound stays exactly as it was.
  */
-internal fun uniqueNodeNames(nodes: List<Node>): List<Node> {
-    val used = mutableSetOf<String>()
+internal fun cleanNodeNames(nodes: List<Node>): List<Node> {
+    val present = nodes.map { displayNodeName(it.name) }.toSet()
+    val numbered = Regex("""^(.*\S)\s*\((\d+)\)$""")
+    fun ultimateBase(name: String): String {
+        var base = name
+        while (true) {
+            val match = numbered.matchEntire(base) ?: return base
+            if ((match.groupValues[2].toIntOrNull() ?: 0) < 2) return base
+            base = match.groupValues[1]
+        }
+    }
     return nodes.map { node ->
         var name = displayNodeName(node.name)
-        if (name in used) {
-            val match = Regex("""^(.*\S)\s*\((\d+)\)$""").matchEntire(name)
-            val base = match?.groupValues?.get(1) ?: name
-            var next = (match?.groupValues?.get(2)?.toIntOrNull() ?: 1) + 1
-            if (next < 2) next = 2
-            while ("$base ($next)" in used) next++
-            name = "$base ($next)"
+        while (true) {
+            val match = numbered.matchEntire(name) ?: break
+            if ((match.groupValues[2].toIntOrNull() ?: 0) < 2) break
+            val base = match.groupValues[1]
+            if (base !in present && ultimateBase(name) !in present) break
+            name = base
         }
-        used += name
         if (name == node.name) node else node.copy(name = name)
     }
 }
@@ -126,7 +133,7 @@ data class Node(
         fun read(j: JSONObject) =
             Node(
                 j.getString("ID"),
-                // Stored `Name § 2` (from the core) shows as `Name (2)`.
+                // Stored `Name § 2` (from the core) shows as `Name`.
                 displayNodeName(j.getString("Name")),
                 j.getString("Type"),
                 j.getString("Server"),
@@ -168,10 +175,11 @@ data class Source(
                 j.getString("name"),
                 j.getString("url"),
                 j.getLong("updated"),
-                // Names already stored are uniquified on load too,
-                // so a list saved before this fix repairs itself
-                // without changing ids or the selection.
-                uniqueNodeNames(j.getJSONArray("nodes").objects().map { Node.read(it) }),
+                // Names already stored are cleaned on load too,
+                // so a list saved with `§ N` markers or 1.0.41's
+                // `(N)` numbering repairs itself without changing
+                // ids or the selection.
+                cleanNodeNames(j.getJSONArray("nodes").objects().map { Node.read(it) }),
                 j.optBoolean("manual", false),
                 j.optBoolean("local", false),
             )
@@ -497,8 +505,9 @@ internal fun Profile.withLocalNodes(
             "",
             System.currentTimeMillis(),
             // A config added to a group that already has its name
-            // becomes `Name (2)`, `Name (3)`, …; ids never change.
-            uniqueNodeNames(merged),
+            // keeps that identical name — no number is added and
+            // ids never change.
+            cleanNodeNames(merged),
             manual = false,
             local = true,
         )

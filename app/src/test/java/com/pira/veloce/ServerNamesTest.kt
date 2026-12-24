@@ -1,7 +1,8 @@
 /**
- * Unit tests for duplicate server naming (`Name § 2` from the
- * Hiddify (x-ray, sing-box) core shows as `Name (2)`) and for the
- * Servers page opening on the selected config's subscription.
+ * Unit tests for duplicate server naming (the core's `Name § 2`
+ * marker is stripped and no number is added, so duplicates show
+ * the identical name) and for the Servers page opening on the
+ * selected config's subscription.
  */
 package com.pira.veloce
 
@@ -14,22 +15,22 @@ class ServerNamesTest {
         Node(id, name, "vless", "example.com", 443, """{"_out":{"tag":"$name"}}""")
 
     @Test
-    fun sectionMarkerBecomesParenthesisedNumber() {
-        assertEquals("Super Tunnel 1 (2)", displayNodeName("Super Tunnel 1 § 2"))
-        assertEquals("A (12)", displayNodeName("A § 12"))
-        assertEquals("A (3)", displayNodeName("A§3"))
-        assertEquals("A (2) (3)", displayNodeName("A § 2 § 3"))
-        assertEquals("(2)", displayNodeName("§ 2"))
+    fun sectionMarkerIsStrippedWithNoNumber() {
+        assertEquals("Super Tunnel 1", displayNodeName("Super Tunnel 1 § 2"))
+        assertEquals("A", displayNodeName("A § 12"))
+        assertEquals("A", displayNodeName("A§3"))
+        assertEquals("A", displayNodeName("A § 2 § 3"))
+        assertEquals("", displayNodeName("§ 2"))
     }
 
     @Test
     fun otherNamesAreUntouched() {
-        for (name in listOf("A", "A (2)", "A § B", "§", "A §", "Server § 2 backup"))
+        for (name in listOf("A", "A (2)", "A (1)", "A § B", "§", "A §", "Server § 2 backup"))
             assertEquals(name, displayNodeName(name))
     }
 
     @Test
-    fun duplicatesAreNumberedKeepingIds() {
+    fun duplicatesShowIdenticalNameKeepingIds() {
         val nodes =
             listOf(
                 node("1", "Name"),
@@ -39,35 +40,53 @@ class ServerNamesTest {
                 node("5", "Other"),
                 node("6", "Other"),
             )
-        val named = uniqueNodeNames(nodes)
+        val cleaned = cleanNodeNames(nodes)
         assertEquals(
-            listOf("Name", "Name (2)", "Name (3)", "Name (4)", "Other", "Other (2)"),
-            named.map { it.name },
+            listOf("Name", "Name", "Name", "Name", "Other", "Other"),
+            cleaned.map { it.name },
         )
-        assertEquals(nodes.map { it.id }, named.map { it.id })
-        assertEquals(nodes.map { it.outbound }, named.map { it.outbound })
+        assertEquals(nodes.map { it.id }, cleaned.map { it.id })
+        assertEquals(nodes.map { it.outbound }, cleaned.map { it.outbound })
     }
 
     @Test
     fun storedNamesRepairOnLoad() {
-        // A source saved by an older version, `§` names and all.
+        // A source saved by an older version: `§` names from the
+        // core and `(N)` numbering added by 1.0.41.
         val stored =
             Source(
                 "sub",
                 "Sub",
                 "https://example.com/sub",
                 1L,
-                listOf(node("1", "Name"), node("2", "Name § 2"), node("3", "Name (2)")),
+                listOf(
+                    node("1", "Name"),
+                    node("2", "Name § 2"),
+                    node("3", "Name (2)"),
+                    node("4", "Name (3)"),
+                ),
             )
         val loaded = Source.read(JSONObject(stored.json().toString()))
-        assertEquals(listOf("Name", "Name (2)", "Name (3)"), loaded.nodes.map { it.name })
-        assertEquals(listOf("1", "2", "3"), loaded.nodes.map { it.id })
+        assertEquals(listOf("Name", "Name", "Name", "Name"), loaded.nodes.map { it.name })
+        assertEquals(listOf("1", "2", "3", "4"), loaded.nodes.map { it.id })
         // The stored outbound keeps its original core tag.
         assertTrue(loaded.nodes[1].outbound.contains("Name § 2"))
     }
 
     @Test
-    fun localGroupDuplicatesAreNumbered() {
+    fun genuinelyUniqueParenthesisedNameIsKept() {
+        // No base name beside it: `Name (2)` is the config's own
+        // name and stays, on clean and on load.
+        val nodes = listOf(node("1", "Name (2)"), node("2", "Other"), node("3", "Another (3)"))
+        assertEquals(nodes.map { it.name }, cleanNodeNames(nodes).map { it.name })
+        val stored = Source("sub", "Sub", "https://example.com/sub", 1L, nodes)
+        val loaded = Source.read(JSONObject(stored.json().toString()))
+        assertEquals(nodes.map { it.name }, loaded.nodes.map { it.name })
+        assertEquals(nodes.map { it.id }, loaded.nodes.map { it.id })
+    }
+
+    @Test
+    fun localGroupDuplicatesAreNotNumbered() {
         val profile =
             Profile(
                 listOf(
@@ -82,9 +101,9 @@ class ServerNamesTest {
                 ),
                 selected = "1",
             )
-        val next = profile.withLocalNodes(listOf(node("2", "Name")), "local", "")
+        val next = profile.withLocalNodes(listOf(node("2", "Name § 2")), "local", "")
         val nodes = next.sources.single().nodes
-        assertEquals(listOf("Name", "Name (2)"), nodes.map { it.name })
+        assertEquals(listOf("Name", "Name"), nodes.map { it.name })
         assertEquals("1", next.selected)
     }
 
