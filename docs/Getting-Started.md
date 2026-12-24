@@ -106,7 +106,10 @@ to add, edit or refresh servers. See
 4. The home screen shows the connection state and session traffic.
    While connected, the selected-server card also shows the exit
    flag and city/country, looked up through the tunnel from
-   ipwho.is with freeipapi.com as fallback.
+   ipwho.is with freeipapi.com as fallback. Once found it stays
+   for the whole connection: switching tabs, opening the server
+   list or leaving Veloce and coming back does not look it up
+   again. It clears when you disconnect or switch server.
 
 ## Switching servers
 

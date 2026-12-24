@@ -66,6 +66,15 @@ data class Session(
     val tx: Long = 0,
     val id: String = "",
     val problem: String? = null,
+    // Exit location of this connection, filled in once by the
+    // service-level lookup (ExitLocations.startFor) and kept for
+    // the whole session: Tunnel.live outlives every screen, so
+    // the flag survives tab switches, the server list and
+    // background/foreground without refetching. Every new Session
+    // (STARTING/STOPPING/OFF, and each fresh ON) starts without
+    // one, so disconnect and server/profile/chain/mode changes
+    // (which reconnect) clear it automatically.
+    val exit: ExitLocation? = null,
 )
 
 object Tunnel {
@@ -74,6 +83,7 @@ object Tunnel {
 
     fun launch(c: Context) {
         if (live.value.phase != Phase.OFF) return
+        ExitLocations.clearLookup()
         live.value = Session(Phase.STARTING)
         val i = Intent(c, TunnelService::class.java).setAction("com.pira.veloce.CONNECT")
         runCatching {
@@ -86,6 +96,7 @@ object Tunnel {
 
     fun stop(c: Context) {
         if (live.value.phase == Phase.OFF) return
+        ExitLocations.clearLookup()
         c.startService(Intent(c, TunnelService::class.java).setAction(STOP))
     }
 
@@ -181,6 +192,7 @@ class TunnelService : VpnService(), CorePlatform {
             return START_NOT_STICKY
         }
         if (ending || running) return START_NOT_STICKY
+        ExitLocations.clearLookup()
         AetherRuntime.resetConnectCancel()
         runCatching { policy = Vault.read(this).policy }
         notifyState(
@@ -288,7 +300,7 @@ class TunnelService : VpnService(), CorePlatform {
                 if (!proxyMode) check(descriptor != null)
                 if (ending) return@execute
                 val uid = Process.myUid()
-                Tunnel.live.value =
+                val connected =
                     Session(
                         Phase.ON,
                         SystemClock.elapsedRealtime(),
@@ -296,6 +308,15 @@ class TunnelService : VpnService(), CorePlatform {
                         TrafficStats.getUidTxBytes(uid),
                         selected.id,
                     )
+                Tunnel.live.value = connected
+                // Once per connection, from the service (not the
+                // Home screen): first try 2s after connecting,
+                // up to 5 tries through the mixed inbound (the
+                // custom port in Proxy mode, 12334 in VPN mode).
+                ExitLocations.startFor(
+                    connected,
+                    if (proxyMode) policy.proxyPort else 12334,
+                )
                 notifyState(
                     if (proxyMode) "Local proxy active" else "VPN tunnel active"
                 )
@@ -326,6 +347,7 @@ class TunnelService : VpnService(), CorePlatform {
     private fun finishSession(problem: String? = null) {
         if (ending) return
         ending = true
+        ExitLocations.clearLookup()
         Tunnel.live.value = Session(Phase.STOPPING)
         worker.execute {
             runCatching { LanShare.stop() }

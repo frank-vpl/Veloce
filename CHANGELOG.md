@@ -16,6 +16,25 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.37] - 2026-12-24
+
+### Fixed
+- **Exit country no longer reloads when you move around the
+  app**: the exit flag and city/country on the Home card were
+  kept in the Home screen itself, so switching tabs, opening
+  the server list or leaving Veloce and coming back threw the
+  result away, flashed the globe and looked it up again. The
+  lookup now runs once per connection from the tunnel service
+  (first try 2 seconds after connecting, up to 5 tries through
+  the tunnel, ipwho.is and freeipapi.com racing as before) and
+  the result lives in the session state, so once received it
+  stays until you disconnect or switch server/profile/chain/
+  mode, which reconnects and looks up the new exit. A result
+  that arrives after a disconnect or server switch is dropped
+  instead of showing the previous exit.
+
+---
+
 ## [1.0.36] - 2026-12-24
 
 ### Fixed

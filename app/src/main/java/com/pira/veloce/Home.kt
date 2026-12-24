@@ -28,10 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.*
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 
 @Composable
 fun Home(
@@ -59,34 +56,17 @@ fun Home(
             delay(1000)
         }
     }
-    // Exit location of the live connection (ipwho.is first,
-    // falling back to freeipapi.com on every attempt), shown as
-    // flag + city/country on the selected-server card. First try
-    // 2 seconds after connecting, then spaced retries (5/10/15/20
-    // seconds apart, 5 tries in total) so a slow Tor bootstrap
-    // still gets its flag; if none answers, only the globe icon
-    // shows. isActive guards drop a stale result when the user
-    // disconnects or switches server while a lookup is in flight
-    // (the blocking call itself is not interrupted).
-    var exit by remember(node?.id, active) { mutableStateOf<ExitLocation?>(null) }
-    LaunchedEffect(active, node?.id, p.policy.serviceMode, p.policy.proxyPort) {
-        exit = null
-        if (!active) return@LaunchedEffect
-        val port =
-            if (p.policy.serviceMode == "proxy") p.policy.proxyPort else 12334
-        delay(ExitLocations.FIRST_DELAY_MS)
-        repeat(ExitLocations.RETRY_GAPS_MS.size + 1) { attempt ->
-            if (!isActive) return@LaunchedEffect
-            val found = withContext(Dispatchers.IO) { ExitLocations.fetch(port) }
-            if (!isActive) return@LaunchedEffect
-            if (found != null) {
-                exit = found
-                return@LaunchedEffect
-            }
-            if (attempt < ExitLocations.RETRY_GAPS_MS.size)
-                delay(ExitLocations.RETRY_GAPS_MS[attempt])
-        }
-    }
+    // Exit location of the live connection, shown as flag +
+    // city/country on the selected-server card. It lives in the
+    // session state (Tunnel.live), filled in once per connection
+    // by the tunnel service, so it stays put across tab switches,
+    // the server list and background/foreground with no refetch
+    // and no globe flash; it clears on disconnect and on
+    // server/profile/chain/mode changes, which reconnect. The id
+    // check is a last guard against showing a previous server's
+    // exit. Until the lookup answers (or if all tries fail) only
+    // the globe icon shows.
+    val exit = session.exit?.takeIf { active && session.id == node?.id }
     val status =
         when (phase) {
             Phase.ON ->
