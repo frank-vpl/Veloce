@@ -35,6 +35,10 @@ import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.Socket
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
@@ -1152,13 +1156,16 @@ object Core {
      * Hiddify uses: monitoring tests the requested tags
      * concurrently with unified (warm) delay, as long as the
      * settings enable it (see settingsJson). Tags are asked
-     * for in batches of the user's concurrency (default 5),
-     * so exactly that many servers are measured at the same
-     * time, connected or disconnected. A tag the core gives
-     * no usable result for falls back to the app-layer probe
-     * (urlDelays) instead of failing, and if a whole batch
-     * comes back empty the core path is abandoned for the
-     * rest of the test rather than waiting batch after batch.
+     * through a sliding window of the user's concurrency
+     * (default 5): that many servers are measured at the same
+     * time, connected or disconnected, and the moment one
+     * finishes the next server starts — no waiting for a
+     * whole batch, and each result is reported as it lands.
+     * A tag the core gives no usable result for falls back to
+     * the app-layer probe (urlDelays) instead of failing, and
+     * if the whole first window comes back empty the core
+     * path is abandoned for the rest of the test rather than
+     * idling server after server.
      * Single-server tests, Cold mode, chains and the
      * Aether/Psiphon/VPN/url-only profiles keep the app probe.
      */
@@ -1172,37 +1179,65 @@ object Core {
         val results = mutableMapOf<String, String>()
         val batchSize = p.testConcurrency.coerceIn(1, 10)
         val deadlineMs = (p.probeTimeout.coerceIn(1, 30) + 4) * 1000L
-        fun runBatches() {
-            for (batch in nodes.chunked(batchSize)) {
-                if (testCancelled) return
-                val (delays, _) =
-                    collectDelays(
-                        client(BG_PORT),
-                        batch.map { it.id },
-                        deadlineMs,
-                        onResult,
-                        idleMs = 7_000,
-                        reportErrors = false,
-                    )
-                var got = 0
-                for (node in batch) {
-                    val delay = delays[node.id]
-                    if (delay != null && delay in 1..65534) {
-                        results[node.id] = delayJson(delay)
-                        got++
+        val queue = ConcurrentLinkedQueue(nodes)
+        val coreBroken = AtomicBoolean(false)
+        val finished = AtomicInteger(0)
+        val succeeded = AtomicInteger(0)
+        fun runWindow() {
+            val failure = AtomicReference<Exception?>(null)
+            val workers = batchSize.coerceAtMost(nodes.size)
+            val threads =
+                (1..workers).map {
+                    Thread {
+                        while (!testCancelled && !coreBroken.get()) {
+                            val node = queue.poll() ?: break
+                            try {
+                                val (delays, _) =
+                                    collectDelays(
+                                        client(BG_PORT),
+                                        listOf(node.id),
+                                        deadlineMs,
+                                        onResult,
+                                        idleMs = 7_000,
+                                        reportErrors = false,
+                                    )
+                                val delay = delays[node.id]
+                                if (delay != null && delay in 1..65534) {
+                                    synchronized(results) {
+                                        results[node.id] = delayJson(delay)
+                                    }
+                                    succeeded.incrementAndGet()
+                                }
+                            } catch (e: Exception) {
+                                if (e.message.orEmpty()
+                                        .contains("service not ready")
+                                ) {
+                                    // Outer retry re-runs the
+                                    // window; put this node back
+                                    // so it is not lost.
+                                    queue.offer(node)
+                                    failure.compareAndSet(null, e)
+                                    break
+                                }
+                                // Other errors: this node falls
+                                // back to the app probe below.
+                            }
+                            if (finished.incrementAndGet() >= workers &&
+                                succeeded.get() == 0
+                            )
+                                coreBroken.set(true)
+                        }
                     }
                 }
-                // Whole batch empty: core path is not answering
-                // (or every server is dead); let the app probe
-                // decide the rest instead of idling per batch.
-                if (got == 0) return
-            }
+            threads.forEach { it.start() }
+            threads.forEach { it.join() }
+            failure.get()?.let { throw it }
         }
         synchronized(testLock) {
             testCancelled = false
             try {
                 if (bgReady) {
-                    runBatches()
+                    runWindow()
                 } else {
                     // Disconnected: one test core holding every
                     // node, like realDelays; UrlTest batches run
@@ -1270,13 +1305,13 @@ object Core {
                         /*
                          * UrlTest before the core is ready fails
                          * with "service not ready"; retry the
-                         * batches until accepted, like realDelays.
+                         * window until accepted, like realDelays.
                          */
                         val readyDeadline =
                             System.currentTimeMillis() + 30_000
                         while (true) {
                             try {
-                                runBatches()
+                                runWindow()
                                 break
                             } catch (e: Exception) {
                                 val msg = e.message.orEmpty()

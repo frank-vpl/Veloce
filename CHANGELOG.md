@@ -16,6 +16,18 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.47] - 2026-12-25
+
+### Changed
+- **Bulk delay tests use a sliding window**: with "Servers
+  tested at once" at 5, five servers are measured at the
+  same time and the moment one finishes the next starts
+  immediately — no waiting for a whole batch of five, and
+  every result shows as soon as it lands. Manual single
+  tests already start and report immediately.
+
+---
+
 ## [1.0.46] - 2026-12-25
 
 ### Removed
