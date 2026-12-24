@@ -1,4 +1,8 @@
-// Platform interface for the sing-box (Hiddify) core, adapted from hiddify-app (GPL-3.0).
+/**
+ * Platform interface for the sing-box (Hiddify) core, adapted
+ * from hiddify-app (GPL-3.0): network monitoring, local DNS and
+ * the callbacks the core makes into Android.
+ */
 package com.pira.veloce
 
 import android.content.Context
@@ -46,10 +50,13 @@ import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.suspendCancellableCoroutine
 import com.hiddify.core.NetworkInterface as CoreNetworkInterface
 
+/** Tracks the default network for the core. */
 object NetMonitor {
-    // Ported from hiddify-app DefaultNetworkListener/DefaultNetworkMonitor:
-    // track THE default network (best-matching / requestNetwork), not any
-    // internet network, on its own handler thread.
+    /**
+     * Ported from hiddify-app DefaultNetworkListener/DefaultNetworkMonitor:
+     * track THE default network (best-matching / requestNetwork), not any
+     * internet network, on its own handler thread.
+     */
     @Volatile var defaultNetwork: Network? = null
     @Volatile private var listener: InterfaceUpdateListenerRef? = null
     @Volatile private var callback: ConnectivityManager.NetworkCallback? = null
@@ -127,6 +134,7 @@ object NetMonitor {
     }
 }
 
+/** Resolves DNS through Android for the core. */
 object LocalResolver : LocalDNSTransport {
     override fun raw(): Boolean = Build.VERSION.SDK_INT >= 29
 
@@ -224,6 +232,7 @@ object LocalResolver : LocalDNSTransport {
         }
 }
 
+/** Callbacks the core needs from Android (see TunnelService). */
 interface CorePlatform : PlatformInterface {
     val appContext: Context
 

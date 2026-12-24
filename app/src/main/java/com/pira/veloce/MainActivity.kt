@@ -1,4 +1,8 @@
-// App entry point and navigation host.
+/**
+ * App entry point and navigation host.
+ * The shared theme colours and small UI primitives (Title,
+ * CardBox, Label, ...) used by every screen live here too.
+ */
 package com.pira.veloce
 
 import android.Manifest
@@ -43,12 +47,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-// App theme: dark by default, light when the user picks it in
-// Settings → Appearance (Policy.theme, persisted). The palette names
-// keep their dark-theme meanings (Ink = background, Ice = main text)
-// and flip values, so every screen follows the choice app-wide.
-// darkTheme is snapshot state: reading it in composition or in a
-// Canvas draw block re-runs that block when the theme changes.
+/**
+ * App theme: dark by default, light when the user picks it in
+ * Settings → Appearance (Policy.theme, persisted). The palette names
+ * keep their dark-theme meanings (Ink = background, Ice = main text)
+ * and flip values, so every screen follows the choice app-wide.
+ * darkTheme is snapshot state: reading it in composition or in a
+ * Canvas draw block re-runs that block when the theme changes.
+ */
 var darkTheme by mutableStateOf(true)
 val Ink: Color get() = if (darkTheme) Color(0xff080a14) else Color(0xfff4f6fb)
 val Panel: Color get() = if (darkTheme) Color(0xff141826) else Color(0xffffffff)
@@ -61,22 +67,27 @@ val Coral: Color get() = if (darkTheme) Color(0xffff8c9d) else Color(0xffc81e3a)
 val OnAccent = Color(0xff080a14)
 val swatches = listOf(Color(0xff80f4da), Color(0xff9ec7ff), Color(0xffffb3ce))
 
-// The pastel accents are readable as text/icons on the dark theme
-// (contrast > 10:1) but not on white (mint is ~1.3:1), so the light
-// theme uses deep variants of the same hues as the foreground accent
-// (tint / primary): teal, blue and pink, each > 5:1 on white and on
-// the light background, with white text on filled accent surfaces.
+/**
+ * The pastel accents are readable as text/icons on the dark theme
+ * (contrast > 10:1) but not on white (mint is ~1.3:1), so the light
+ * theme uses deep variants of the same hues as the foreground accent
+ * (tint / primary): teal, blue and pink, each > 5:1 on white and on
+ * the light background, with white text on filled accent surfaces.
+ */
 val lightAccents = listOf(Color(0xff0f766e), Color(0xff1d4ed8), Color(0xffbe185d))
 fun accentFor(index: Int): Color =
     if (darkTheme) swatches.getOrElse(index) { swatches[0] }
     else lightAccents.getOrElse(index) { lightAccents[0] }
 
-// Foreground on a filled accent (buttons, power icon): dark on the
-// pastel dark-theme accent, white on the deep light-theme accent.
+/**
+ * Foreground on a filled accent (buttons, power icon): dark on the
+ * pastel dark-theme accent, white on the deep light-theme accent.
+ */
 val OnTint: Color get() = if (darkTheme) OnAccent else Color.White
 val tint: Color
     @Composable get() = MaterialTheme.colorScheme.primary
 
+/** The single activity; hosts the whole Compose UI. */
 class MainActivity : ComponentActivity() {
     private val vm by viewModels<VeloceModel>()
 
@@ -101,6 +112,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** App root: theme, language direction and tab navigation. */
 @Composable
 fun Veloce(vm: VeloceModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -200,10 +212,12 @@ fun Veloce(vm: VeloceModel) {
         importPresetMode = presetMode
         importing = true
     }
-    // The connect flow after any credential prompt: plain-link
-    // warning, or straight to connecting. There is no Psiphon chain
-    // question at connect time; the chain direction lives only in
-    // the saved Psiphon profile.
+    /**
+     * The connect flow after any credential prompt: plain-link
+     * warning, or straight to connecting. There is no Psiphon chain
+     * question at connect time; the chain direction lives only in
+     * the saved Psiphon profile.
+     */
     fun proceedConnect() {
         when {
             chosen == null ->
@@ -320,10 +334,12 @@ fun Veloce(vm: VeloceModel) {
             LocalContentColor provides Ice,
             LocalLayoutDirection provides directionOf(ui.profile.policy.language),
             LocalLang provides ui.profile.policy.language,
-            // Paragraph direction follows the app language, so Persian/Arabic
-            // helper texts stay right-aligned even when they start with a
-            // Latin word (HTTP, sing-box, ...). Technical fields opt out
-            // with an explicit LTR text style.
+            /*
+             * Paragraph direction follows the app language, so Persian/Arabic
+             * helper texts stay right-aligned even when they start with a
+             * Latin word (HTTP, sing-box, ...). Technical fields opt out
+             * with an explicit LTR text style.
+             */
             LocalTextStyle provides
                 LocalTextStyle.current.copy(
                     textDirection =
@@ -380,12 +396,14 @@ fun Veloce(vm: VeloceModel) {
                                                 Phase.ON,
                                                 Phase.STARTING -> Tunnel.stop(c)
                                                 Phase.OFF ->
-                                                    // An OpenVPN profile
-                                                    // without saved
-                                                    // credentials (an
-                                                    // auth-user-pass .ovpn)
-                                                    // asks for them first,
-                                                    // then connects.
+                                                    /*
+                                                     * An OpenVPN profile
+                                                     * without saved
+                                                     * credentials (an
+                                                     * auth-user-pass .ovpn)
+                                                     * asks for them first,
+                                                     * then connects.
+                                                     */
                                                     if (chosen != null &&
                                                         VpnProfiles.needsCredentials(chosen)
                                                     )
@@ -568,6 +586,7 @@ fun Veloce(vm: VeloceModel) {
     }
 }
 
+/** The bottom navigation bar. */
 @Composable
 private fun Navigation(tab: Int, change: (Int) -> Unit) {
     val lang = LocalLang.current
@@ -613,6 +632,7 @@ private fun Navigation(tab: Int, change: (Int) -> Unit) {
     }
 }
 
+/** Screen title with a description and an optional trailing slot. */
 @Composable
 fun Title(text: String, description: String, trailing: @Composable () -> Unit = {}) {
     Row(
@@ -639,6 +659,7 @@ fun Title(text: String, description: String, trailing: @Composable () -> Unit = 
     }
 }
 
+/** The rounded card container used across screens. */
 @Composable
 fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -653,6 +674,7 @@ fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
     )
 }
 
+/** A small section label above a card or field. */
 @Composable
 fun Label(name: String) {
     Text(
@@ -665,6 +687,7 @@ fun Label(name: String) {
     )
 }
 
+/** A round icon button with a content description. */
 @Composable
 fun RoundIcon(image: ImageVector, description: String, onClick: () -> Unit) {
     IconButton(
@@ -676,6 +699,7 @@ fun RoundIcon(image: ImageVector, description: String, onClick: () -> Unit) {
     }
 }
 
+/** A title line over a muted detail line. */
 @Composable
 fun TwoLines(name: String, detail: String, modifier: Modifier = Modifier) {
     Column(modifier) {

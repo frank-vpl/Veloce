@@ -1,25 +1,27 @@
-// Tor profiles and chaining. The sing-box `tor` outbound starts a
-// Tor executable: the bundled sing-box (Hiddify) core carries the
-// with_embedded_tor tag but is built without CGO, so its embedded
-// Tor is not linked and it falls back to exec-ing `tor` from PATH
-// (which Android does not have — v1.0.30 Tor failed to start with
-// exactly that). Veloce therefore bundles the official Tor binary
-// (Guardian Project tor-android, libtor.so in jniLibs, extracted at
-// install like libaether.so) and Core points the outbound's
-// executable_path at it; the core starts Tor and dials its SOCKS.
-// The same AAR's geoip/geoip6 country databases ship in assets
-// (scripts/tor.sh) and Core copies them to filesDir/tor/ and sets
-// GeoIPFile/GeoIPv6File: Tor cannot resolve ExitNodes {CC} to
-// relays without its GeoIP data, so a manual exit country failed
-// while automatic selection worked.
-//
-// Modes (traffic order, exit last):
-//   alone        -> Tor
-//   server-after -> Tor -> chosen sing-box server (any protocol)
-//   tor-after    -> chosen sing-box server -> Tor
-//   tor-aether   -> Aether (WARP) -> Tor
-// Aether-after-Tor is not offered: the Aether child process cannot
-// dial its gateway through Tor in this build.
+/**
+ * Tor profiles and chaining. The sing-box `tor` outbound starts a
+ * Tor executable: the bundled sing-box (Hiddify) core carries the
+ * with_embedded_tor tag but is built without CGO, so its embedded
+ * Tor is not linked and it falls back to exec-ing `tor` from PATH
+ * (which Android does not have — v1.0.30 Tor failed to start with
+ * exactly that). Veloce therefore bundles the official Tor binary
+ * (Guardian Project tor-android, libtor.so in jniLibs, extracted at
+ * install like libaether.so) and Core points the outbound's
+ * executable_path at it; the core starts Tor and dials its SOCKS.
+ * The same AAR's geoip/geoip6 country databases ship in assets
+ * (scripts/tor.sh) and Core copies them to filesDir/tor/ and sets
+ * GeoIPFile/GeoIPv6File: Tor cannot resolve ExitNodes {CC} to
+ * relays without its GeoIP data, so a manual exit country failed
+ * while automatic selection worked.
+ *
+ * Modes (traffic order, exit last):
+ *   alone        -> Tor
+ *   server-after -> Tor -> chosen sing-box server (any protocol)
+ *   tor-after    -> chosen sing-box server -> Tor
+ *   tor-aether   -> Aether (WARP) -> Tor
+ * Aether-after-Tor is not offered: the Aether child process cannot
+ * dial its gateway through Tor in this build.
+ */
 package com.pira.veloce
 
 import java.net.HttpURLConnection
@@ -28,6 +30,7 @@ import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Saved settings of one Tor profile. */
 data class TorSettings(
     val mode: String = "alone",
     val exitCountry: String = "", // "" = Tor chooses; else ISO country
@@ -62,6 +65,7 @@ data class TorSettings(
     }
 }
 
+/** Builds Tor nodes/outbounds and validates their settings. */
 object Tor {
     const val VERSION = "0.4.9.18"
     val MODES = listOf("alone", "server-after", "tor-after", "tor-aether")
@@ -92,9 +96,11 @@ object Tor {
         )
     }
 
-    // A Tor profile carries its settings under _out.tor. A raw
-    // sing-box tor outbound imported from a config has no settings
-    // object and stays a plain outbound (manual pencil edit).
+    /**
+     * A Tor profile carries its settings under _out.tor. A raw
+     * sing-box tor outbound imported from a config has no settings
+     * object and stays a plain outbound (manual pencil edit).
+     */
     fun isTor(node: Node): Boolean =
         node.kind == "tor" &&
             runCatching {
@@ -122,9 +128,11 @@ object Tor {
         for (line in s.bridges.lines()) {
             val bridge = line.trim()
             if (bridge.isEmpty()) continue
-            // A bridge line is "[transport] address:port [fingerprint]
-            // [options]"; reject control characters and lines with no
-            // address:port so a paste mistake fails here, not in Tor.
+            /*
+             * A bridge line is "[transport] address:port [fingerprint]
+             * [options]"; reject control characters and lines with no
+             * address:port so a paste mistake fails here, not in Tor.
+             */
             if (bridge.any { it.code < 32 } ||
                 !Regex("""\S+:\d{1,5}(\s|$)""").containsMatchIn(bridge)
             )
@@ -133,10 +141,12 @@ object Tor {
         return ""
     }
 
-    // Point a tor outbound's torrc at the bundled GeoIP country
-    // databases in [geoIpDir] (filesDir/tor, copied from assets by
-    // Core), so ExitNodes {CC} can match relays by country. An
-    // imported outbound that already sets its own paths keeps them.
+    /**
+     * Point a tor outbound's torrc at the bundled GeoIP country
+     * databases in [geoIpDir] (filesDir/tor, copied from assets by
+     * Core), so ExitNodes {CC} can match relays by country. An
+     * imported outbound that already sets its own paths keeps them.
+     */
     fun withGeoIp(out: JSONObject, geoIpDir: String): JSONObject {
         val torrc = out.optJSONObject("torrc") ?: JSONObject()
         if (torrc.optString("GeoIPFile").isBlank())
@@ -147,13 +157,15 @@ object Tor {
         return out
     }
 
-    // The sing-box tor outbound. [detourId] is the outbound Tor
-    // itself dials through (server/Aether before Tor), or null.
-    // Bridges go through extra_args so several bridge lines keep
-    // their order; the exit country is a torrc option. [geoIpDir]
-    // is where Core copied the bundled geoip/geoip6 databases;
-    // Core.withTorBinary also applies it to imported tor outbounds
-    // at start time, so this is for building/validating a profile.
+    /**
+     * The sing-box tor outbound. [detourId] is the outbound Tor
+     * itself dials through (server/Aether before Tor), or null.
+     * Bridges go through extra_args so several bridge lines keep
+     * their order; the exit country is a torrc option. [geoIpDir]
+     * is where Core copied the bundled geoip/geoip6 databases;
+     * Core.withTorBinary also applies it to imported tor outbounds
+     * at start time, so this is for building/validating a profile.
+     */
     fun outbound(
         settings: TorSettings,
         tag: String,
@@ -186,24 +198,26 @@ object Tor {
     }
 }
 
-// Automatic bridge fetch for the Tor profile form.
-//
-// What is legitimately fetchable without a captcha:
-//  - obfs4 / WebTunnel / vanilla: the bridges.torproject.org
-//    options result (the same page the options form submits to,
-//    with the chosen transport and the IPv6 checkbox). BridgeDB
-//    sometimes answers with a captcha instead of bridge lines;
-//    Veloce never solves or bypasses it. In that case it falls
-//    back to Tor's public circumvention "defaults" (the list Tor
-//    Browser's Connection Assist uses, no captcha) and says so,
-//    or, when even that has nothing for the request (e.g. IPv6
-//    obfs4), reports the captcha so the user can open the options
-//    page in a browser, solve it there, and paste the lines.
-//  - Snowflake / meek-azure: Tor's public built-in bridges from
-//    the circumvention "builtin" list; they need no request and
-//    the IPv6 checkbox does not apply to them.
-// The fetch goes directly to bridges.torproject.org, not through
-// Tor, exactly like opening the options page in a browser.
+/**
+ * Automatic bridge fetch for the Tor profile form.
+ *
+ * What is legitimately fetchable without a captcha:
+ *  - obfs4 / WebTunnel / vanilla: the bridges.torproject.org
+ *    options result (the same page the options form submits to,
+ *    with the chosen transport and the IPv6 checkbox). BridgeDB
+ *    sometimes answers with a captcha instead of bridge lines;
+ *    Veloce never solves or bypasses it. In that case it falls
+ *    back to Tor's public circumvention "defaults" (the list Tor
+ *    Browser's Connection Assist uses, no captcha) and says so,
+ *    or, when even that has nothing for the request (e.g. IPv6
+ *    obfs4), reports the captcha so the user can open the options
+ *    page in a browser, solve it there, and paste the lines.
+ *  - Snowflake / meek-azure: Tor's public built-in bridges from
+ *    the circumvention "builtin" list; they need no request and
+ *    the IPv6 checkbox does not apply to them.
+ * The fetch goes directly to bridges.torproject.org, not through
+ * Tor, exactly like opening the options page in a browser.
+ */
 object TorBridges {
     val TYPES =
         listOf(
@@ -217,10 +231,12 @@ object TorBridges {
 
     class CaptchaException : Exception("captcha")
 
-    // [builtIn] true when the lines are Tor's public built-in /
-    // default bridges rather than a fresh options-page answer;
-    // [captcha] true when the options page asked for a captcha
-    // and the defaults were used instead.
+    /**
+     * [builtIn] true when the lines are Tor's public built-in /
+     * default bridges rather than a fresh options-page answer;
+     * [captcha] true when the options page asked for a captcha
+     * and the defaults were used instead.
+     */
     data class Result(
         val lines: List<String>,
         val builtIn: Boolean,
@@ -252,9 +268,11 @@ object TorBridges {
     private fun clean(lines: List<String>, type: String): List<String> =
         lines.map { it.trim() }.filter { validLine(it, type) }.distinct()
 
-    // Bridge lines from the options result page: they sit in
-    // <div id="bridgelines"> separated by <br/>. A captcha page
-    // has no such lines, which the caller treats as "captcha".
+    /**
+     * Bridge lines from the options result page: they sit in
+     * <div id="bridgelines"> separated by <br/>. A captcha page
+     * has no such lines, which the caller treats as "captcha".
+     */
     fun parseOptionsPage(html: String, type: String): List<String> {
         val block =
             Regex(
@@ -352,8 +370,10 @@ object TorBridges {
         val html = get(optionsUrl(type, ipv6))
         val lines = parseOptionsPage(html, type)
         if (lines.isNotEmpty()) return Result(lines, builtIn = false)
-        // Captcha (or an empty answer): never bypass it. Tor's
-        // public defaults are the legitimate no-captcha fallback.
+        /**
+         * Captcha (or an empty answer): never bypass it. Tor's
+         * public defaults are the legitimate no-captcha fallback.
+         */
         val captcha = hasCaptcha(html)
         if (type != "vanilla") {
             val defaults =

@@ -1,4 +1,8 @@
-// Encrypted on-device storage for profiles and secrets.
+/**
+ * Encrypted on-device storage for profiles and secrets.
+ * AES-GCM with a key in the Android KeyStore, written atomically
+ * to no-backup storage.
+ */
 package com.pira.veloce
 
 import android.content.Context
@@ -13,6 +17,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONObject
 
+/** Encrypted profile storage (see the file header). */
 object Vault {
     private const val ALIAS = "veloce.profiles.v1"
     private const val ALG = "AES/GCM/NoPadding"

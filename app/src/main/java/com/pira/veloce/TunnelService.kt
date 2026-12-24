@@ -1,8 +1,10 @@
-// Android service that owns the connection lifecycle. In VPN mode
-// it is the VpnService TUN owner; in Proxy mode the same foreground
-// service runs the core with the TUN off and only the local
-// SOCKS/HTTP mixed inbound on the user's port — no VpnService
-// interface is established and no VPN permission is needed.
+/**
+ * Android service that owns the connection lifecycle. In VPN mode
+ * it is the VpnService TUN owner; in Proxy mode the same foreground
+ * service runs the core with the TUN off and only the local
+ * SOCKS/HTTP mixed inbound on the user's port — no VpnService
+ * interface is established and no VPN permission is needed.
+ */
 package com.pira.veloce
 
 import android.app.Notification
@@ -30,6 +32,7 @@ import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/** The device LAN IPv4 address, for LAN sharing; null if none. */
 @Suppress("DEPRECATION")
 fun lanAddress(c: Context): String? {
     val cm = c.getSystemService(ConnectivityManager::class.java) ?: return null
@@ -52,6 +55,7 @@ fun lanAddress(c: Context): String? {
         .firstOrNull()
 }
 
+/** Connection lifecycle phase shown across the app. */
 enum class Phase {
     OFF,
     STARTING,
@@ -59,6 +63,7 @@ enum class Phase {
     STOPPING,
 }
 
+/** Live connection state: phase, counters, exit location. */
 data class Session(
     val phase: Phase = Phase.OFF,
     val started: Long = 0,
@@ -66,17 +71,20 @@ data class Session(
     val tx: Long = 0,
     val id: String = "",
     val problem: String? = null,
-    // Exit location of this connection, filled in once by the
-    // service-level lookup (ExitLocations.startFor) and kept for
-    // the whole session: Tunnel.live outlives every screen, so
-    // the flag survives tab switches, the server list and
-    // background/foreground without refetching. Every new Session
-    // (STARTING/STOPPING/OFF, and each fresh ON) starts without
-    // one, so disconnect and server/profile/chain/mode changes
-    // (which reconnect) clear it automatically.
+    /**
+     * Exit location of this connection, filled in once by the
+     * service-level lookup (ExitLocations.startFor) and kept for
+     * the whole session: Tunnel.live outlives every screen, so
+     * the flag survives tab switches, the server list and
+     * background/foreground without refetching. Every new Session
+     * (STARTING/STOPPING/OFF, and each fresh ON) starts without
+     * one, so disconnect and server/profile/chain/mode changes
+     * (which reconnect) clear it automatically.
+     */
     val exit: ExitLocation? = null,
 )
 
+/** Starts/stops the tunnel service and publishes Session state. */
 object Tunnel {
     val live = MutableStateFlow(Session())
     const val STOP = "com.pira.veloce.DISCONNECT"
@@ -120,6 +128,7 @@ object Tunnel {
     }
 }
 
+/** Foreground service owning the connection (file header). */
 class TunnelService : VpnService(), CorePlatform {
     override val appContext: Context get() = this
     private val worker =
@@ -179,11 +188,13 @@ class TunnelService : VpnService(), CorePlatform {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == Tunnel.STOP || intent == null) {
-            // Cancelling a connection still in flight (for example
-            // Aether's gateway scan) is not an error: flag it and kill
-            // the Aether child at once so the connect task unwinds
-            // instead of waiting out the scan. The cleanup below is
-            // queued behind that task on the single worker thread.
+            /*
+             * Cancelling a connection still in flight (for example
+             * Aether's gateway scan) is not an error: flag it and kill
+             * the Aether child at once so the connect task unwinds
+             * instead of waiting out the scan. The cleanup below is
+             * queued behind that task on the single worker thread.
+             */
             if (Tunnel.live.value.phase == Phase.STARTING) {
                 cancelled = true
                 AetherRuntime.cancelConnect()
@@ -215,16 +226,18 @@ class TunnelService : VpnService(), CorePlatform {
                 Core.onCoreStopped = { message ->
                     if (running) finishSession("Core stopped: $message")
                 }
-                // Aether runs as a child process before sing-box starts:
-                // it scans for a gateway (status shows scanning, power
-                // button cancels), then sing-box dials its loopback
-                // SOCKS5. Our own UID is excluded from the VPN in
-                // openTun, so its traffic goes direct.
-                // The selected profile connects exactly as saved.
-                // A Psiphon chain exists only as a saved Psiphon
-                // profile (its direction is chosen in that profile);
-                // connecting a server or Aether profile never asks
-                // and never wraps it in an ephemeral chain.
+                /**
+                 * Aether runs as a child process before sing-box starts:
+                 * it scans for a gateway (status shows scanning, power
+                 * button cancels), then sing-box dials its loopback
+                 * SOCKS5. Our own UID is excluded from the VPN in
+                 * openTun, so its traffic goes direct.
+                 * The selected profile connects exactly as saved.
+                 * A Psiphon chain exists only as a saved Psiphon
+                 * profile (its direction is chosen in that profile);
+                 * connecting a server or Aether profile never asks
+                 * and never wraps it in an ephemeral chain.
+                 */
                 val effective = selected
                 val partner =
                     when {
@@ -238,12 +251,14 @@ class TunnelService : VpnService(), CorePlatform {
                             }
                         else -> null
                     }
-                // Aether (and Psiphon, through the same child process)
-                // runs before sing-box starts: it scans for a gateway
-                // (status shows scanning, power button cancels), then
-                // sing-box dials its loopback SOCKS5. Our own UID is
-                // excluded from the VPN in openTun, so its traffic
-                // goes direct and cannot loop into its own tunnel.
+                /**
+                 * Aether (and Psiphon, through the same child process)
+                 * runs before sing-box starts: it scans for a gateway
+                 * (status shows scanning, power button cancels), then
+                 * sing-box dials its loopback SOCKS5. Our own UID is
+                 * excluded from the VPN in openTun, so its traffic
+                 * goes direct and cannot loop into its own tunnel.
+                 */
                 var aetherPort: Int? = null
                 val needsChild =
                     Aether.isAether(effective) ||
@@ -281,8 +296,10 @@ class TunnelService : VpnService(), CorePlatform {
                 Core.startTunnel(this, this, policy, effective, profile.nodes, aetherPort)
                 running = true
                 if (policy.shareLan) {
-                    // App-owned LAN forwarder in front of the mixed
-                    // inbound (custom proxy port in Proxy mode).
+                    /*
+                     * App-owned LAN forwarder in front of the mixed
+                     * inbound (custom proxy port in Proxy mode).
+                     */
                     try {
                         LanShare.start(
                             policy,
@@ -309,10 +326,12 @@ class TunnelService : VpnService(), CorePlatform {
                         selected.id,
                     )
                 Tunnel.live.value = connected
-                // Once per connection, from the service (not the
-                // Home screen): first try 2s after connecting,
-                // up to 5 tries through the mixed inbound (the
-                // custom port in Proxy mode, 12334 in VPN mode).
+                /*
+                 * Once per connection, from the service (not the
+                 * Home screen): first try 2s after connecting,
+                 * up to 5 tries through the mixed inbound (the
+                 * custom port in Proxy mode, 12334 in VPN mode).
+                 */
                 ExitLocations.startFor(
                     connected,
                     if (proxyMode) policy.proxyPort else 12334,
@@ -352,8 +371,10 @@ class TunnelService : VpnService(), CorePlatform {
         worker.execute {
             runCatching { LanShare.stop() }
             runCatching { Core.stopTunnel() }
-            // Kill Aether on disconnect and server switch alike; a
-            // cancelled connect reports no problem.
+            /*
+             * Kill Aether on disconnect and server switch alike; a
+             * cancelled connect reports no problem.
+             */
             AetherRuntime.onTunnelStopped = null
             runCatching { AetherRuntime.stopTunnel() }
             running = false
@@ -371,9 +392,11 @@ class TunnelService : VpnService(), CorePlatform {
             finishSession("Android revoked VPN access.")
     }
 
-    // Fail before starting the core when another app already holds
-    // the chosen local proxy port, with a message that says so
-    // instead of a generic start failure.
+    /**
+     * Fail before starting the core when another app already holds
+     * the chosen local proxy port, with a message that says so
+     * instead of a generic start failure.
+     */
     private fun checkProxyPortFree(port: Int) {
         runCatching {
                 java.net.ServerSocket(
@@ -446,10 +469,12 @@ class TunnelService : VpnService(), CorePlatform {
                 options.inet4RouteRange.forEach { builder.addRoute(it.address, it.prefix) }
                 options.inet6RouteRange.forEach { builder.addRoute(it.address, it.prefix) }
             }
-            // Anti-loop: our own app (and therefore the Aether child
-            // process, which shares our UID) never enters the VPN —
-            // excluded explicitly below, and simply not allowed in
-            // "only" mode — so Aether's gateway traffic goes direct.
+            /**
+             * Anti-loop: our own app (and therefore the Aether child
+             * process, which shares our UID) never enters the VPN —
+             * excluded explicitly below, and simply not allowed in
+             * "only" mode — so Aether's gateway traffic goes direct.
+             */
             val selected = policy.packages - packageName
             when (policy.mode) {
                 "only" -> {

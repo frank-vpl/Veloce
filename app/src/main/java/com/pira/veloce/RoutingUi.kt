@@ -1,5 +1,7 @@
-// Custom routing rules editor and the LAN sharing card, shown on
-// the Routing screen.
+/**
+ * Custom routing rules editor and the LAN sharing card, shown on
+ * the Routing screen.
+ */
 package com.pira.veloce
 
 import android.graphics.Bitmap
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 
+/** Editor card for the custom routing rules. */
 @Composable
 fun CustomRulesCard(policy: Policy, onChange: (Policy) -> Unit) {
     var editing by remember { mutableStateOf<CustomRule?>(null) }
@@ -262,6 +265,7 @@ private fun RuleDialog(
     )
 }
 
+/** LAN/Wi-Fi sharing settings card. */
 @Composable
 fun LanShareCard(policy: Policy, onChange: (Policy) -> Unit) {
     val ctx = LocalContext.current

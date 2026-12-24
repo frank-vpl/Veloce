@@ -12,6 +12,7 @@ from pathlib import Path
 
 
 def groups(version):
+    """Download asset groups for the release notes table."""
     return [
         (
             "Android",
@@ -42,6 +43,7 @@ Full changelog: https://github.com/{repo}/blob/main/CHANGELOG.md
 
 
 def highlights(version):
+    """The CHANGELOG section for [version], as Markdown."""
     candidates = [Path("CHANGELOG.md"), Path(__file__).resolve().parent.parent / "CHANGELOG.md"]
     text = next(c for c in candidates if c.exists()).read_text(encoding="utf-8")
     match = re.search(
@@ -57,6 +59,7 @@ def highlights(version):
 
 
 def row(repo, version, label, color, logo, asset):
+    """One downloads-table row: badge link plus download counter."""
     url = f"https://github.com/{repo}/releases/download/v{version}/{asset}"
     badge = f"https://img.shields.io/badge/{label}-{color}?logo={logo}"
     count = (
@@ -70,6 +73,7 @@ def row(repo, version, label, color, logo, asset):
 
 
 def main():
+    """Print the release notes for <version> <owner/repo>."""
     version, repo = sys.argv[1].lstrip("v"), sys.argv[2]
     lines = [
         "# Highlights",

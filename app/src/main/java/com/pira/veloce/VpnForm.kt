@@ -1,8 +1,10 @@
-// VPN endpoint profile form: WireGuard, OpenConnect, OpenVPN,
-// IKEv2, SSTP, custom MASQUE and Tailscale. The same form adds a
-// profile (Add servers → VPN) and edits one (the pencil on its
-// server row), prefilled with every setting. All seven protocols
-// run as endpoints in the bundled sing-box (Hiddify) core.
+/**
+ * VPN endpoint profile form: WireGuard, OpenConnect, OpenVPN,
+ * IKEv2, SSTP, custom MASQUE and Tailscale. The same form adds a
+ * profile (Add servers → VPN) and edits one (the pencil on its
+ * server row), prefilled with every setting. All seven protocols
+ * run as endpoints in the bundled sing-box (Hiddify) core.
+ */
 package com.pira.veloce
 
 import androidx.compose.foundation.*
@@ -170,6 +172,7 @@ private fun VpnToggle(
     }
 }
 
+/** The VPN endpoint profile form fields (file header). */
 @Composable
 fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -566,8 +569,10 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
     }
 }
 
-// Edit dialog opened by the pencil on a VPN endpoint
-// server row: every setting prefilled, id and selection preserved.
+/**
+ * Edit dialog opened by the pencil on a VPN endpoint
+ * server row: every setting prefilled, id and selection preserved.
+ */
 @Composable
 fun VpnDialog(
     busy: Boolean,
@@ -634,10 +639,12 @@ fun VpnDialog(
     }
 }
 
-// Connect-time prompt for an OpenVPN profile that has no saved
-// username/password yet (the usual auth-user-pass .ovpn import).
-// Saving keeps every other imported field; the credentials stay
-// editable later from the pencil on the server row.
+/**
+ * Connect-time prompt for an OpenVPN profile that has no saved
+ * username/password yet (the usual auth-user-pass .ovpn import).
+ * Saving keeps every other imported field; the credentials stay
+ * editable later from the pencil on the server row.
+ */
 @Composable
 fun OpenVpnCredentialsDialog(
     node: Node,

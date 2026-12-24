@@ -1,19 +1,21 @@
-// Psiphon profiles and proxy chaining. Psiphon itself is the official
-// psiphon-tunnel-core (Psiphon-Labs, GPL-3.0): it ships as
-// libpsiphon.so beside the Aether core (same pinned, SHA-256-verified
-// Aether v2.5.0 archives) and the Aether core drives it as a child
-// process, serving loopback SOCKS5 that sing-box dials — exactly like
-// an Aether profile. The one direction that needs no child process,
-// Psiphon after a sing-box server, uses the sing-box (Hiddify) core's
-// own psiphon outbound with the chosen server as its detour, so
-// Psiphon dials its servers through that server.
-//
-// Modes (traffic order, exit last):
-//   alone             -> Psiphon
-//   server-after      -> Psiphon -> chosen sing-box server (any protocol)
-//   psiphon-after     -> chosen sing-box server -> Psiphon
-//   aether-after      -> Psiphon -> Aether (WARP)
-//   psiphon-aether    -> Aether (WARP) -> Psiphon
+/**
+ * Psiphon profiles and proxy chaining. Psiphon itself is the official
+ * psiphon-tunnel-core (Psiphon-Labs, GPL-3.0): it ships as
+ * libpsiphon.so beside the Aether core (same pinned, SHA-256-verified
+ * Aether v2.5.0 archives) and the Aether core drives it as a child
+ * process, serving loopback SOCKS5 that sing-box dials — exactly like
+ * an Aether profile. The one direction that needs no child process,
+ * Psiphon after a sing-box server, uses the sing-box (Hiddify) core's
+ * own psiphon outbound with the chosen server as its detour, so
+ * Psiphon dials its servers through that server.
+ *
+ * Modes (traffic order, exit last):
+ *   alone             -> Psiphon
+ *   server-after      -> Psiphon -> chosen sing-box server (any protocol)
+ *   psiphon-after     -> chosen sing-box server -> Psiphon
+ *   aether-after      -> Psiphon -> Aether (WARP)
+ *   psiphon-aether    -> Aether (WARP) -> Psiphon
+ */
 package com.pira.veloce
 
 import android.content.Context
@@ -21,6 +23,7 @@ import java.io.File
 import java.util.UUID
 import org.json.JSONObject
 
+/** Saved settings of one Psiphon profile. */
 data class PsiphonSettings(
     val mode: String = "alone",
     val region: String = "", // "" = Psiphon chooses; else ISO country, e.g. DE
@@ -39,9 +42,11 @@ data class PsiphonSettings(
     val needsServer get() = mode in setOf("server-after", "psiphon-after")
     val needsAether get() = mode in setOf("aether-after", "psiphon-aether")
 
-    // Modes whose final exit is the child process's SOCKS5 port, so a
-    // delay probe can measure straight through that port. The two
-    // server-chain modes exit through sing-box instead.
+    /**
+     * Modes whose final exit is the child process's SOCKS5 port, so a
+     * delay probe can measure straight through that port. The two
+     * server-chain modes exit through sing-box instead.
+     */
     val exitsViaChild get() = mode in setOf("alone", "aether-after", "psiphon-aether")
 
     companion object {
@@ -60,14 +65,17 @@ data class PsiphonSettings(
     }
 }
 
+/** Builds Psiphon nodes/outbounds and validates their settings. */
 object Psiphon {
     const val VERSION = "2.0.44"
     val MODES =
         listOf("alone", "server-after", "psiphon-after", "aether-after", "psiphon-aether")
 
-    // Psiphon egress countries offered in the exit-country select box
-    // (ISO 3166-1 alpha-2; "" = Automatic, Psiphon chooses). The stored
-    // value stays the ISO code; names are localized at display time.
+    /**
+     * Psiphon egress countries offered in the exit-country select box
+     * (ISO 3166-1 alpha-2; "" = Automatic, Psiphon chooses). The stored
+     * value stays the ISO code; names are localized at display time.
+     */
     val EGRESS_COUNTRIES =
         listOf(
             "AT", "AU", "BE", "BG", "BR", "CA", "CH", "CZ", "DE", "DK",
@@ -124,19 +132,23 @@ object Psiphon {
         return ""
     }
 
-    // A partner for the server-chain modes: any sing-box server the app
-    // supports (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC,
-    // WireGuard/OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale endpoints, …), never another
-    // Aether/Psiphon profile or a native full config.
+    /**
+     * A partner for the server-chain modes: any sing-box server the app
+     * supports (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC,
+     * WireGuard/OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale endpoints, …), never another
+     * Aether/Psiphon profile or a native full config.
+     */
     fun isServerPartner(node: Node): Boolean =
         node.kind !in setOf("aether", "psiphon", "tor", "native", "selector", "urltest", "direct", "block", "dns", "")
 
     fun binary(c: Context): File =
         File(c.applicationInfo.nativeLibraryDir, "libpsiphon.so")
 
-    // Translated-message key explaining why Psiphon cannot run, or "".
-    // Psiphon-after-server needs no child process (the sing-box core's
-    // psiphon outbound), so it also works where no helper binary ships.
+    /**
+     * Translated-message key explaining why Psiphon cannot run, or "".
+     * Psiphon-after-server needs no child process (the sing-box core's
+     * psiphon outbound), so it also works where no helper binary ships.
+     */
     fun unavailableReason(c: Context, settings: PsiphonSettings): String =
         when {
             settings.mode == "psiphon-after" -> ""
@@ -147,11 +159,13 @@ object Psiphon {
             else -> ""
         }
 
-    // Child-process arguments for the Aether core driving Psiphon.
-    // [bindPort] is the main SOCKS5 port, [psiphonPort] the Psiphon
-    // proxy port for the Aether chain modes; the returned port is the
-    // one sing-box should dial (the final exit). [partner] supplies the
-    // Aether settings for the Aether chain modes.
+    /**
+     * Child-process arguments for the Aether core driving Psiphon.
+     * [bindPort] is the main SOCKS5 port, [psiphonPort] the Psiphon
+     * proxy port for the Aether chain modes; the returned port is the
+     * one sing-box should dial (the final exit). [partner] supplies the
+     * Aether settings for the Aether chain modes.
+     */
     fun childArgs(
         c: Context,
         settings: PsiphonSettings,
@@ -194,9 +208,11 @@ object Psiphon {
         }
     }
 
-    // The sing-box psiphon outbound for Psiphon-after-server: Psiphon
-    // dials its servers through the chosen server (detour), so traffic
-    // exits through Psiphon even when Psiphon itself is filtered.
+    /**
+     * The sing-box psiphon outbound for Psiphon-after-server: Psiphon
+     * dials its servers through the chosen server (detour), so traffic
+     * exits through Psiphon even when Psiphon itself is filtered.
+     */
     fun outbound(settings: PsiphonSettings, tag: String, partnerId: String): JSONObject {
         val out =
             JSONObject()

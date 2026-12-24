@@ -1,11 +1,13 @@
-// LAN/Wi-Fi sharing: an app-owned TCP forwarder in front of the
-// core's mixed (SOCKS5 + HTTP) inbound, so sharing can offer a
-// protocol choice (mixed/socks/http), a bind address (LAN only or
-// all interfaces), a custom port and optional username/password
-// authentication. With auth on, SOCKS5 clients must pass the
-// username/password handshake and HTTP clients must send
-// Proxy-Authorization; both are checked here and the connection is
-// then relayed to the core without credentials.
+/**
+ * LAN/Wi-Fi sharing: an app-owned TCP forwarder in front of the
+ * core's mixed (SOCKS5 + HTTP) inbound, so sharing can offer a
+ * protocol choice (mixed/socks/http), a bind address (LAN only or
+ * all interfaces), a custom port and optional username/password
+ * authentication. With auth on, SOCKS5 clients must pass the
+ * username/password handshake and HTTP clients must send
+ * Proxy-Authorization; both are checked here and the connection is
+ * then relayed to the core without credentials.
+ */
 package com.pira.veloce
 
 import android.util.Base64
@@ -19,6 +21,7 @@ import java.net.URLEncoder
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** The LAN/Wi-Fi sharing forwarder (see the file header). */
 object LanShare {
     @Volatile private var server: ServerSocket? = null
     @Volatile private var thread: Thread? = null
@@ -29,8 +32,10 @@ object LanShare {
 
     val active: Boolean get() = running.get()
 
-    // Throws when the port cannot be bound, so the caller can
-    // surface a clear error instead of claiming sharing is on.
+    /**
+     * Throws when the port cannot be bound, so the caller can
+     * surface a clear error instead of claiming sharing is on.
+     */
     @Synchronized
     fun start(policy: Policy, upstreamPort: Int, lanAddress: String?) {
         stop()
@@ -98,8 +103,10 @@ object LanShare {
             }
             if (policy.lanAuth && socks) {
                 if (!socksAuth(input, output, policy)) return
-                // The greeting was consumed, so the upstream needs
-                // its own no-auth greeting before the request.
+                /*
+                 * The greeting was consumed, so the upstream needs
+                 * its own no-auth greeting before the request.
+                 */
                 relay(client, input, output, upstreamPort, socks = true)
             } else if (policy.lanAuth) {
                 val head = httpAuth(input, output, policy) ?: return
@@ -114,8 +121,10 @@ object LanShare {
         }
     }
 
-    // SOCKS5 username/password (RFC 1929). Consumes the greeting
-    // and auth sub-negotiation; the request itself is relayed.
+    /**
+     * SOCKS5 username/password (RFC 1929). Consumes the greeting
+     * and auth sub-negotiation; the request itself is relayed.
+     */
     private fun socksAuth(
         input: InputStream,
         output: OutputStream,
@@ -151,9 +160,11 @@ object LanShare {
         return ok
     }
 
-    // HTTP proxy auth: reads the request head and checks
-    // Proxy-Authorization; returns the head to replay upstream,
-    // or null after answering 407.
+    /**
+     * HTTP proxy auth: reads the request head and checks
+     * Proxy-Authorization; returns the head to replay upstream,
+     * or null after answering 407.
+     */
     private fun httpAuth(
         input: InputStream,
         output: OutputStream,
@@ -227,8 +238,10 @@ object LanShare {
             val upIn = upstream.getInputStream()
             val upOut = upstream.getOutputStream()
             if (socks) {
-                // Greet the core's mixed inbound without auth; the
-                // client's own request follows from its stream.
+                /*
+                 * Greet the core's mixed inbound without auth; the
+                 * client's own request follows from its stream.
+                 */
                 upOut.write(byteArrayOf(0x05, 0x01, 0x00))
                 upOut.flush()
                 val reply = ByteArray(2)

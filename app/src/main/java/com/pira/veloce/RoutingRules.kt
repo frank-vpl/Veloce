@@ -1,13 +1,16 @@
-// User-defined routing rules. Rules are evaluated top to bottom;
-// the first enabled rule that matches decides proxy, direct or
-// block. They are sent to the core in its route-rule settings,
-// ahead of the built-in region rule.
+/**
+ * User-defined routing rules. Rules are evaluated top to bottom;
+ * the first enabled rule that matches decides proxy, direct or
+ * block. They are sent to the core in its route-rule settings,
+ * ahead of the built-in region rule.
+ */
 package com.pira.veloce
 
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** One user-defined routing rule (see the file header). */
 data class CustomRule(
     val id: String = UUID.randomUUID().toString(),
     val name: String = "",
@@ -69,6 +72,7 @@ data class CustomRule(
     }
 }
 
+/** Validates rules and renders them for the core. */
 object RoutingRules {
     fun csv(value: String): List<String> =
         value.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
@@ -147,12 +151,14 @@ object RoutingRules {
             .removePrefix("*.")
             .removePrefix(".")
 
-    // One rule in the core's route-rule settings format: exactly the
-    // proto3 JSON fields of the core's RouteRule (route_rule.proto).
-    // Anything else breaks start: network is an enum string, not an
-    // array, single ports ride in port_range, and plural aliases are
-    // not fields (v1.0.30 sent all three wrong shapes, so a custom
-    // rule could stop every config from starting).
+    /**
+     * One rule in the core's route-rule settings format: exactly the
+     * proto3 JSON fields of the core's RouteRule (route_rule.proto).
+     * Anything else breaks start: network is an enum string, not an
+     * array, single ports ride in port_range, and plural aliases are
+     * not fields (v1.0.30 sent all three wrong shapes, so a custom
+     * rule could stop every config from starting).
+     */
     fun coreRule(rule: CustomRule, order: Int): JSONObject {
         val out =
             JSONObject()

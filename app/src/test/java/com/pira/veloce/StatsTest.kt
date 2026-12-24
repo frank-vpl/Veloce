@@ -1,3 +1,6 @@
+/**
+ * Unit tests for traffic formatting and session accounting.
+ */
 package com.pira.veloce
 
 import org.junit.Assert.assertEquals

@@ -1,5 +1,7 @@
-// Delete-this-config button for the pencil edit dialogs (manual,
-// VPN, Aether and Psiphon profiles), with a confirmation dialog.
+/**
+ * Delete-this-config button for the pencil edit dialogs (manual,
+ * VPN, Aether and Psiphon profiles), with a confirmation dialog.
+ */
 package com.pira.veloce
 
 import androidx.compose.foundation.BorderStroke
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/** Delete button with confirmation, for the edit dialogs. */
 @Composable
 fun DeleteConfigButton(name: String, enabled: Boolean, delete: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }

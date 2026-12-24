@@ -1,21 +1,24 @@
-// WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
-// Tailscale profiles. These protocols run as endpoints inside the
-// bundled sing-box (Hiddify) core (wireguard, openconnect,
-// openvpn-client, ikev2-client, sstp-client, masque-client and
-// tailscale endpoint types; the 6.2.1 core is built with
-// with_sstp, with_masque and with_tailscale), on every ABI the
-// core ships for — no extra binary is bundled. This file owns the
-// form settings, validation, endpoint JSON building and the profile
-// file parsers (.ovpn, strongSwan .sswan, Apple .mobileconfig and
-// AnyConnect XML) that the File/Text import auto-detects by content.
-// Credentials only ever live in the encrypted profile vault; nothing
-// here logs or prints them.
+/**
+ * WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
+ * Tailscale profiles. These protocols run as endpoints inside the
+ * bundled sing-box (Hiddify) core (wireguard, openconnect,
+ * openvpn-client, ikev2-client, sstp-client, masque-client and
+ * tailscale endpoint types; the 6.2.1 core is built with
+ * with_sstp, with_masque and with_tailscale), on every ABI the
+ * core ships for — no extra binary is bundled. This file owns the
+ * form settings, validation, endpoint JSON building and the profile
+ * file parsers (.ovpn, strongSwan .sswan, Apple .mobileconfig and
+ * AnyConnect XML) that the File/Text import auto-detects by content.
+ * Credentials only ever live in the encrypted profile vault; nothing
+ * here logs or prints them.
+ */
 package com.pira.veloce
 
 import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Saved settings of one VPN endpoint profile. */
 data class VpnSettings(
     val protocol: String = "openconnect", // wireguard | openconnect | openvpn-client | ikev2-client | sstp-client | masque-client | tailscale
     val server: String = "",
@@ -34,8 +37,10 @@ data class VpnSettings(
     val tlsKey: String = "", // OpenVPN tls-auth / tls-crypt key (optional)
     val tlsKeyType: String = "tls_crypt", // tls_auth | tls_crypt | tls_crypt_v2
     val tlsKeyDirection: String = "", // tls-auth key direction: "" | client | server
-    // OpenVPN data ciphers, colon-separated (optional). This is the
-    // TLS-mode data_ciphers list, never the static_key-only cipher.
+    /**
+     * OpenVPN data ciphers, colon-separated (optional). This is the
+     * TLS-mode data_ciphers list, never the static_key-only cipher.
+     */
     val cipher: String = "",
     val cipherFallback: String = "", // OpenVPN data_ciphers_fallback
     val explicitExitNotify: Int = 0, // OpenVPN explicit-exit-notify
@@ -73,6 +78,7 @@ data class VpnSettings(
     val stateDirectory: String = "", // preserved from import; blank = app-managed
 )
 
+/** Builds endpoint JSON and imports VPN config files. */
 object VpnProfiles {
     val KINDS =
         setOf(
@@ -93,15 +99,17 @@ object VpnProfiles {
 
     fun isVpn(node: Node) = node.kind in KINDS
 
-    // WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
-    // Tailscale and Tor have no delay test in any mode: the VPN
-    // protocols are persistent sing-box endpoints, not urltest
-    // outbounds, and their ports answer neither TCP nor ICMP
-    // probes reliably; Tor has no fixed server to ping and its
-    // bootstrap makes a delay number meaningless, in every chain
-    // mode too. Every Test/ping path excludes them entirely. A
-    // node imported as raw endpoint/endpoint JSON may carry
-    // another kind, so the wrapped type counts too.
+    /**
+     * WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
+     * Tailscale and Tor have no delay test in any mode: the VPN
+     * protocols are persistent sing-box endpoints, not urltest
+     * outbounds, and their ports answer neither TCP nor ICMP
+     * probes reliably; Tor has no fixed server to ping and its
+     * bootstrap makes a delay number meaningless, in every chain
+     * mode too. Every Test/ping path excludes them entirely. A
+     * node imported as raw endpoint/endpoint JSON may carry
+     * another kind, so the wrapped type counts too.
+     */
     val NO_DELAY_KINDS =
         setOf(
             "wireguard",
@@ -127,10 +135,12 @@ object VpnProfiles {
     fun isWireGuard(node: Node): Boolean =
         node.kind == "wireguard" || endpointType(node) == "wireguard"
 
-    // The pencil opens the VPN form for OpenConnect/OpenVPN/IKEv2/
-    // SSTP/MASQUE/Tailscale and
-    // for single-peer WireGuard; a multi-peer WireGuard endpoint
-    // keeps the full manual form so no peer is dropped.
+    /**
+     * The pencil opens the VPN form for OpenConnect/OpenVPN/IKEv2/
+     * SSTP/MASQUE/Tailscale and
+     * for single-peer WireGuard; a multi-peer WireGuard endpoint
+     * keeps the full manual form so no peer is dropped.
+     */
     fun editableInVpnForm(node: Node): Boolean {
         if (isVpn(node)) return true
         if (!isWireGuard(node)) return false
@@ -185,8 +195,10 @@ object VpnProfiles {
         if (s.protocol !in KINDS && s.protocol != "wireguard")
             return "Invalid VPN protocol"
         val server = s.server.trim()
-        // Tailscale has no server address: it joins a tailnet with an
-        // auth key (or the state saved from an earlier login).
+        /*
+         * Tailscale has no server address: it joins a tailnet with an
+         * auth key (or the state saved from an earlier login).
+         */
         if (s.protocol != "tailscale" &&
             (server.isEmpty() || server.any { it.isWhitespace() })
         )
@@ -339,9 +351,11 @@ object VpnProfiles {
                 out.put("peers", JSONArray().put(peer))
             }
             "openconnect" -> {
-                // The core takes an HTTPS URL; a bare host[:port][/path]
-                // gets the scheme added, an explicit port wins over the
-                // one typed in the form.
+                /**
+                 * The core takes an HTTPS URL; a bare host[:port][/path]
+                 * gets the scheme added, an explicit port wins over the
+                 * one typed in the form.
+                 */
                 val url =
                     when {
                         "://" in server -> server
@@ -368,9 +382,11 @@ object VpnProfiles {
                 if (s.network != "udp") out.put("network", s.network)
                 if (s.username.isNotBlank()) out.put("username", s.username.trim())
                 if (s.password.isNotEmpty()) out.put("password", s.password)
-                // TLS mode takes data_ciphers/data_ciphers_fallback;
-                // a bare "cipher" there is rejected by the core (it is
-                // static_key-only), which broke .ovpn import.
+                /**
+                 * TLS mode takes data_ciphers/data_ciphers_fallback;
+                 * a bare "cipher" there is rejected by the core (it is
+                 * static_key-only), which broke .ovpn import.
+                 */
                 val dataCiphers =
                     s.cipher.split(':', ',').map { it.trim() }
                         .filter { it.isNotEmpty() }.distinct()
@@ -399,8 +415,10 @@ object VpnProfiles {
                         wrap.put("direction", s.tlsKeyDirection)
                     tls.put("control_wrap", wrap)
                 }
-                // TLS mode is the core default; an (even empty) tls object
-                // is what the endpoint expects there.
+                /*
+                 * TLS mode is the core default; an (even empty) tls object
+                 * is what the endpoint expects there.
+                 */
                 out.put("tls", tls)
             }
             "ikev2-client" -> {
@@ -430,9 +448,11 @@ object VpnProfiles {
                 out.put("tls", clientTls(s))
             }
             "masque-client" -> {
-                // Custom sing-box MASQUE (CONNECT-IP over HTTP/1.1,
-                // HTTP/2 or HTTP/3) against the user's own server;
-                // this is not the Aether Cloudflare WARP profile.
+                /*
+                 * Custom sing-box MASQUE (CONNECT-IP over HTTP/1.1,
+                 * HTTP/2 or HTTP/3) against the user's own server;
+                 * this is not the Aether Cloudflare WARP profile.
+                 */
                 out.put("server", server)
                 out.put("server_port", port ?: 443)
                 if (s.username.isNotBlank()) out.put("username", s.username.trim())
@@ -477,9 +497,11 @@ object VpnProfiles {
         return out
     }
 
-    // Outbound TLS for the SSTP/MASQUE endpoints: TLS is the
-    // transport itself, so it is always enabled; the CA and client
-    // certificate fields are PEM line arrays like the core expects.
+    /**
+     * Outbound TLS for the SSTP/MASQUE endpoints: TLS is the
+     * transport itself, so it is always enabled; the CA and client
+     * certificate fields are PEM line arrays like the core expects.
+     */
     private fun clientTls(s: VpnSettings): JSONObject {
         val tls = JSONObject().put("enabled", true)
         if (s.tlsServerName.isNotBlank())
@@ -497,8 +519,10 @@ object VpnProfiles {
         val kind = ep.optString("type", node.kind)
         val tls = ep.optJSONObject("tls") ?: JSONObject()
         val wrap = tls.optJSONObject("control_wrap") ?: JSONObject()
-        // OpenVPN may carry a servers list (multi-remote .ovpn); the form
-        // edits the first remote and saving keeps only that one.
+        /**
+         * OpenVPN may carry a servers list (multi-remote .ovpn); the form
+         * edits the first remote and saving keeps only that one.
+         */
         val firstRemote = ep.optJSONArray("servers")?.optJSONObject(0)
         val peer = ep.optJSONArray("peers")?.optJSONObject(0)
         val server =
@@ -597,10 +621,12 @@ object VpnProfiles {
         return wrapped.optJSONObject("_endpoint") ?: wrapped
     }
 
-    // An OpenVPN profile imported from an auth-user-pass .ovpn (or made
-    // in the form) without credentials and without a client
-    // certificate cannot authenticate until the user types a username
-    // and password; the connect button asks for them first.
+    /**
+     * An OpenVPN profile imported from an auth-user-pass .ovpn (or made
+     * in the form) without credentials and without a client
+     * certificate cannot authenticate until the user types a username
+     * and password; the connect button asks for them first.
+     */
     fun needsCredentials(node: Node): Boolean {
         if (node.kind != "openvpn-client") return false
         val ep = endpointOf(node)
@@ -624,9 +650,11 @@ object VpnProfiles {
 
     fun passwordOf(node: Node): String = endpointOf(node).optString("password")
 
-    // Same node with username/password set on its endpoint; every
-    // other imported field (data ciphers, certificates, tls-crypt,
-    // timers) is kept exactly as imported.
+    /**
+     * Same node with username/password set on its endpoint; every
+     * other imported field (data ciphers, certificates, tls-crypt,
+     * timers) is kept exactly as imported.
+     */
     fun withCredentials(node: Node, username: String, password: String): Node {
         val wrapped = JSONObject(node.outbound)
         val ep = wrapped.optJSONObject("_endpoint") ?: wrapped
@@ -636,7 +664,7 @@ object VpnProfiles {
 
     fun endpointJson(node: Node): String = endpointOf(node).toString()
 
-    // ---- Content detection for File/Text import ----
+    /* ---- Content detection for File/Text import ---- */
 
     /** Translated label key for a detected format, or null. */
     fun detectedLabel(text: String): String? =
@@ -698,7 +726,7 @@ object VpnProfiles {
         return JSONObject().put("endpoints", JSONArray().put(endpoint)).toString()
     }
 
-    // ---- OpenVPN .ovpn ----
+    /* ---- OpenVPN .ovpn ---- */
 
     private fun openVpnEndpoint(text: String, name: String): JSONObject {
         val blocks = mutableMapOf<String, String>()
@@ -743,8 +771,10 @@ object VpnProfiles {
                 Triple(host, port, protoName(parts.getOrNull(3).orEmpty()).ifBlank { defaultProto })
             }
 
-        // External certificate files cannot be read from a picked
-        // profile; only inline blocks travel with the file.
+        /*
+         * External certificate files cannot be read from a picked
+         * profile; only inline blocks travel with the file.
+         */
         for (key in listOf("ca", "cert", "key", "tls-auth", "tls-crypt", "tls-crypt-v2", "pkcs12", "secret"))
             if (values(key).any { it.getOrNull(1).orEmpty().isNotBlank() } &&
                 blocks[key] == null
@@ -792,12 +822,14 @@ object VpnProfiles {
             return out
         }
 
-        // Data ciphers: a TLS-mode endpoint must use data_ciphers /
-        // data_ciphers_fallback. The core rejects a bare "cipher" in
-        // TLS mode (static_key only), so an .ovpn with the common
-        // "cipher AES-256-CBC" line failed to import. The negotiated
-        // list often arrives as "setenv opt data-ciphers ..." and the
-        // "cipher" line is its fallback.
+        /**
+         * Data ciphers: a TLS-mode endpoint must use data_ciphers /
+         * data_ciphers_fallback. The core rejects a bare "cipher" in
+         * TLS mode (static_key only), so an .ovpn with the common
+         * "cipher AES-256-CBC" line failed to import. The negotiated
+         * list often arrives as "setenv opt data-ciphers ..." and the
+         * "cipher" line is its fallback.
+         */
         fun optValue(key: String) =
             directives.lastOrNull {
                 it.size > 3 && it[0] == "setenv" && it[1] == "opt" && it[2] == key
@@ -916,7 +948,7 @@ object VpnProfiles {
             else -> null
         }
 
-    // ---- strongSwan .sswan (IKEv2) ----
+    /* ---- strongSwan .sswan (IKEv2) ---- */
 
     private fun strongSwanEndpoint(text: String, name: String): JSONObject {
         val json =
@@ -957,7 +989,7 @@ object VpnProfiles {
         return JSONArray(lines)
     }
 
-    // ---- Apple .mobileconfig (IKEv2) ----
+    /* ---- Apple .mobileconfig (IKEv2) ---- */
 
     private fun mobileConfigEndpoint(text: String, name: String): JSONObject {
         fun value(key: String): String {
@@ -996,7 +1028,7 @@ object VpnProfiles {
         return out
     }
 
-    // ---- AnyConnect XML profile (OpenConnect) ----
+    /* ---- AnyConnect XML profile (OpenConnect) ---- */
 
     private fun anyConnectEndpoint(text: String, name: String): JSONObject {
         fun tagValue(tag: String, within: String = text): String =

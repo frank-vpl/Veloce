@@ -1,3 +1,6 @@
+/**
+ * Unit tests for Psiphon settings, validation and chain outbounds.
+ */
 package com.pira.veloce
 
 import org.json.JSONObject
@@ -45,8 +48,10 @@ class PsiphonTest {
 
     @Test
     fun egressCountrySelectOptions() {
-        // Automatic (empty) plus the comprehensive egress list; the
-        // stored value stays the ISO code.
+        /*
+         * Automatic (empty) plus the comprehensive egress list; the
+         * stored value stays the ISO code.
+         */
         assertEquals("", PsiphonSettings().region)
         assertEquals("", Psiphon.error(PsiphonSettings(region = "")))
         val codes = Psiphon.EGRESS_COUNTRIES
@@ -63,9 +68,11 @@ class PsiphonTest {
     @Test
     fun appearanceSettingsDoNotTouchTunnel() {
         val base = Policy()
-        // Theme, language, accent, motion, update checks and
-        // delay-test options apply live while connected, with no
-        // reconnect.
+        /*
+         * Theme, language, accent, motion, update checks and
+         * delay-test options apply live while connected, with no
+         * reconnect.
+         */
         assertTrue(base.tunnelConfigEquals(base.copy(theme = "light")))
         assertTrue(base.tunnelConfigEquals(base.copy(language = "fa")))
         assertTrue(base.tunnelConfigEquals(base.copy(accent = 2, motion = false)))
@@ -75,8 +82,10 @@ class PsiphonTest {
                 base.copy(testType = "tcp", probeTimeout = 3, warmDelay = true)
             )
         )
-        // Tunnel-affecting changes reconnect seamlessly instead of
-        // asking for a manual disconnect.
+        /*
+         * Tunnel-affecting changes reconnect seamlessly instead of
+         * asking for a manual disconnect.
+         */
         assertFalse(base.tunnelConfigEquals(base.copy(dns = "tcp://1.1.1.1")))
         assertFalse(base.tunnelConfigEquals(base.copy(mtu = 1400)))
         assertFalse(base.tunnelConfigEquals(base.copy(mode = "except")))
@@ -90,8 +99,10 @@ class PsiphonTest {
         val p = Policy(theme = "light")
         val read = Policy.read(p.json())
         assertEquals("light", read.theme)
-        // Older profiles have no theme field (dark), and the removed
-        // connect-time Psiphon chain fields are simply ignored.
+        /**
+         * Older profiles have no theme field (dark), and the removed
+         * connect-time Psiphon chain fields are simply ignored.
+         */
         val old =
             p.json().apply {
                 remove("theme")

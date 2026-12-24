@@ -1,4 +1,8 @@
-// Built-in catalog of public subscriptions and resources.
+/**
+ * Built-in catalog of public subscriptions and resources.
+ * It resolves the core's outbound/endpoint JSON schema for the
+ * manual profile editor, with a built-in schema as fallback.
+ */
 package com.pira.veloce
 
 import org.json.JSONArray
@@ -198,8 +202,10 @@ class Catalog(given: JSONObject) {
                 "address",
                 "auth_str",
                 "congestion_control", "peers", "address", "auth_key", "hostname", "obfs_mode", "obfs_host", "plugin", "plugin_opts", "hop_interval", "server_ports", "idle_session_timeout", "min_idle_session",
-                // VPN manual-form fields (WireGuard, OpenConnect,
-                // OpenVPN, IKEv2, SSTP, MASQUE, Tailscale)
+                /*
+                 * VPN manual-form fields (WireGuard, OpenConnect,
+                 * OpenVPN, IKEv2, SSTP, MASQUE, Tailscale)
+                 */
                 "mtu", "listen_port", "reserved", "flavor", "auth_group", "cookie",
                 "host", "identity", "auth_methods", "mppe", "path", "headers",
                 "disable_version_fallback", "advertise_routes", "control_url",
@@ -292,12 +298,14 @@ private fun builtinSchema(): JSONObject {
         .put("Endpoint", JSONObject().put("oneOf", JSONArray(endpoints))))
 }
 
+/** A copy of this object with [key] set, or removed when null. */
 fun JSONObject.changed(key: String, value: Any?): JSONObject {
     val result = JSONObject(toString())
     if (value == null) result.remove(key) else result.put(key, value)
     return result
 }
 
+/** Turn a schema field name (snake_case) into a readable label. */
 fun String.friendly(): String =
     split('_').joinToString(" ") {
         when (it.lowercase()) {

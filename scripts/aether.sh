@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# ---------------------------------------------------------------------------
 # Downloads the pinned Aether core (CluvexStudio/Aether v2.5.0,
 # AGPL-3.0) Android binaries, verifies each archive against the
 # SHA-256 published with the upstream release, and installs the
@@ -11,6 +12,7 @@
 # native-library packaging extracts all at install time. There is no upstream 32-bit x86
 # Android binary, so the x86 split ships without Aether/Psiphon and
 # the app disables them there.
+# ---------------------------------------------------------------------------
 set -euo pipefail
 cd "$(dirname "$0")/.."
 AETHER_VERSION="${AETHER_VERSION:-v2.5.0}"

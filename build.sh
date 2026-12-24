@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# Downloads the pinned sing-box (Hiddify) and Aether cores and builds the app.
+# ---------------------------------------------------------------------------
+# Downloads the pinned sing-box (Hiddify) core (unless already
+# present, or UPDATE_CORE=1), then the Aether/Psiphon/Tor
+# native libraries (scripts/aether.sh, scripts/tor.sh), runs
+# the unit tests and builds a debug APK.
+# With --native-only it stops after the native libraries.
+# ---------------------------------------------------------------------------
 set -euo pipefail
 cd "$(dirname "$0")"
 HIDDIFY_CORE_VERSION="${HIDDIFY_CORE_VERSION:-v6.2.1}"

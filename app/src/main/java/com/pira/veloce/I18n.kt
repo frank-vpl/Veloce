@@ -1,4 +1,8 @@
-// App languages: English, Persian, Arabic, Chinese, Russian, German, Turkish.
+/**
+ * App languages: English, Persian, Arabic, Chinese, Russian,
+ * German and Turkish. The string tables live here; tr() looks a
+ * UI string up by its English text and falls back to English.
+ */
 package com.pira.veloce
 
 import android.content.Context
@@ -11,13 +15,17 @@ import androidx.compose.ui.unit.LayoutDirection
 fun vazirmatn(context: Context): FontFamily =
     FontFamily(Typeface.createFromAsset(context.assets, "Vazirmatn-Regular.ttf"))
 
-// All country flags, bundled offline from Hiddify's Emoji font
-// (assets/flags/Emoji.ttf, Iran as the lion and sun).
+/**
+ * All country flags, bundled offline from Hiddify's Emoji font
+ * (assets/flags/Emoji.ttf, Iran as the lion and sun).
+ */
 fun flagFont(context: Context): FontFamily =
     FontFamily(Typeface.createFromAsset(context.assets, "flags/Emoji.ttf"))
 
+/** One app language: code, its own label, and RTL or not. */
 data class Lang(val code: String, val label: String, val rtl: Boolean)
 
+/** Every language the app ships, English first (the fallback). */
 val Languages =
     listOf(
         Lang("en", "English", false),
@@ -29,10 +37,13 @@ val Languages =
         Lang("tr", "Türkçe", false),
     )
 
+/** The Lang for [code], falling back to English. */
 fun langOf(code: String) = Languages.firstOrNull { it.code == code } ?: Languages[0]
 
+/** Layout direction for [code]: RTL for Persian/Arabic. */
 fun directionOf(code: String) = if (langOf(code).rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
+/** The current UI language code, provided by the app root. */
 val LocalLang = staticCompositionLocalOf { "en" }
 
 // UI strings by English source text. Missing entries fall back to English.
@@ -4696,14 +4707,17 @@ private val Strings: Map<String, Map<String, String>> =
             ),
     )
 
+/** Translate [text] into [lang]; untranslated text stays English. */
 fun tr(lang: String, text: String): String = Strings[lang]?.get(text) ?: text
 
 // Field labels may carry a trailing " *" marking schema requirements.
 fun trLabel(lang: String, text: String): String =
     if (text.endsWith(" *")) tr(lang, text.dropLast(2)) + " *" else tr(lang, text)
 
-// Messages built in the view model or service, with counts or names embedded.
-// Exact strings translate whole; known templates translate around the values.
+/**
+ * Messages built in the view model or service, with counts or names embedded.
+ * Exact strings translate whole; known templates translate around the values.
+ */
 fun trMessage(lang: String, text: String): String {
     val exact = tr(lang, text)
     if (exact != text) return exact

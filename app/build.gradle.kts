@@ -1,3 +1,10 @@
+/**
+ * App module build script: Android/Kotlin/Compose setup,
+ * ABI splits, release shrinking and the optional signing
+ * config (from VELOCE_KEYSTORE / VELOCE_STORE_PASSWORD).
+ * Version code/name come from Gradle properties so CI and
+ * tools/release.py can stamp a release without editing code.
+ */
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -42,8 +49,10 @@ android {
     }
     packaging {
         jniLibs {
-            // Like hiddify-app: store the Go core compressed in the APK;
-            // Android extracts it at install. Much smaller download.
+            /*
+             * Like hiddify-app: store the Go core compressed in the APK;
+             * Android extracts it at install. Much smaller download.
+             */
             useLegacyPackaging = true
         }
     }

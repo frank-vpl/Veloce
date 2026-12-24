@@ -1,4 +1,8 @@
-// Home screen: connection button, status and selected server.
+/**
+ * Home screen: connection button, status and selected server.
+ * Also holds the small formatting helpers (clock, byte counts)
+ * shared by the status cards.
+ */
 package com.pira.veloce
 
 import android.net.TrafficStats
@@ -30,6 +34,7 @@ import java.util.Locale
 import kotlin.math.*
 import kotlinx.coroutines.delay
 
+/** The Home screen (see the file header). */
 @Composable
 fun Home(
     p: Profile,
@@ -56,16 +61,18 @@ fun Home(
             delay(1000)
         }
     }
-    // Exit location of the live connection, shown as flag +
-    // city/country on the selected-server card. It lives in the
-    // session state (Tunnel.live), filled in once per connection
-    // by the tunnel service, so it stays put across tab switches,
-    // the server list and background/foreground with no refetch
-    // and no globe flash; it clears on disconnect and on
-    // server/profile/chain/mode changes, which reconnect. The id
-    // check is a last guard against showing a previous server's
-    // exit. Until the lookup answers (or if all tries fail) only
-    // the globe icon shows.
+    /**
+     * Exit location of the live connection, shown as flag +
+     * city/country on the selected-server card. It lives in the
+     * session state (Tunnel.live), filled in once per connection
+     * by the tunnel service, so it stays put across tab switches,
+     * the server list and background/foreground with no refetch
+     * and no globe flash; it clears on disconnect and on
+     * server/profile/chain/mode changes, which reconnect. The id
+     * check is a last guard against showing a previous server's
+     * exit. Until the lookup answers (or if all tries fail) only
+     * the globe icon shows.
+     */
     val exit = session.exit?.takeIf { active && session.id == node?.id }
     val status =
         when (phase) {
@@ -513,10 +520,13 @@ private fun Counter(icon: ImageVector, label: String, amount: String, col: Color
     }
 }
 
+/** Format a duration in seconds as HH:MM:SS. */
 fun clock(s: Long) = String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
 
+/** Counter increase since [before], or -1 when unknown. */
 fun delta(now: Long, before: Long) = if (now < 0 || before < 0) -1L else max(0L, now - before)
 
+/** Human-readable byte count (B/KB/MB/GB). */
 fun bytes(n: Long): String {
     if (n < 0) return "—"
     val i =

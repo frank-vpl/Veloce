@@ -1,3 +1,6 @@
+/**
+ * Unit tests for the once-per-connection exit-location lookup.
+ */
 package com.pira.veloce
 
 import org.junit.Assert.*
@@ -8,10 +11,12 @@ class ExitLocationTest {
         ExitLocation("192.0.2.1", "Germany", "DE", "Berlin", "Berlin")
     private val key = ExitConnectionKey("node-1", started = 1_000L)
 
-    // The lookup is started once per connection by the service;
-    // a UI remount (tab switch, server list, foreground) asking
-    // again for the same connection must not refetch, while a
-    // reconnect (new connect time) or another server must.
+    /**
+     * The lookup is started once per connection by the service;
+     * a UI remount (tab switch, server list, foreground) asking
+     * again for the same connection must not refetch, while a
+     * reconnect (new connect time) or another server must.
+     */
     @Test
     fun lookupStartsOncePerConnection() {
         val tracker = ExitLookupTracker()
@@ -31,8 +36,10 @@ class ExitLocationTest {
         assertTrue(tracker.begin(key))
         tracker.clear()
         assertFalse(tracker.isCurrent(key))
-        // A fetch that returns after disconnect publishes nothing
-        // and does not keep retrying.
+        /**
+         * A fetch that returns after disconnect publishes nothing
+         * and does not keep retrying.
+         */
         var fetches = 0
         var published: ExitLocation? = null
         val done =
@@ -52,8 +59,10 @@ class ExitLocationTest {
         assertFalse(done)
         assertEquals(0, fetches)
         assertNull(published)
-        // Clearing a different (older) key must not cancel the
-        // connection that replaced it.
+        /**
+         * Clearing a different (older) key must not cancel the
+         * connection that replaced it.
+         */
         val next = key.copy(started = 3_000L)
         assertTrue(tracker.begin(next))
         tracker.clear(key)
@@ -69,8 +78,10 @@ class ExitLocationTest {
             ExitLocations.runLookup(
                 key = key,
                 fetch = {
-                    // The user switches server while this fetch is
-                    // in flight; its result belongs to the old exit.
+                    /*
+                     * The user switches server while this fetch is
+                     * in flight; its result belongs to the old exit.
+                     */
                     tracker.begin(key.copy(nodeId = "node-2", started = 2_000L))
                     berlin
                 },
@@ -85,9 +96,11 @@ class ExitLocationTest {
         assertNull(published)
     }
 
-    // New-connection behavior is unchanged: first try 2s after
-    // connecting, then the spaced retries, stopping at the first
-    // answer; five failures publish nothing (globe only).
+    /**
+     * New-connection behavior is unchanged: first try 2s after
+     * connecting, then the spaced retries, stopping at the first
+     * answer; five failures publish nothing (globe only).
+     */
     @Test
     fun scheduleRetriesFiveTimesAndStopsAtFirstAnswer() {
         val tracker = ExitLookupTracker()
@@ -137,9 +150,11 @@ class ExitLocationTest {
         )
     }
 
-    // The flag lives in the session, not in a screen: a fresh
-    // session (disconnect, starting, a new connection) has no
-    // exit, and publishing only fills the connected session.
+    /**
+     * The flag lives in the session, not in a screen: a fresh
+     * session (disconnect, starting, a new connection) has no
+     * exit, and publishing only fills the connected session.
+     */
     @Test
     fun exitLivesInSessionAndClearsWithIt() {
         assertNull(Session().exit)

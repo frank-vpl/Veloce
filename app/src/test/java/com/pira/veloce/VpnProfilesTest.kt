@@ -1,3 +1,7 @@
+/**
+ * Unit tests for VPN endpoint profiles and config-file import
+ * (OpenVPN, IKEv2, OpenConnect, Tor bridges and friends).
+ */
 package com.pira.veloce
 
 import org.json.JSONObject
@@ -36,8 +40,10 @@ class VpnProfilesTest {
         assertEquals("Home", endpoint.getString("tag"))
         assertEquals("vpn.example.com", endpoint.getString("server"))
         assertEquals(1194, endpoint.getInt("server_port"))
-        // TLS mode: no bare "cipher" (the core rejects it there);
-        // the cipher line becomes data_ciphers + fallback.
+        /*
+         * TLS mode: no bare "cipher" (the core rejects it there);
+         * the cipher line becomes data_ciphers + fallback.
+         */
         assertFalse(endpoint.has("cipher"))
         assertEquals(
             "AES-256-GCM",
@@ -66,9 +72,11 @@ class VpnProfilesTest {
         assertEquals("pass1", endpoint.getString("password"))
     }
 
-    // The common provider .ovpn shape: auth-user-pass with no saved
-    // credentials, no client certificate, a legacy cipher line and
-    // the negotiated list in setenv opt. Documentation values only.
+    /**
+     * The common provider .ovpn shape: auth-user-pass with no saved
+     * credentials, no client certificate, a legacy cipher line and
+     * the negotiated list in setenv opt. Documentation values only.
+     */
     private fun providerOvpn(proto: String) =
         """
         client
@@ -114,9 +122,11 @@ class VpnProfilesTest {
             // No credentials in the file, and none invented.
             assertFalse(endpoint.has("username"))
             assertFalse(endpoint.has("password"))
-            // The legacy cipher line must not reach the core as a
-            // TLS-mode "cipher"; the setenv list is data_ciphers and
-            // the cipher line is the fallback.
+            /*
+             * The legacy cipher line must not reach the core as a
+             * TLS-mode "cipher"; the setenv list is data_ciphers and
+             * the cipher line is the fallback.
+             */
             assertFalse(endpoint.has("cipher"))
             val ciphers = endpoint.getJSONArray("data_ciphers")
             assertEquals(7, ciphers.length())
@@ -134,9 +144,11 @@ class VpnProfilesTest {
                 tls.getJSONObject("control_wrap").getString("type"),
             )
 
-            // Connect asks for credentials; saving them keeps every
-            // other imported field, and the pencil form round-trips
-            // data ciphers, fallback and timers.
+            /**
+             * Connect asks for credentials; saving them keeps every
+             * other imported field, and the pencil form round-trips
+             * data ciphers, fallback and timers.
+             */
             val node =
                 Node(
                     "id1",
@@ -269,8 +281,10 @@ class VpnProfilesTest {
         val back = Profile.read(JSONObject(profile.json().toString()))
         assertTrue(back.sources[0].local)
         assertEquals(1, back.localSubscriptions.size)
-        // A profile saved before local subscriptions existed has no
-        // "local" flag and must read exactly as before.
+        /**
+         * A profile saved before local subscriptions existed has no
+         * "local" flag and must read exactly as before.
+         */
         val old =
             JSONObject(
                 """{"sources":[{"id":"a","name":"Old","url":"","manual":true,"updated":1,"nodes":[]}],"selected":"","policy":${Policy().json()}}"""
@@ -309,8 +323,10 @@ class VpnProfilesTest {
         val wg = node("w1", "WG one", "wireguard", JSONObject().put("private_key", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="))
         val remote = Source("sub1", "Remote sub", "https://example.com/sub", 1L, listOf(vless, wg))
         val profile = Profile(listOf(remote), "v1", Policy())
-        // Edit the VLESS server: same id, same source, selection kept,
-        // the WireGuard sibling untouched.
+        /**
+         * Edit the VLESS server: same id, same source, selection kept,
+         * the WireGuard sibling untouched.
+         */
         val editedVless = vless.copy(
             name = "VLESS edited",
             outbound = JSONObject(vless.outbound).put("server", "other.example.com").toString(),
@@ -417,13 +433,17 @@ class VpnProfilesTest {
             )
         val single = Source("s2", "One", "", 0, listOf(node("c")))
         val profile = Profile(listOf(local, single), selected = "a")
-        // Deleting the selected config keeps the group and selects
-        // the next config in it.
+        /**
+         * Deleting the selected config keeps the group and selects
+         * the next config in it.
+         */
         val afterA = profile.withoutNode(local, node("a"))
         assertEquals(listOf("b"), afterA.sources[0].nodes.map { it.id })
         assertEquals("b", afterA.selected)
-        // A one-config source with no URL goes away with its config;
-        // selection elsewhere is untouched.
+        /**
+         * A one-config source with no URL goes away with its config;
+         * selection elsewhere is untouched.
+         */
         val afterC = afterA.withoutNode(single, node("c"))
         assertEquals(1, afterC.sources.size)
         assertEquals("b", afterC.selected)
@@ -517,8 +537,10 @@ class VpnProfilesTest {
                 .isNotEmpty()
         )
 
-        // Pencil edit reads every new protocol back, and none of
-        // them gets a ping/delay test in any mode.
+        /*
+         * Pencil edit reads every new protocol back, and none of
+         * them gets a ping/delay test in any mode.
+         */
         for ((settings, ep) in
             listOf(sstp to sstpEp, masque to masqueEp, tailscale to tsEp)) {
             val node =
@@ -579,9 +601,11 @@ class VpnProfilesTest {
         assertEquals("tor/tor1", out.getString("data_directory"))
         assertEquals("{DE}", out.getJSONObject("torrc").getString("ExitNodes"))
         assertFalse(out.has("executable_path"))
-        // A manual exit country needs Tor's GeoIP databases, or
-        // ExitNodes {DE} matches no relay: with the copied-assets
-        // directory given, torrc must point at both files.
+        /**
+         * A manual exit country needs Tor's GeoIP databases, or
+         * ExitNodes {DE} matches no relay: with the copied-assets
+         * directory given, torrc must point at both files.
+         */
         val withGeo =
             Tor.outbound(alone, "tor1", null, "/data/files/tor")
                 .getJSONObject("torrc")
@@ -592,8 +616,10 @@ class VpnProfilesTest {
             "/data/files/tor/geoip6",
             withGeo.getString("GeoIPv6File"),
         )
-        // Automatic selection gets the databases too, and an
-        // imported outbound's own GeoIP path is never overwritten.
+        /**
+         * Automatic selection gets the databases too, and an
+         * imported outbound's own GeoIP path is never overwritten.
+         */
         val automatic =
             Tor.outbound(TorSettings(), "tor1", null, "/data/files/tor")
                 .getJSONObject("torrc")
@@ -679,8 +705,10 @@ class VpnProfilesTest {
             1,
             TorBridges.parseDefaults(defaults, "obfs4", false).size,
         )
-        // IPv6 filter: the IPv4 obfs4 default drops out, the IPv6
-        // WebTunnel default stays.
+        /*
+         * IPv6 filter: the IPv4 obfs4 default drops out, the IPv6
+         * WebTunnel default stays.
+         */
         assertTrue(TorBridges.parseDefaults(defaults, "obfs4", true).isEmpty())
         assertEquals(
             1,
@@ -709,9 +737,11 @@ class VpnProfilesTest {
         assertEquals("198.51.100.7/32", core.getJSONArray("ip_cidr").getString(1))
         assertEquals("443", core.getJSONArray("port_range").getString(0))
         assertEquals("8000:9000", core.getJSONArray("port_range").getString(1))
-        // A block-domain rule must generate exactly the core's proto
-        // fields: network as an enum string, no port/plural aliases,
-        // pasted domain shapes cleaned to bare suffixes.
+        /**
+         * A block-domain rule must generate exactly the core's proto
+         * fields: network as an enum string, no port/plural aliases,
+         * pasted domain shapes cleaned to bare suffixes.
+         */
         val block =
             RoutingRules.coreRule(
                 CustomRule(
@@ -795,8 +825,10 @@ class VpnProfilesTest {
         assertEquals("Paris, France", free.label)
         assertEquals("FR", free.countryCode)
         assertEquals(null, ExitLocations.parseFreeIpApi(JSONObject("{}")))
-        // First try 2s after connecting, then spaced retries so a
-        // slow Tor bootstrap still gets its flag (5 tries total).
+        /*
+         * First try 2s after connecting, then spaced retries so a
+         * slow Tor bootstrap still gets its flag (5 tries total).
+         */
         assertEquals(2_000L, ExitLocations.FIRST_DELAY_MS)
         assertEquals(
             listOf(5_000L, 10_000L, 15_000L, 20_000L),
@@ -806,11 +838,13 @@ class VpnProfilesTest {
 
     @Test
     fun vpnModeKeepsMixedPortOpenForExitLookup() {
-        // The core closes the mixed port while the TUN is up
-        // unless local-proxy-in-vpn is set; the app itself is
-        // outside the VPN, so without it the exit-location
-        // lookup (and the connected delay test / LAN forwarder)
-        // cannot reach 127.0.0.1:12334 in VPN mode at all.
+        /**
+         * The core closes the mixed port while the TUN is up
+         * unless local-proxy-in-vpn is set; the app itself is
+         * outside the VPN, so without it the exit-location
+         * lookup (and the connected delay test / LAN forwarder)
+         * cannot reach 127.0.0.1:12334 in VPN mode at all.
+         */
         val vpn = JSONObject(Core.settingsJson(Policy(serviceMode = "vpn")))
         assertEquals(true, vpn.optBoolean("enable-tun"))
         assertEquals(true, vpn.optBoolean("enable-mixed-port"))

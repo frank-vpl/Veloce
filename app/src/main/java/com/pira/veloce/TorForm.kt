@@ -1,7 +1,9 @@
-// Tor profile form. The same form adds a profile (Add servers →
-// Tor) and edits one (the pencil on its server row). The chain
-// direction is chosen here, in the saved profile only — connecting
-// never asks.
+/**
+ * Tor profile form. The same form adds a profile (Add servers →
+ * Tor) and edits one (the pencil on its server row). The chain
+ * direction is chosen here, in the saved profile only — connecting
+ * never asks.
+ */
 package com.pira.veloce
 
 import androidx.compose.foundation.*
@@ -47,6 +49,7 @@ fun torModeDesc(mode: String): String =
         else -> ""
     }
 
+/** The Tor profile form fields (see the file header). */
 @Composable
 fun TorForm(
     value: TorSettings,
@@ -139,13 +142,15 @@ fun TorForm(
     }
 }
 
-// Automatic bridge fetch, mirroring bridges.torproject.org/options:
-// pick a bridge type, tick IPv6 for IPv6 bridges, fetch. Fetched
-// lines are added to the bridges field below (manual paste keeps
-// working and is never overwritten). If BridgeDB asks for a
-// captcha, Veloce does not bypass it: it uses Tor's public default
-// bridges and says so, or asks the user to solve the captcha on
-// the options page in a browser and paste the lines.
+/**
+ * Automatic bridge fetch, mirroring bridges.torproject.org/options:
+ * pick a bridge type, tick IPv6 for IPv6 bridges, fetch. Fetched
+ * lines are added to the bridges field below (manual paste keeps
+ * working and is never overwritten). If BridgeDB asks for a
+ * captcha, Veloce does not bypass it: it uses Tor's public default
+ * bridges and says so, or asks the user to solve the captcha on
+ * the options page in a browser and paste the lines.
+ */
 @Composable
 fun TorBridgeFetch(
     value: TorSettings,

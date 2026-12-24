@@ -1,4 +1,7 @@
-// Settings screen: routing, DNS, per-app proxy and preferences.
+/**
+ * Settings screen: routing, DNS, per-app proxy and preferences.
+ * The Routing and per-app (Apps) screens live here as well.
+ */
 package com.pira.veloce
 
 import android.content.Intent
@@ -29,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** A labelled text input row. */
 @Composable
 fun Input(value: String, onChange: (String) -> Unit, label: String) {
     OutlinedTextField(
@@ -41,6 +45,7 @@ fun Input(value: String, onChange: (String) -> Unit, label: String) {
     )
 }
 
+/** A row of selectable choice chips. */
 @Composable
 fun Choices(options: List<String>, index: Int, onChoice: (Int) -> Unit) {
     Row(
@@ -74,6 +79,7 @@ fun Choices(options: List<String>, index: Int, onChoice: (Int) -> Unit) {
     }
 }
 
+/** A labelled switch row with a detail line. */
 @Composable
 fun Toggle(name: String, detail: String, enabled: Boolean, set: (Boolean) -> Unit) {
     Row(
@@ -129,6 +135,7 @@ private fun Save(ui: ScreenState, changed: Boolean, action: () -> Unit) {
         )
 }
 
+/** The Routing screen: region routing, rules, LAN sharing. */
 @Composable
 fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
     val p = ui.profile.policy
@@ -265,6 +272,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
     }
 }
 
+/** Per-app proxy picker: which apps use the tunnel. */
 @Composable
 fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
     val p = ui.profile.policy
@@ -361,6 +369,7 @@ fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
     }
 }
 
+/** A numeric setting row (e.g. MTU). */
 @Composable
 fun Numeric(value: Int, title: String, onValue: (Int) -> Unit) {
     Input(
@@ -398,6 +407,7 @@ private fun Options(title: String, options: List<String>, value: String, onPick:
     }
 }
 
+/** The Settings screen (see the file header). */
 @Composable
 fun Settings(ui: ScreenState, vm: VeloceModel) {
     val p = ui.profile.policy

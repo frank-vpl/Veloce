@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# ---------------------------------------------------------------------------
 # Downloads the pinned Tor binary (Guardian Project tor-android
 # 0.4.9.18.1, Tor 0.4.9.18, BSD-3-Clause) from Maven Central,
 # verifies the AAR against its pinned SHA-256, and installs
@@ -11,6 +12,7 @@
 # manual exit country can never match a relay (automatic worked).
 # The AAR's Java service is not used. No 32-bit x86 build exists,
 # so the x86 split ships without Tor and the app disables it there.
+# ---------------------------------------------------------------------------
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TOR_VERSION="${TOR_VERSION:-0.4.9.18.1}"

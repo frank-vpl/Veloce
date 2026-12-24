@@ -1,4 +1,8 @@
-// sing-box (Hiddify) core adapter: setup, gRPC settings/parse, start/stop, delay probe.
+/**
+ * sing-box (Hiddify) core adapter: setup, gRPC settings/parse,
+ * start/stop and the delay probes. Everything that talks to the
+ * bundled core goes through here.
+ */
 package com.pira.veloce
 
 import android.app.ActivityManager
@@ -42,6 +46,7 @@ import okhttp3.Protocol
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** The sing-box (Hiddify) core adapter (see the file header). */
 object Core {
     const val VERSION = "6.2.1"
     private const val FRONT_PORT = 17078
@@ -96,8 +101,10 @@ object Core {
     @Synchronized
     fun ensureFront(c: Context) {
         if (frontReady) return
-        // The core keeps one platform interface per process; a plain front
-        // setup would replace the tunnel's with null (hiddify-app does this).
+        /**
+         * The core keeps one platform interface per process; a plain front
+         * setup would replace the tunnel's with null (hiddify-app does this).
+         */
         val platform = activePlatform
         if (platform != null) setupWithPlatform(options(c, 3, FRONT_PORT), platform)
         else setup(options(c, 3, FRONT_PORT))
@@ -121,11 +128,13 @@ object Core {
         return JSONObject(reply.content)
     }
 
-    // Outbounds can depend on other outbounds/endpoints (detour chains)
-    // and on DNS servers (domain_resolver). Rebuilding a config from the
-    // node alone used to drop those, breaking chained profiles. Keep the
-    // referenced pieces with the node so every config rebuild includes
-    // them under their original tags.
+    /**
+     * Outbounds can depend on other outbounds/endpoints (detour chains)
+     * and on DNS servers (domain_resolver). Rebuilding a config from the
+     * node alone used to drop those, breaking chained profiles. Keep the
+     * referenced pieces with the node so every config rebuild includes
+     * them under their original tags.
+     */
     private fun dependencies(config: JSONObject, root: JSONObject): JSONObject? {
         val byTag = mutableMapOf<String, Pair<JSONObject, Boolean>>()
         for ((key, ep) in listOf("outbounds" to false, "endpoints" to true)) {
@@ -170,9 +179,11 @@ object Core {
             }
         }
         visit(root)
-        // DNS servers may detour through this node itself (WireGuard .conf
-        // DNS); they belong to the node even though the node does not
-        // reference them by tag.
+        /**
+         * DNS servers may detour through this node itself (WireGuard .conf
+         * DNS); they belong to the node even though the node does not
+         * reference them by tag.
+         */
         val rootTag = root.optString("tag")
         if (rootTag.isNotBlank())
             for ((tag, dep) in dnsByTag)
@@ -191,8 +202,10 @@ object Core {
         val name = out.optString("tag").ifBlank { type }
         val rawServer =
             out.optString("server").ifBlank {
-                // Tailscale has no server: show the exit node, node
-                // hostname or control host so the row is not blank.
+                /*
+                 * Tailscale has no server: show the exit node, node
+                 * hostname or control host so the row is not blank.
+                 */
                 if (type == "tailscale")
                     out.optString("exit_node").ifBlank { out.optString("hostname") }
                         .ifBlank {
@@ -206,8 +219,10 @@ object Core {
             }.ifBlank {
                 out.optJSONArray("peers")?.optJSONObject(0)?.optString("address").orEmpty()
             }
-        // OpenConnect servers are HTTPS URLs; keep the bare host for
-        // display and delay tests.
+        /**
+         * OpenConnect servers are HTTPS URLs; keep the bare host for
+         * display and delay tests.
+         */
         val server =
             if (type == "openconnect") {
                 val authority = rawServer.substringAfter("://").substringBefore('/')
@@ -239,8 +254,10 @@ object Core {
     }
 
     fun parseFeed(c: Context, text: String, name: String = ""): String {
-        // Native Aether JSON is kept local: the core parser knows
-        // nothing about type=aether profiles.
+        /*
+         * Native Aether JSON is kept local: the core parser knows
+         * nothing about type=aether profiles.
+         */
         Aether.nativeNodes(text)?.let { nodes ->
             return JSONObject()
                 .put("Aether", true)
@@ -250,10 +267,12 @@ object Core {
                 .toString()
         }
         val wireGuard = WireGuardConf.isWireGuard(text)
-        // OpenVPN .ovpn, strongSwan .sswan, Apple .mobileconfig and
-        // AnyConnect XML profiles are converted locally to sing-box
-        // endpoints (by content, whatever the file extension was) and
-        // then validated by the core parser like everything else.
+        /**
+         * OpenVPN .ovpn, strongSwan .sswan, Apple .mobileconfig and
+         * AnyConnect XML profiles are converted locally to sing-box
+         * endpoints (by content, whatever the file extension was) and
+         * then validated by the core parser like everything else.
+         */
         val vpnConfig = if (wireGuard) null else VpnProfiles.convert(text, name)
         val config =
             if (vpnConfig != null) parse(c, vpnConfig)
@@ -264,8 +283,10 @@ object Core {
                     try {
                         parse(c, converted)
                     } catch (_: Exception) {
-                        // Retry without DNS if the core parser rejects the
-                        // DNS servers; they are re-attached below either way.
+                        /*
+                         * Retry without DNS if the core parser rejects the
+                         * DNS servers; they are re-attached below either way.
+                         */
                         parse(c, WireGuardConf.convert(text, name, includeDns = false))
                     }
                 val dns = JSONObject(converted).optJSONObject("dns")
@@ -366,9 +387,11 @@ object Core {
         return named.json().toString()
     }
 
-    // Psiphon-after-server runs on the core's own psiphon outbound;
-    // ask the core parser before saving so an unsupported core fails
-    // here with a clear message instead of at connect time.
+    /**
+     * Psiphon-after-server runs on the core's own psiphon outbound;
+     * ask the core parser before saving so an unsupported core fails
+     * here with a clear message instead of at connect time.
+     */
     fun validatePsiphonOutbound(c: Context, settings: PsiphonSettings) {
         val config =
             JSONObject()
@@ -388,12 +411,14 @@ object Core {
         }
     }
 
-    // Tor runs from the bundled binary via the core's tor outbound;
-    // ask the core parser before saving so an unsupported core
-    // fails here with a clear message instead of at connect time.
-    // Validation goes through withTorBinary, exactly like a real
-    // start, so executable_path, data_directory and the GeoIP
-    // country databases are present in the checked config too.
+    /**
+     * Tor runs from the bundled binary via the core's tor outbound;
+     * ask the core parser before saving so an unsupported core
+     * fails here with a clear message instead of at connect time.
+     * Validation goes through withTorBinary, exactly like a real
+     * start, so executable_path, data_directory and the GeoIP
+     * country databases are present in the checked config too.
+     */
     fun validateTorOutbound(c: Context, settings: TorSettings) {
         check(
             java.io.File(c.applicationInfo.nativeLibraryDir, "libtor.so").isFile
@@ -461,10 +486,12 @@ object Core {
         require(p.probeTimeout in 1..60) { "probe timeout out of range" }
     }
 
-    // Ask the core to URL-test exactly these tags and collect per-tag
-    // results from the full OutboundsInfo stream, like hiddify-app.
-    // Only results stamped at/after the request count, so a stale delay
-    // from an earlier cycle is never reported as this test's result.
+    /**
+     * Ask the core to URL-test exactly these tags and collect per-tag
+     * results from the full OutboundsInfo stream, like hiddify-app.
+     * Only results stamped at/after the request count, so a stale delay
+     * from an earlier cycle is never reported as this test's result.
+     */
     private fun collectDelays(
         client: CoreClient,
         tags: List<String>,
@@ -483,12 +510,14 @@ object Core {
         kotlinx.coroutines.runBlocking {
             val (send, receive) = client.OutboundsInfo().execute()
             send.trySend(Empty())
-            // hiddify-app just listens to the stream. Never put a timeout
-            // on Wire's receive(): cancelling it cancels the whole gRPC
-            // stream, and core updates are sparse (seconds apart for slow
-            // nodes), so a 500 ms timeout killed the stream before any
-            // result arrived. Collect into our own channel; timing out on
-            // that is harmless.
+            /**
+             * hiddify-app just listens to the stream. Never put a timeout
+             * on Wire's receive(): cancelling it cancels the whole gRPC
+             * stream, and core updates are sparse (seconds apart for slow
+             * nodes), so a 500 ms timeout killed the stream before any
+             * result arrived. Collect into our own channel; timing out on
+             * that is harmless.
+             */
             val inbox =
                 kotlinx.coroutines.channels.Channel<OutboundGroupList>(
                     kotlinx.coroutines.channels.Channel.UNLIMITED
@@ -553,16 +582,20 @@ object Core {
     @Volatile private var testRunning = false
     @Volatile private var testCancelled = false
 
-    // Tests serialize on their own lock, never on Core itself: startTunnel
-    // is @Synchronized on Core, so a test holding that monitor made
-    // connecting wait until the whole test finished.
+    /**
+     * Tests serialize on their own lock, never on Core itself: startTunnel
+     * is @Synchronized on Core, so a test holding that monitor made
+     * connecting wait until the whole test finished.
+     */
     private val testLock = Any()
 
     // Connecting must never wait for a delay test: stop the test core now.
     fun stopDelayTest() {
         testCancelled = true
-        // Only the disconnected test core is ours to stop; stopping the
-        // core while connected would kill the tunnel itself.
+        /*
+         * Only the disconnected test core is ours to stop; stopping the
+         * core while connected would kill the tunnel itself.
+         */
         AetherRuntime.cancelProbe()
         if (testRunning) {
             runCatching { coreStop() }
@@ -570,9 +603,11 @@ object Core {
         }
     }
 
-    // Put one node (tagged by id) plus its preserved dependencies into a
-    // config under construction. Dependency tags stay original; a dep
-    // whose tag collides with a node id or an earlier dep is skipped.
+    /**
+     * Put one node (tagged by id) plus its preserved dependencies into a
+     * config under construction. Dependency tags stay original; a dep
+     * whose tag collides with a node id or an earlier dep is skipped.
+     */
     private fun addNode(
         node: Node,
         outbounds: JSONArray,
@@ -583,11 +618,13 @@ object Core {
         partner: Node? = null,
         detourOverride: String? = null,
     ) {
-        // Aether is not a sing-box outbound: the app runs the bundled
-        // Aether core itself and points sing-box at its loopback SOCKS5.
-        // Only the selected Aether profile has a running core; other
-        // Aether profiles stay out of the config (their delay test runs
-        // a probe core instead).
+        /*
+         * Aether is not a sing-box outbound: the app runs the bundled
+         * Aether core itself and points sing-box at its loopback SOCKS5.
+         * Only the selected Aether profile has a running core; other
+         * Aether profiles stay out of the config (their delay test runs
+         * a probe core instead).
+         */
         if (Aether.isAether(node)) {
             if (aetherPort == null) return
             outbounds.put(
@@ -604,17 +641,21 @@ object Core {
         if (Psiphon.isPsiphon(node)) {
             val settings = Psiphon.settingsOf(node)
             when (settings.mode) {
-                // Psiphon dials through the chosen server: the core's
-                // own psiphon outbound with that server as detour.
+                /*
+                 * Psiphon dials through the chosen server: the core's
+                 * own psiphon outbound with that server as detour.
+                 */
                 "psiphon-after" -> {
                     val partnerId = partner?.id ?: settings.partnerId
                     check(partnerId.isNotBlank()) { "Choose the other hop for this Psiphon chain" }
                     outbounds.put(Psiphon.outbound(settings, node.id, partnerId))
                 }
-                // The chosen server dials through Psiphon's local
-                // SOCKS5 (the partner outbound carries the detour,
-                // injected by the caller); this node is a selector
-                // over that partner so the chain keeps its own tag.
+                /*
+                 * The chosen server dials through Psiphon's local
+                 * SOCKS5 (the partner outbound carries the detour,
+                 * injected by the caller); this node is a selector
+                 * over that partner so the chain keeps its own tag.
+                 */
                 "server-after" -> {
                     check(aetherPort != null) { "Psiphon core is not running" }
                     val partnerId = partner?.id ?: settings.partnerId
@@ -636,8 +677,10 @@ object Core {
                             .put("default", partnerId)
                     )
                 }
-                // Alone and the Aether chains exit through the child
-                // process's SOCKS5 port.
+                /*
+                 * Alone and the Aether chains exit through the child
+                 * process's SOCKS5 port.
+                 */
                 else -> {
                     if (aetherPort == null) return
                     outbounds.put(
@@ -656,9 +699,11 @@ object Core {
         if (Tor.isTor(node)) {
             val settings = Tor.settingsOf(node)
             when (settings.mode) {
-                // Server after Tor: Tor is its own outbound and the
-                // partner dials through it (detour injected by the
-                // caller); this node is a selector over the partner.
+                /*
+                 * Server after Tor: Tor is its own outbound and the
+                 * partner dials through it (detour injected by the
+                 * caller); this node is a selector over the partner.
+                 */
                 "server-after" -> {
                     val partnerId = partner?.id ?: settings.partnerId
                     check(partnerId.isNotBlank()) {
@@ -674,10 +719,12 @@ object Core {
                             .put("default", partnerId)
                     )
                 }
-                // Alone, Tor after server and Tor after Aether exit
-                // through Tor; the partner (if any) is Tor's detour.
-                // For Tor-after-Aether the partner Aether profile is
-                // rewritten to its loopback SOCKS5 by the caller.
+                /*
+                 * Alone, Tor after server and Tor after Aether exit
+                 * through Tor; the partner (if any) is Tor's detour.
+                 * For Tor-after-Aether the partner Aether profile is
+                 * rewritten to its loopback SOCKS5 by the caller.
+                 */
                 else -> {
                     val detour =
                         if (settings.needsServer || settings.needsAether)
@@ -717,9 +764,11 @@ object Core {
                 val tag = dep.optString("tag")
                 if (tag.isBlank() || !seenTags.add(tag)) continue
                 val copy = JSONObject(dep.toString())
-                // A dependency may detour through this node under its
-                // original tag (WireGuard .conf DNS); follow the rename
-                // to the node id above.
+                /*
+                 * A dependency may detour through this node under its
+                 * original tag (WireGuard .conf DNS); follow the rename
+                 * to the node id above.
+                 */
                 if (originalTag.isNotBlank() && copy.optString("detour") == originalTag)
                     copy.put("detour", node.id)
                 target.put(copy)
@@ -738,14 +787,16 @@ object Core {
             .put("max", delay)
             .toString()
 
-    // Real delay exactly like Hiddify: the core itself URL-tests every
-    // outbound (connection-test-url through each proxy) and reports
-    // url_test_delay. Disconnected, the core runs in background mode with
-    // TUN off, holding all tested nodes in one selector group.
-    // coreStart is asynchronous: the core reports STARTING, then WAITING
-    // once it is up (STARTED after a positive ping). UrlTest before that
-    // fails with "service not ready" and every delay comes back -1, so
-    // wait for the core like hiddify-app waits for its status stream.
+    /**
+     * Real delay exactly like Hiddify: the core itself URL-tests every
+     * outbound (connection-test-url through each proxy) and reports
+     * url_test_delay. Disconnected, the core runs in background mode with
+     * TUN off, holding all tested nodes in one selector group.
+     * coreStart is asynchronous: the core reports STARTING, then WAITING
+     * once it is up (STARTED after a positive ping). UrlTest before that
+     * fails with "service not ready" and every delay comes back -1, so
+     * wait for the core like hiddify-app waits for its status stream.
+     */
     fun realDelays(
         c: Context,
         nodes: List<Node>,
@@ -761,9 +812,11 @@ object Core {
             return realDelays(c, testable, p, onResult, chainPort)
         val waitMs = (p.probeTimeout + 12 + (nodes.size + 9) / 10 * 12) * 1000L
         if (bgReady) {
-            // Connected: the tunnel config holds every profile node (like
-            // hiddify-app's profile), so each requested tag is tested and
-            // reported individually — never one delay copied to all.
+            /*
+             * Connected: the tunnel config holds every profile node (like
+             * hiddify-app's profile), so each requested tag is tested and
+             * reported individually — never one delay copied to all.
+             */
             testCancelled = false
             return try {
                 val (delays, errors) =
@@ -862,9 +915,11 @@ object Core {
                 check(reply.message.isBlank()) { reply.message }
                 coreStart("", withTorBinary(c, config.toString()))
                 testRunning = true
-                // coreStart is asynchronous and the core first runs its
-                // own monitoring cycle; UrlTest before it is ready fails
-                // with "service not ready". Retry until accepted.
+                /**
+                 * coreStart is asynchronous and the core first runs its
+                 * own monitoring cycle; UrlTest before it is ready fails
+                 * with "service not ready". Retry until accepted.
+                 */
                 val readyDeadline =
                     System.currentTimeMillis() + (30 + (nodes.size + 9) / 10 * 12) * 1000L
                 while (true) {
@@ -904,11 +959,13 @@ object Core {
     }
 
 
-    // ---- Three selectable delay tests (Settings > Test type) ----
-    // URL test (default): real request through each server, measured by
-    // the app itself over the core's local mixed proxy. This bypasses
-    // the gRPC UrlTest stream entirely, which kept failing on device.
-    // TCP: direct connect to the server host:port. ICMP: system ping.
+    /**
+     * ---- Three selectable delay tests (Settings > Test type) ----
+     * URL test (default): real request through each server, measured by
+     * the app itself over the core's local mixed proxy. This bypasses
+     * the gRPC UrlTest stream entirely, which kept failing on device.
+     * TCP: direct connect to the server host:port. ICMP: system ping.
+     */
     fun delays(
         c: Context,
         nodes: List<Node>,
@@ -917,25 +974,31 @@ object Core {
         all: List<Node> = nodes,
         onResult: ((String, String) -> Unit)? = null,
     ): Map<String, String> {
-        // Aether has no fixed server to ping: its delay test is always a
-        // real URL request through the tunnel it scans for, whatever
-        // test type is selected in Settings. WireGuard, OpenConnect,
-        // OpenVPN, IKEv2, SSTP, MASQUE, Tailscale and Tor are
-        // excluded from every delay mode (NO_DELAY_KINDS): the VPN
-        // protocols are persistent sing-box endpoints with no
-        // urltest support, and Tor has no fixed server to ping, so
-        // none of them has a ping/Test at all.
+        /**
+         * Aether has no fixed server to ping: its delay test is always a
+         * real URL request through the tunnel it scans for, whatever
+         * test type is selected in Settings. WireGuard, OpenConnect,
+         * OpenVPN, IKEv2, SSTP, MASQUE, Tailscale and Tor are
+         * excluded from every delay mode (NO_DELAY_KINDS): the VPN
+         * protocols are persistent sing-box endpoints with no
+         * urltest support, and Tor has no fixed server to ping, so
+         * none of them has a ping/Test at all.
+         */
         val aether = nodes.filter { Aether.isAether(it) }
         val vpn = nodes.filter { VpnProfiles.isVpn(it) && !VpnProfiles.hasNoDelayTest(it) }
-        // Psiphon profiles always get the URL test: alone and the
-        // Aether chains through a probe child process, the server
-        // chains through a one-off sing-box config holding the chain
-        // and its partner server.
+        /**
+         * Psiphon profiles always get the URL test: alone and the
+         * Aether chains through a probe child process, the server
+         * chains through a one-off sing-box config holding the chain
+         * and its partner server.
+         */
         val psiphon = nodes.filter { Psiphon.isPsiphon(it) }
-        // Tor profiles have no delay test in any mode or chain:
-        // they are in NO_DELAY_KINDS, so they never reach here as
-        // a test target (VeloceModel and Servers exclude them,
-        // and the rest filter below drops them too).
+        /**
+         * Tor profiles have no delay test in any mode or chain:
+         * they are in NO_DELAY_KINDS, so they never reach here as
+         * a test target (VeloceModel and Servers exclude them,
+         * and the rest filter below drops them too).
+         */
         val rest =
             nodes.filterNot {
                 Aether.isAether(it) || VpnProfiles.isVpn(it) ||
@@ -987,8 +1050,10 @@ object Core {
                     onResult?.invoke(node.id, json)
                 }
                 settings.mode == "server-after" -> {
-                    // Probe Psiphon first, then URL-test the chain
-                    // (partner detouring through its local SOCKS5).
+                    /**
+                     * Probe Psiphon first, then URL-test the chain
+                     * (partner detouring through its local SOCKS5).
+                     */
                     val json =
                         try {
                             val session = AetherRuntime.startProbe(c, node, partner)
@@ -1213,8 +1278,10 @@ object Core {
                 results[node.id] = json
                 onResult?.invoke(node.id, json)
             }
-            // Connected in Proxy mode the mixed inbound listens on
-            // the user's custom port, not the internal 12334.
+            /**
+             * Connected in Proxy mode the mixed inbound listens on
+             * the user's custom port, not the internal 12334.
+             */
             val mixedPort =
                 if (bgReady && p.serviceMode == "proxy") p.proxyPort else 12334
             fun testAll() {
@@ -1241,14 +1308,16 @@ object Core {
                                 try {
                                     httpThroughProxy(p, Proxy.Type.HTTP, mixedPort)
                                 } catch (e: Exception) {
-                                    // WireGuard endpoints: the first request
-                                    // only triggers the handshake, and a
-                                    // v4-only (or v6-only) tunnel cannot
-                                    // reach the probe host when DNS answers
-                                    // with the other family. Retry once
-                                    // against an IP literal of the tunnel's
-                                    // own family, which needs no DNS and
-                                    // runs on the warmed-up handshake.
+                                    /**
+                                     * WireGuard endpoints: the first request
+                                     * only triggers the handshake, and a
+                                     * v4-only (or v6-only) tunnel cannot
+                                     * reach the probe host when DNS answers
+                                     * with the other family. Retry once
+                                     * against an IP literal of the tunnel's
+                                     * own family, which needs no DNS and
+                                     * runs on the warmed-up handshake.
+                                     */
                                     val endpoint =
                                         JSONObject(node.outbound)
                                             .optJSONObject("_endpoint")
@@ -1276,9 +1345,11 @@ object Core {
                 }
             }
             if (bgReady) {
-                // Connected: the tunnel core already serves the mixed
-                // proxy and holds every node in the selector. Switch per
-                // node, then restore the user's server afterwards.
+                /*
+                 * Connected: the tunnel core already serves the mixed
+                 * proxy and holds every node in the selector. Switch per
+                 * node, then restore the user's server afterwards.
+                 */
                 try {
                     check(waitMixedPort(5_000, mixedPort)) { "proxy not ready" }
                     testAll()
@@ -1403,11 +1474,13 @@ object Core {
         }
     }
 
-    // tun=true is the real connection (VPN or Proxy service mode);
-    // tun=false is the disconnected delay-test core. In Proxy mode
-    // the TUN stays off and the mixed SOCKS/HTTP inbound listens on
-    // the user's custom port instead of the internal 12334, so no
-    // Android VpnService interface is created at all.
+    /**
+     * tun=true is the real connection (VPN or Proxy service mode);
+     * tun=false is the disconnected delay-test core. In Proxy mode
+     * the TUN stays off and the mixed SOCKS/HTTP inbound listens on
+     * the user's custom port instead of the internal 12334, so no
+     * Android VpnService interface is created at all.
+     */
     fun settingsJson(p: Policy, tun: Boolean = true, mixed: Boolean = false): String =
         JSONObject()
             .put("enable-tun", tun && p.serviceMode != "proxy")
@@ -1428,16 +1501,18 @@ object Core {
                 "mixed-port",
                 if (tun && p.serviceMode == "proxy") p.proxyPort else 12334,
             )
-            // The core closes the mixed port in VPN mode unless
-            // asked (localPortOpen: !EnableTun || LocalProxyInVpn):
-            // with the TUN up it assumes every app already goes
-            // through the tunnel. Our own app is excluded from the
-            // VPN, so the Home exit-location lookup, the connected
-            // delay test and the LAN-sharing forwarder all reach
-            // the core through 127.0.0.1:12334 — without this the
-            // port never listens in VPN mode and the exit flag
-            // only ever worked in Proxy mode. Loopback only; LAN
-            // access stays off (allow-connection-from-lan below).
+            /*
+             * The core closes the mixed port in VPN mode unless
+             * asked (localPortOpen: !EnableTun || LocalProxyInVpn):
+             * with the TUN up it assumes every app already goes
+             * through the tunnel. Our own app is excluded from the
+             * VPN, so the Home exit-location lookup, the connected
+             * delay test and the LAN-sharing forwarder all reach
+             * the core through 127.0.0.1:12334 — without this the
+             * port never listens in VPN mode and the exit flag
+             * only ever worked in Proxy mode. Loopback only; LAN
+             * access stays off (allow-connection-from-lan below).
+             */
             .put("local-proxy-in-vpn", tun)
             .put("enable-ntp", true)
             .put("find-process", true)
@@ -1453,15 +1528,17 @@ object Core {
                 if (!tun || p.regionRoutingMode == "off") "other" else p.region,
             )
             .apply {
-                // Routing rules through the core's RouteRule API:
-                // the user's custom rules first (top to bottom, the
-                // first match wins), then hiddify-app's builtin
-                // bypassRegion rule. Automatic region routing sends
-                // both rule-sets; Custom sends only the toggled
-                // ones, so GeoSite and GeoIP are independent. The
-                // test core (tun=false) gets no route rules:
-                // downloading rule-sets through the selector must
-                // not slow a delay test.
+                /*
+                 * Routing rules through the core's RouteRule API:
+                 * the user's custom rules first (top to bottom, the
+                 * first match wins), then hiddify-app's builtin
+                 * bypassRegion rule. Automatic region routing sends
+                 * both rule-sets; Custom sends only the toggled
+                 * ones, so GeoSite and GeoIP are independent. The
+                 * test core (tun=false) gets no route rules:
+                 * downloading rule-sets through the selector must
+                 * not slow a delay test.
+                 */
                 if (tun) {
                     val rules = JSONArray()
                     var order = 0
@@ -1488,13 +1565,15 @@ object Core {
                         put("route-rule", JSONObject().put("rules", rules))
                 }
             }
-            // The core discards our selector and builds its own "select"
-            // group; with more than one node its default is the "lowest"
-            // balancer, i.e. the fastest node wins no matter which server
-            // the user picked (an Iran-exit node is fastest from Iran, so
-            // the exit IP stayed Iranian). "first" starts the group on
-            // the profile's first proxy, and configContent puts the
-            // chosen node first.
+            /*
+             * The core discards our selector and builds its own "select"
+             * group; with more than one node its default is the "lowest"
+             * balancer, i.e. the fastest node wins no matter which server
+             * the user picked (an Iran-exit node is fastest from Iran, so
+             * the exit IP stayed Iranian). "first" starts the group on
+             * the profile's first proxy, and configContent puts the
+             * chosen node first.
+             */
             .put("default-proxy", "first")
             .put("connection-test-url", p.probeUrl)
             .put(
@@ -1511,16 +1590,20 @@ object Core {
                     .put("enable-fragment", p.fragment != "off")
                     .put("enable-padding", p.fragment == "padding"),
             )
-            // LAN sharing is served by the app's own forwarder
-            // (LanShare), which adds protocol choice, bind address
-            // and optional username/password auth on top of the
-            // mixed inbound; the core must not bind the LAN port.
+            /*
+             * LAN sharing is served by the app's own forwarder
+             * (LanShare), which adds protocol choice, bind address
+             * and optional username/password auth on top of the
+             * mixed inbound; the core must not bind the LAN port.
+             */
             .put("allow-connection-from-lan", false)
             .toString()
 
-    // Like hiddify-app's profile config: every node is in the config,
-    // tagged by id, with the selector defaulting to the chosen one.
-    // That is what lets Real Delay test any server while connected.
+    /**
+     * Like hiddify-app's profile config: every node is in the config,
+     * tagged by id, with the selector defaulting to the chosen one.
+     * That is what lets Real Delay test any server while connected.
+     */
     fun configContent(
         node: Node,
         all: List<Node> = listOf(node),
@@ -1531,9 +1614,11 @@ object Core {
         check(!Aether.isAether(node) || aetherPort != null) {
             "Aether core is not running"
         }
-        // A Psiphon chain's partner server stays in the config even
-        // when it is a VPN endpoint; every other Aether/Psiphon/VPN
-        // profile stays out, as below.
+        /**
+         * A Psiphon chain's partner server stays in the config even
+         * when it is a VPN endpoint; every other Aether/Psiphon/VPN
+         * profile stays out, as below.
+         */
         val psiphon = if (Psiphon.isPsiphon(node)) Psiphon.settingsOf(node) else null
         val tor = if (Tor.isTor(node)) Tor.settingsOf(node) else null
         val partner =
@@ -1547,13 +1632,15 @@ object Core {
             check(partner != null) {
                 "The other hop for this Tor chain was not found. Edit the profile and choose it again."
             }
-        // Only the selected Aether profile is in the config, rewritten
-        // to its loopback SOCKS5; other Aether profiles have no running
-        // core to dial. The same holds for the VPN endpoints
-        // (OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale): including
-        // every saved one would make the core authenticate to all of
-        // them at connect time, so only the selected VPN endpoint is
-        // included.
+        /**
+         * Only the selected Aether profile is in the config, rewritten
+         * to its loopback SOCKS5; other Aether profiles have no running
+         * core to dial. The same holds for the VPN endpoints
+         * (OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale): including
+         * every saved one would make the core authenticate to all of
+         * them at connect time, so only the selected VPN endpoint is
+         * included.
+         */
         val nodes =
             (listOf(node) + all).distinctBy { it.id }.filter {
                 (!Aether.isAether(it) && !Psiphon.isPsiphon(it) &&
@@ -1571,17 +1658,21 @@ object Core {
                 endpoints,
                 dnsServers,
                 seenTags,
-                // The Aether child port belongs to the selected
-                // Aether/Psiphon profile, or to a Tor chain's Aether
-                // partner (Tor after Aether).
+                /*
+                 * The Aether child port belongs to the selected
+                 * Aether/Psiphon profile, or to a Tor chain's Aether
+                 * partner (Tor after Aether).
+                 */
                 if (n.id == node.id ||
                     (tor?.needsAether == true && n.id == partner?.id)
                 )
                     aetherPort
                 else null,
                 partner = if (n.id == node.id) partner else null,
-                // Server-after-Psiphon/Tor: the partner dials
-                // through the chain's first hop.
+                /*
+                 * Server-after-Psiphon/Tor: the partner dials
+                 * through the chain's first hop.
+                 */
                 detourOverride =
                     when {
                         psiphon?.mode == "server-after" &&
@@ -1637,9 +1728,11 @@ object Core {
                 )
         check(reply.message.isBlank()) { reply.message }
         coreStart("", withTorBinary(c, withTailscaleState(c, configContent(node, all, aetherPort))))
-        // Belt and braces: explicitly select the chosen node once the
-        // core accepts it, so traffic can never exit through the
-        // balancer's fastest node instead of the user's server.
+        /*
+         * Belt and braces: explicitly select the chosen node once the
+         * core accepts it, so traffic can never exit through the
+         * balancer's fastest node instead of the user's server.
+         */
         Thread {
             repeat(40) {
                 val ok =
@@ -1661,14 +1754,16 @@ object Core {
         }.start()
     }
 
-    // Copy the bundled Tor GeoIP country databases (assets/tor/,
-    // from the Guardian Project AAR — see scripts/tor.sh) into
-    // private filesDir/tor/, next to the per-profile Tor data
-    // directories. Tor needs GeoIPFile/GeoIPv6File to resolve
-    // ExitNodes {CC}; without them a manual exit country matches
-    // no relay. Re-copied when the bundled Tor version changes;
-    // returns null if the assets cannot be copied, in which case
-    // Tor still starts (automatic exit selection needs no GeoIP).
+    /**
+     * Copy the bundled Tor GeoIP country databases (assets/tor/,
+     * from the Guardian Project AAR — see scripts/tor.sh) into
+     * private filesDir/tor/, next to the per-profile Tor data
+     * directories. Tor needs GeoIPFile/GeoIPv6File to resolve
+     * ExitNodes {CC}; without them a manual exit country matches
+     * no relay. Re-copied when the bundled Tor version changes;
+     * returns null if the assets cannot be copied, in which case
+     * Tor still starts (automatic exit selection needs no GeoIP).
+     */
     @Synchronized
     private fun torGeoIpDir(c: Context): File? {
         val dir = File(c.filesDir, "tor").apply { mkdirs() }
@@ -1699,15 +1794,17 @@ object Core {
             ?.takeIf { ready() }
     }
 
-    // The core's tor outbound execs a Tor binary (see Tor.kt), so
-    // every tor outbound gets executable_path pointing at the
-    // bundled libtor.so, an absolute per-profile data_directory
-    // under private files (the relative default would land in the
-    // core working dir and Tor needs a private, writable home),
-    // and GeoIPFile/GeoIPv6File pointing at the bundled country
-    // databases so a manual exit country (ExitNodes {CC}) works.
-    // An imported tor outbound with its own executable_path or
-    // GeoIP paths keeps them.
+    /**
+     * The core's tor outbound execs a Tor binary (see Tor.kt), so
+     * every tor outbound gets executable_path pointing at the
+     * bundled libtor.so, an absolute per-profile data_directory
+     * under private files (the relative default would land in the
+     * core working dir and Tor needs a private, writable home),
+     * and GeoIPFile/GeoIPv6File pointing at the bundled country
+     * databases so a manual exit country (ExitNodes {CC}) works.
+     * An imported tor outbound with its own executable_path or
+     * GeoIP paths keeps them.
+     */
     private fun withTorBinary(c: Context, config: String): String {
         val root = runCatching { JSONObject(config) }.getOrNull() ?: return config
         val outbounds = root.optJSONArray("outbounds") ?: return config
@@ -1725,9 +1822,11 @@ object Core {
                 }
                 out.put("executable_path", binary.absolutePath)
             }
-            // obfs4/WebTunnel/Snowflake/meek bridges need their
-            // pluggable-transport program: bundled lyrebird, the
-            // same PT binary Tor Browser ships.
+            /**
+             * obfs4/WebTunnel/Snowflake/meek bridges need their
+             * pluggable-transport program: bundled lyrebird, the
+             * same PT binary Tor Browser ships.
+             */
             val lyrebird =
                 java.io.File(c.applicationInfo.nativeLibraryDir, "liblyrebird.so")
             if (lyrebird.isFile) {
@@ -1757,11 +1856,13 @@ object Core {
         return if (changed) root.toString() else config
     }
 
-    // A Tailscale endpoint without its own state_directory gets a
-    // per-profile directory under the app's private files, so the
-    // node identity (and an auth-key login) survives reconnects and
-    // two Tailscale profiles never share one identity. An imported
-    // custom state_directory is kept exactly as given.
+    /**
+     * A Tailscale endpoint without its own state_directory gets a
+     * per-profile directory under the app's private files, so the
+     * node identity (and an auth-key login) survives reconnects and
+     * two Tailscale profiles never share one identity. An imported
+     * custom state_directory is kept exactly as given.
+     */
     private fun withTailscaleState(c: Context, config: String): String {
         val root = runCatching { JSONObject(config) }.getOrNull() ?: return config
         val endpoints = root.optJSONArray("endpoints") ?: return config
@@ -1796,10 +1897,12 @@ object Core {
 }
 
 
-// Platform for the disconnected delay-test core: no TUN, but the core gets
-// the local DNS transport and interface monitor, exactly like hiddify-app's
-// background core. Without it, server domains resolve through filtered
-// foreign DNS and every URL test fails with -1.
+/**
+ * Platform for the disconnected delay-test core: no TUN, but the core gets
+ * the local DNS transport and interface monitor, exactly like hiddify-app's
+ * background core. Without it, server domains resolve through filtered
+ * foreign DNS and every URL test fails with -1.
+ */
 private class TestPlatform(override val appContext: Context) : CorePlatform {
     override fun autoDetectInterfaceControl(fd: Int) {}
 

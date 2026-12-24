@@ -1,3 +1,6 @@
+/**
+ * Unit tests for WireGuard .conf import and its validation.
+ */
 package com.pira.veloce
 
 import org.json.JSONObject

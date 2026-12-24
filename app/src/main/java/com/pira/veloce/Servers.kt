@@ -1,4 +1,8 @@
-// Server list screen with groups and delay results.
+/**
+ * Server list screen with groups and delay results.
+ * Adding servers (subscription, file/text, QR, manual and the
+ * profile forms) starts from here.
+ */
 package com.pira.veloce
 
 import android.content.ClipboardManager
@@ -35,9 +39,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 
-// Which local subscription a new local config goes into: an existing
-// one, or a new one the user names here. Remote subscriptions never
-// show this; they are their own source.
+/**
+ * Which local subscription a new local config goes into: an existing
+ * one, or a new one the user names here. Remote subscriptions never
+ * show this; they are their own source.
+ */
 @Composable
 fun LocalSubscriptionPicker(
     profile: Profile,
@@ -175,6 +181,7 @@ private fun AddTypePick(mode: Int?, enabled: Boolean, select: (Int) -> Unit) {
     }
 }
 
+/** Paste/file/QR import dialog for adding servers. */
 @Composable
 fun ImportDialog(
     busy: Boolean,
@@ -182,17 +189,21 @@ fun ImportDialog(
     link: Incoming?,
     profile: Profile,
     presetLocalId: String? = null,
-    // Preset add type (0 = URL, from Sources -> New subscription ->
-    // External link); null keeps the empty select box.
+    /*
+     * Preset add type (0 = URL, from Sources -> New subscription ->
+     * External link); null keeps the empty select box.
+     */
     presetMode: Int? = null,
     onManual: (String?) -> Unit,
     dismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(link?.name.orEmpty()) }
-    // No type is preselected: the user first picks one from the
-    // select box, and only then does the rest of the form appear.
-    // The one exception is a preset from the caller (External link
-    // presets the URL type); the select box can still change it.
+    /**
+     * No type is preselected: the user first picks one from the
+     * select box, and only then does the rest of the form appear.
+     * The one exception is a preset from the caller (External link
+     * presets the URL type); the select box can still change it.
+     */
     var mode by remember { mutableStateOf(presetMode) }
     var value by remember { mutableStateOf(link?.url.orEmpty()) }
     var consent by remember(value) { mutableStateOf(false) }
@@ -210,9 +221,11 @@ fun ImportDialog(
     var psiphonError by remember { mutableStateOf("") }
     var tor by remember { mutableStateOf(TorSettings()) }
     var torError by remember { mutableStateOf("") }
-    // Local imports ask which local subscription they belong to; the
-    // preset (adding from inside a local subscription) wins, then the
-    // first existing one, otherwise a new one is named in the picker.
+    /**
+     * Local imports ask which local subscription they belong to; the
+     * preset (adding from inside a local subscription) wins, then the
+     * first existing one, otherwise a new one is named in the picker.
+     */
     var localId by remember {
         mutableStateOf(presetLocalId ?: profile.localSubscriptions.firstOrNull()?.id)
     }
@@ -590,13 +603,16 @@ fun ImportDialog(
         )
 }
 
+/** The server list screen (see the file header). */
 @Composable
 fun Servers(
     ui: ScreenState,
     vm: VeloceModel,
     onImport: (String?) -> Unit,
-    // Sources -> New subscription -> External link: the Add servers
-    // modal with the URL type already selected.
+    /*
+     * Sources -> New subscription -> External link: the Add servers
+     * modal with the URL type already selected.
+     */
     onImportUrl: () -> Unit = {},
     onChosen: () -> Unit,
     onEdit: (Source?) -> Unit,
@@ -622,9 +638,11 @@ fun Servers(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onEdit(null) }) { Text(tr(LocalLang.current, "Add manually")) }
             Spacer(Modifier.weight(1f))
-            // VPN endpoint profiles have no
-            // delay test, so a list of only those shows no Real
-            // Delay or sort control.
+            /*
+             * VPN endpoint profiles have no
+             * delay test, so a list of only those shows no Real
+             * Delay or sort control.
+             */
             if (!manage && filtered.any { !VpnProfiles.hasNoDelayTest(it) }) {
                 IconButton(onClick = { fastFirst = !fastFirst }) {
                     Icon(
@@ -859,10 +877,12 @@ fun Servers(
                                 results,
                             Modifier.weight(1f).padding(horizontal = 10.dp),
                         )
-                        // Every config is editable from its row, whatever
-                        // the protocol (VLESS, WireGuard, Aether, VPN, …)
-                        // and whichever subscription it belongs to; the
-                        // edit preserves its id, selection and source.
+                        /**
+                         * Every config is editable from its row, whatever
+                         * the protocol (VLESS, WireGuard, Aether, VPN, …)
+                         * and whichever subscription it belongs to; the
+                         * edit preserves its id, selection and source.
+                         */
                         val owner =
                             p.sources.find { src -> src.nodes.any { it.id == n.id } }
                         if (owner != null)
@@ -943,8 +963,10 @@ fun Servers(
         )
     }
     if (choosingSubscription) {
-        // New subscription asks first: a local group, or an external
-        // subscription link (the Add servers modal preset to URL).
+        /*
+         * New subscription asks first: a local group, or an external
+         * subscription link (the Add servers modal preset to URL).
+         */
         AlertDialog(
             onDismissRequest = { choosingSubscription = false },
             title = { Text(tr(LocalLang.current, "New subscription")) },

@@ -1,4 +1,8 @@
-// QR code scanning from the camera and from an image file.
+/**
+ * QR code scanning from the camera and from an image file.
+ * A decoded payload is handed back as plain text for the
+ * import flow to parse.
+ */
 package com.pira.veloce
 
 import android.Manifest
@@ -121,6 +125,7 @@ fun decodeQrImage(context: Context, uri: Uri): String? =
     }
         .getOrNull()
 
+/** Camera QR scanner dialog; returns the decoded text. */
 @Composable
 fun QrScannerDialog(
     onResult: (String) -> Unit,

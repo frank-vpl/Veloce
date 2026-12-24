@@ -1,4 +1,7 @@
-// Share-link and subscription parsing helpers.
+/**
+ * Share-link and subscription parsing helpers.
+ * Also the GitHub release check behind the in-app update note.
+ */
 package com.pira.veloce
 
 import java.net.URI
@@ -8,8 +11,10 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 
+/** A subscription link handed to the app from outside. */
 data class Incoming(val url: String, val name: String = "")
 
+/** Validates and parses subscription / veloce:// links. */
 object Subscriptions {
     fun checked(raw: String): HttpUrl {
         val text = raw.trim()
@@ -81,6 +86,7 @@ object Subscriptions {
     }
 }
 
+/** Checks GitHub Releases for a newer Veloce version. */
 object Releases {
     const val API = "https://api.github.com/repos/frank-vpl/veloce/releases/latest"
     const val REPO = "https://github.com/frank-vpl/veloce"
@@ -119,6 +125,7 @@ object Releases {
     }
 }
 
+/** Result of the update check, shown in Settings. */
 data class UpdateState(
     val note: String = "Check GitHub Releases",
     val available: Boolean = false,

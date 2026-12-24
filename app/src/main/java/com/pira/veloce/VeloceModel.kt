@@ -1,4 +1,7 @@
-// Main view model: state, subscriptions, connection and testing.
+/**
+ * Main view model: state, subscriptions, connection and testing.
+ * The UI observes its single ScreenState flow.
+ */
 package com.pira.veloce
 
 import android.app.Application
@@ -19,6 +22,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 
+/** Delay-test result for one node. */
 data class Delay(
     val median: Int? = null,
     val success: Int = 0,
@@ -35,8 +39,10 @@ data class Delay(
             }
 }
 
+/** One installed app, for the per-app proxy picker. */
 data class Installed(val id: String, val label: String, val icon: android.graphics.Bitmap? = null)
 
+/** The single UI state the screens observe. */
 data class ScreenState(
     val profile: Profile = Profile(),
     val loading: Boolean = true,
@@ -51,15 +57,18 @@ data class ScreenState(
     val imports: Int = 0,
 )
 
+/** Main view model (see the file header). */
 class VeloceModel(private val app: Application) : AndroidViewModel(app) {
     private val state = MutableStateFlow(ScreenState())
     val ui = state.asStateFlow()
     private val pending = MutableStateFlow<Incoming?>(null)
     private var reconnectJob: Job? = null
 
-    // Seamless reconnect after a tunnel-affecting settings change
-    // while connected: coalesce rapid edits (typing, toggles) into
-    // one reconnect, and never reconnect a tunnel the user stopped.
+    /**
+     * Seamless reconnect after a tunnel-affecting settings change
+     * while connected: coalesce rapid edits (typing, toggles) into
+     * one reconnect, and never reconnect a tunnel the user stopped.
+     */
     private fun scheduleReconnect() {
         reconnectJob?.cancel()
         reconnectJob =
@@ -212,9 +221,11 @@ Core.coreVersion(app)
             )
             return
         }
-        // Settings never require a manual disconnect: appearance,
-        // language and other non-tunnel changes apply live, and a
-        // tunnel-affecting change reconnects seamlessly by itself.
+        /**
+         * Settings never require a manual disconnect: appearance,
+         * language and other non-tunnel changes apply live, and a
+         * tunnel-affecting change reconnects seamlessly by itself.
+         */
         val oldPolicy = state.value.profile.policy
         val wasConnected = Tunnel.live.value.phase != Phase.OFF
         change(
@@ -266,8 +277,10 @@ Core.coreVersion(app)
             allowConnected = true,
         )
 
-    // Create an empty local subscription (a named group with no URL).
-    // Configs are added into it afterwards, one by one or as a list.
+    /**
+     * Create an empty local subscription (a named group with no URL).
+     * Configs are added into it afterwards, one by one or as a list.
+     */
     fun createLocalSubscription(name: String) =
         change(
             "Could not create the local subscription.",
@@ -294,9 +307,11 @@ Core.coreVersion(app)
             { p -> p.copy(sources = p.sources.filterNot { it.id == src.id }) to "Source removed" },
         )
 
-    // Delete one config from its edit dialog (confirmed there).
-    // Deleting the config the tunnel is running stops the tunnel
-    // first; every other config and source stays as it was.
+    /**
+     * Delete one config from its edit dialog (confirmed there).
+     * Deleting the config the tunnel is running stops the tunnel
+     * first; every other config and source stays as it was.
+     */
     fun removeNode(source: Source, node: Node) {
         if (
             Tunnel.live.value.phase != Phase.OFF &&
@@ -354,9 +369,11 @@ Core.coreVersion(app)
                 " duplicates")
     }
 
-    // Remote subscriptions become their own source. Every local import
-    // (text, file, QR, clipboard) goes into the local subscription the
-    // user picked, or a new one they named.
+    /**
+     * Remote subscriptions become their own source. Every local import
+     * (text, file, QR, clipboard) goes into the local subscription the
+     * user picked, or a new one they named.
+     */
     fun add(
         name: String,
         raw: String,
@@ -382,9 +399,11 @@ Core.coreVersion(app)
                         remote -> fetch(url)
                         else -> raw
                     }
-                // A picked file names the server after the file
-                // (wg0.conf -> wg0, home.ovpn -> home) unless the user
-                // typed a name. Detection itself is by content.
+                /**
+                 * A picked file names the server after the file
+                 * (wg0.conf -> wg0, home.ovpn -> home) unless the user
+                 * typed a name. Detection itself is by content.
+                 */
                 val fileName =
                     uri?.let {
                         runCatching {
@@ -455,8 +474,10 @@ Core.coreVersion(app)
             { p ->
                 val parsed =
                     Node.read(JSONObject(Core.manualNode(app, raw, kind, title.trim().take(80))))
-                // Editing keeps the node id, so the selection and the
-                // rest of its local subscription stay exactly as they were.
+                /**
+                 * Editing keeps the node id, so the selection and the
+                 * rest of its local subscription stay exactly as they were.
+                 */
                 val saved =
                     if (previousNode != null) parsed.copy(id = previousNode.id) else parsed
                 val next =
@@ -480,10 +501,12 @@ Core.coreVersion(app)
         )
     }
 
-    // Add or edit an Aether profile. Editing preserves the source, the
-    // stable aether_id and the current selection; settings apply on
-    // reconnect, so a live session is left alone. A new profile goes
-    // into the chosen local subscription.
+    /**
+     * Add or edit an Aether profile. Editing preserves the source, the
+     * stable aether_id and the current selection; settings apply on
+     * reconnect, so a live session is left alone. A new profile goes
+     * into the chosen local subscription.
+     */
     fun saveAether(
         name: String,
         settings: AetherSettings,
@@ -509,10 +532,12 @@ Core.coreVersion(app)
         )
     }
 
-    // Add or edit a VPN endpoint profile (WireGuard, OpenConnect,
-    // OpenVPN, IKEv2, SSTP, MASQUE or Tailscale). The endpoint
-    // JSON is validated by the sing-box (Hiddify) core parser before
-    // anything is stored; credentials stay in the encrypted vault.
+    /**
+     * Add or edit a VPN endpoint profile (WireGuard, OpenConnect,
+     * OpenVPN, IKEv2, SSTP, MASQUE or Tailscale). The endpoint
+     * JSON is validated by the sing-box (Hiddify) core parser before
+     * anything is stored; credentials stay in the encrypted vault.
+     */
     fun saveVpn(
         name: String,
         settings: VpnSettings,
@@ -541,9 +566,11 @@ Core.coreVersion(app)
                     )
                 val saved =
                     if (previousNode != null) {
-                        // Keep dependencies (e.g. WireGuard .conf DNS
-                        // servers) the simple form does not show, and
-                        // point their detour at the renamed endpoint.
+                        /**
+                         * Keep dependencies (e.g. WireGuard .conf DNS
+                         * servers) the simple form does not show, and
+                         * point their detour at the renamed endpoint.
+                         */
                         val oldWrapped = JSONObject(previousNode.outbound)
                         val deps = oldWrapped.optJSONObject("_deps")
                         if (deps == null) parsed.copy(id = previousNode.id)
@@ -587,10 +614,12 @@ Core.coreVersion(app)
         )
     }
 
-    // Save the username/password asked at connect time for an
-    // OpenVPN profile that had none (auth-user-pass .ovpn import).
-    // The endpoint is validated by the core parser before storing,
-    // and every other imported field is kept as-is.
+    /**
+     * Save the username/password asked at connect time for an
+     * OpenVPN profile that had none (auth-user-pass .ovpn import).
+     * The endpoint is validated by the core parser before storing,
+     * and every other imported field is kept as-is.
+     */
     fun saveOpenVpnCredentials(
         node: Node,
         username: String,
@@ -617,9 +646,11 @@ Core.coreVersion(app)
         )
     }
 
-    // Add or edit a Psiphon profile/chain. Editing preserves the node
-    // id, its source and the selection; a new profile goes into the
-    // chosen local subscription.
+    /**
+     * Add or edit a Psiphon profile/chain. Editing preserves the node
+     * id, its source and the selection; a new profile goes into the
+     * chosen local subscription.
+     */
     fun savePsiphon(
         name: String,
         settings: PsiphonSettings,
@@ -665,8 +696,10 @@ Core.coreVersion(app)
         )
     }
 
-    // Add or edit a Tor profile/chain. The Tor outbound is
-    // validated by the core parser before anything is stored.
+    /**
+     * Add or edit a Tor profile/chain. The Tor outbound is
+     * validated by the core parser before anything is stored.
+     */
     fun saveTor(
         name: String,
         settings: TorSettings,
@@ -827,9 +860,11 @@ Core.coreVersion(app)
     fun measure(nodes: List<Node>) {
         if (state.value.busy || nodes.isEmpty()) return
         val p = state.value.profile.policy
-        // VPN endpoints and Tor have no ping/Test in
-        // any delay mode (URL, TCP or ICMP): they never enter a
-        // test, bulk or single.
+        /**
+         * VPN endpoints and Tor have no ping/Test in
+         * any delay mode (URL, TCP or ICMP): they never enter a
+         * test, bulk or single.
+         */
         val todo = nodes.distinctBy { it.id }.filterNot { VpnProfiles.hasNoDelayTest(it) }
         if (todo.isEmpty()) return
         val snapshot =
@@ -849,8 +884,10 @@ Core.coreVersion(app)
                         withContext(Dispatchers.IO) {
                             runCatching {
                                     Core.delays(app, todo, p, state.value.profile.selected, all = state.value.profile.nodes) { id, json ->
-                                        // Show each result as it lands, like
-                                        // hiddify-app's proxies page.
+                                        /**
+                                         * Show each result as it lands, like
+                                         * hiddify-app's proxies page.
+                                         */
                                         val delay =
                                             try {
                                                 val j = JSONObject(json)

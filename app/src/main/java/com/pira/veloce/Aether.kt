@@ -1,12 +1,14 @@
-// Aether core (CluvexStudio/Aether v2.5.0, AGPL-3.0): a Cloudflare WARP
-// client that registers a free identity, scans for a reachable gateway
-// and serves SOCKS5 on loopback. It ships as libaether.so in jniLibs
-// (extracted by legacy packaging so it stays executable) and always runs
-// as a child process; sing-box dials its loopback SOCKS5 port. The app's
-// own UID is excluded from the VPN (see TunnelService.openTun), so
-// Aether's gateway traffic goes direct and cannot loop into the tunnel
-// it feeds. Settings, validation, CLI arguments, endpoint-scan parsing
-// and WARP key generation mirror Veloce Desktop's Aether implementation.
+/**
+ * Aether core (CluvexStudio/Aether v2.5.0, AGPL-3.0): a Cloudflare WARP
+ * client that registers a free identity, scans for a reachable gateway
+ * and serves SOCKS5 on loopback. It ships as libaether.so in jniLibs
+ * (extracted by legacy packaging so it stays executable) and always runs
+ * as a child process; sing-box dials its loopback SOCKS5 port. The app's
+ * own UID is excluded from the VPN (see TunnelService.openTun), so
+ * Aether's gateway traffic goes direct and cannot loop into the tunnel
+ * it feeds. Settings, validation, CLI arguments, endpoint-scan parsing
+ * and WARP key generation mirror Veloce Desktop's Aether implementation.
+ */
 package com.pira.veloce
 
 import android.content.Context
@@ -20,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Saved settings of one Aether (WARP) profile. */
 data class AetherSettings(
     val protocol: String = "masque", // masque | wg | gool | gool-classic | mim
     val scan: String = "balanced", // turbo | balanced | thorough | verified | ironclad
@@ -49,13 +52,15 @@ data class AetherSettings(
             .put("dns", dns.trim())
             .put("keepalive", keepalive)
 
-    // Upstream flag mapping (aether/src/cli.rs at v2.5.0): --protocol
-    // takes masque|wg|gool|mim only; classic gool is the separate
-    // --gool-classic flag. --ech needs a value (auto|base64). A manual
-    // peer is --peer for masque/wg, --gool-peer for modern gool, and the
-    // pair flags --wiw-peers/--mim-peers (outer[,inner]) for the nested
-    // modes. Protocol, scan and IP are always passed so Aether never
-    // drops into its interactive prompts. Same order as Veloce Desktop.
+    /**
+     * Upstream flag mapping (aether/src/cli.rs at v2.5.0): --protocol
+     * takes masque|wg|gool|mim only; classic gool is the separate
+     * --gool-classic flag. --ech needs a value (auto|base64). A manual
+     * peer is --peer for masque/wg, --gool-peer for modern gool, and the
+     * pair flags --wiw-peers/--mim-peers (outer[,inner]) for the nested
+     * modes. Protocol, scan and IP are always passed so Aether never
+     * drops into its interactive prompts. Same order as Veloce Desktop.
+     */
     fun args(port: Int, config: String): List<String> {
         val args =
             mutableListOf(
@@ -141,11 +146,14 @@ data class AetherSettings(
     }
 }
 
+/** Builds Aether nodes/outbounds and validates their settings. */
 object Aether {
     const val VERSION = "2.5.0"
     const val CANCELLED = "Connection cancelled"
-    // A thorough/ironclad scan on a filtered network legitimately takes
-    // minutes; the UI shows a scanning status for the whole wait.
+    /**
+     * A thorough/ironclad scan on a filtered network legitimately takes
+     * minutes; the UI shows a scanning status for the whole wait.
+     */
     const val READY_TIMEOUT_MS = 300_000L
     val ABIS = setOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
@@ -156,8 +164,10 @@ object Aether {
             .take(60)
             .ifBlank { "Aether" }
 
-    // The stored profile: type=aether, tag is the display name and
-    // aether_id is the stable node id that survives edits and renames.
+    /**
+     * The stored profile: type=aether, tag is the display name and
+     * aether_id is the stable node id that survives edits and renames.
+     */
     fun raw(name: String, settings: AetherSettings, id: String): JSONObject =
         JSONObject()
             .put("type", "aether")
@@ -186,10 +196,12 @@ object Aether {
         (raw.opt("aether_id") as? String)?.trim()?.takeIf { it.isNotEmpty() }
             ?: UUID.randomUUID().toString()
 
-    // Native Aether JSON (an exported/shared Aether profile) is kept
-    // local, like native WireGuard JSON: the core parser knows nothing
-    // about it. Returns null unless every entry is a valid Aether
-    // profile, exactly like Veloce Desktop.
+    /**
+     * Native Aether JSON (an exported/shared Aether profile) is kept
+     * local, like native WireGuard JSON: the core parser knows nothing
+     * about it. Returns null unless every entry is a valid Aether
+     * profile, exactly like Veloce Desktop.
+     */
     fun nativeNodes(text: String): List<Node>? {
         val parsed =
             try {
@@ -289,10 +301,12 @@ object Aether {
         return isIp(host) && port.all(Char::isDigit) && number in 1..65535
     }
 
-    // Returns a translated-message key, or "" when the settings are
-    // valid. Same rules as Veloce Desktop's form and Rust validation:
-    // nothing reaches the command line unless it matches the upstream
-    // CLI's own value sets, and arguments pass as an argv array.
+    /**
+     * Returns a translated-message key, or "" when the settings are
+     * valid. Same rules as Veloce Desktop's form and Rust validation:
+     * nothing reaches the command line unless it matches the upstream
+     * CLI's own value sets, and arguments pass as an argv array.
+     */
     fun error(a: AetherSettings): String {
         if (a.protocol !in setOf("masque", "wg", "gool", "gool-classic", "mim"))
             return "Invalid Aether protocol"
@@ -335,10 +349,12 @@ object Aether {
         return token.takeIf { validPeer(it) }
     }
 
-    // The endpoint lines the bundled core logs per protocol (upstream
-    // modes/{masque,wireguard,gool,mim}.rs at v2.5.0). The last matching
-    // line wins: with an exit-location rule the core can name an
-    // endpoint, reject its exit and scan again.
+    /**
+     * The endpoint lines the bundled core logs per protocol (upstream
+     * modes/{masque,wireguard,gool,mim}.rs at v2.5.0). The last matching
+     * line wins: with an exit-location rule the core can name an
+     * endpoint, reject its exit and scan again.
+     */
     fun scannedEndpoint(protocol: String, lines: List<String>): String? {
         var found: String? = null
         for (line in lines) {
@@ -358,9 +374,11 @@ object Aether {
                             ?: line.substringAfter("using cloudflare edge ", "")
                                 .takeIf { it.isNotEmpty() }
                                 ?.let(::endpointToken)
-                    // The manual peer of gool is the inner WireGuard
-                    // endpoint (--gool-peer); the MASQUE gateway is
-                    // scanned each time.
+                    /*
+                     * The manual peer of gool is the inner WireGuard
+                     * endpoint (--gool-peer); the MASQUE gateway is
+                     * scanned each time.
+                     */
                     "gool" ->
                         line.substringAfter("gool ready: masque ", "")
                             .substringAfter(" carries wireguard ", "")
@@ -389,8 +407,10 @@ object Aether {
         return found
     }
 
-    // Identity files each --register kind writes beside aether.toml
-    // (upstream provision.rs at v2.5.0).
+    /**
+     * Identity files each --register kind writes beside aether.toml
+     * (upstream provision.rs at v2.5.0).
+     */
     fun keyFiles(kind: String): List<String>? =
         when (kind) {
             "wg" -> listOf("aether.toml")
@@ -409,8 +429,10 @@ object Aether {
             else -> null
         }
 
-    // No upstream 32-bit x86 Android binary exists; every other ABI the
-    // app ships (arm64-v8a, armeabi-v7a, x86_64) has one.
+    /**
+     * No upstream 32-bit x86 Android binary exists; every other ABI the
+     * app ships (arm64-v8a, armeabi-v7a, x86_64) has one.
+     */
     fun cpuSupported(): Boolean = Build.SUPPORTED_ABIS.any { it in ABIS }
 
     fun binary(c: Context): File =
@@ -429,6 +451,7 @@ object Aether {
         }
 }
 
+/** Thrown when the user cancels an Aether connect/scan. */
 class AetherCancelled : Exception(Aether.CANCELLED)
 
 // One running Aether child process with a bounded log tail.
@@ -496,6 +519,7 @@ class AetherSession(
     }
 }
 
+/** Owns the running Aether child process and its local proxy. */
 object AetherRuntime {
     @Volatile private var tunnel: AetherSession? = null
     @Volatile private var op: AetherSession? = null
@@ -511,12 +535,14 @@ object AetherRuntime {
     private fun identityDir(c: Context): File =
         File(c.filesDir, "aether").apply { mkdirs() }
 
-    // Identity/state lives in filesDir/aether, never beside the
-    // executable: the WARP identity files Aether writes there must
-    // survive updates and stay private. Delay-test probes get an
-    // ephemeral copy so a probe can run beside a live Aether session
-    // (and beside other probes) without two processes writing the same
-    // identity files.
+    /**
+     * Identity/state lives in filesDir/aether, never beside the
+     * executable: the WARP identity files Aether writes there must
+     * survive updates and stay private. Delay-test probes get an
+     * ephemeral copy so a probe can run beside a live Aether session
+     * (and beside other probes) without two processes writing the same
+     * identity files.
+     */
     private fun stateDir(c: Context, probeCopy: Boolean): Pair<File, File?> {
         val dir = identityDir(c)
         if (!probeCopy) return dir to null
@@ -536,10 +562,12 @@ object AetherRuntime {
             ProcessBuilder(listOf(bin.absolutePath) + args)
                 .directory(dir)
                 .redirectErrorStream(false)
-        // A clean environment for every Aether run: no inherited
-        // system-proxy variables (our own proxy may already be set when
-        // probing) and no AETHER_* overrides that could silently change
-        // the profile's settings.
+        /**
+         * A clean environment for every Aether run: no inherited
+         * system-proxy variables (our own proxy may already be set when
+         * probing) and no AETHER_* overrides that could silently change
+         * the profile's settings.
+         */
         val env = pb.environment()
         env.keys
             .filter { key ->
@@ -597,9 +625,11 @@ object AetherRuntime {
             false
         }
 
-    // Start Aether and wait until its SOCKS5 greeting answers: the
-    // proxy only opens once the tunnel is validated end to end, so a
-    // successful greeting means traffic can flow.
+    /**
+     * Start Aether and wait until its SOCKS5 greeting answers: the
+     * proxy only opens once the tunnel is validated end to end, so a
+     * successful greeting means traffic can flow.
+     */
     private fun start(
         c: Context,
         node: Node,
@@ -618,9 +648,11 @@ object AetherRuntime {
         }
     }
 
-    // Psiphon profiles run the same child process (the Aether core
-    // driving the official psiphon-tunnel-core helper), with the
-    // partner Aether profile's settings for the Aether chain modes.
+    /**
+     * Psiphon profiles run the same child process (the Aether core
+     * driving the official psiphon-tunnel-core helper), with the
+     * partner Aether profile's settings for the Aether chain modes.
+     */
     private fun startPsiphon(
         c: Context,
         node: Node,
@@ -692,10 +724,12 @@ object AetherRuntime {
         }
     }
 
-    // Tunnel session: started before sing-box, killed on disconnect,
-    // server switch and core failure (TunnelService owns that order).
-    // Reset by the caller before the connect attempt begins, so a
-    // cancel that lands before the child spawns is never lost.
+    /**
+     * Tunnel session: started before sing-box, killed on disconnect,
+     * server switch and core failure (TunnelService owns that order).
+     * Reset by the caller before the connect attempt begins, so a
+     * cancel that lands before the child spawns is never lost.
+     */
     fun resetConnectCancel() = connectCancel.set(false)
 
     fun resetOpCancel() = opCancel.set(false)
@@ -727,8 +761,10 @@ object AetherRuntime {
         session?.stop()
     }
 
-    // Power button while connecting: flag first, then kill the child so
-    // the scan unwinds at once instead of waiting out the poll.
+    /**
+     * Power button while connecting: flag first, then kill the child so
+     * the scan unwinds at once instead of waiting out the poll.
+     */
     fun cancelConnect() {
         connectCancel.set(true)
         val session = tunnel
@@ -736,12 +772,14 @@ object AetherRuntime {
         session?.stop()
     }
 
-    // Endpoint scan, like PattNG's Aether editor: run the core with the
-    // profile's own settings and no manual peer, let it scan for and
-    // validate a gateway (SOCKS5 only opens once traffic flows), read
-    // the endpoint it selected from its log, then stop it. The caller
-    // fills the manual-peer field with the result, so later connections
-    // skip the scan. Cancellable through the op flag.
+    /**
+     * Endpoint scan, like PattNG's Aether editor: run the core with the
+     * profile's own settings and no manual peer, let it scan for and
+     * validate a gateway (SOCKS5 only opens once traffic flows), read
+     * the endpoint it selected from its log, then stop it. The caller
+     * fills the manual-peer field with the result, so later connections
+     * skip the scan. Cancellable through the op flag.
+     */
     fun scan(c: Context, settings: AetherSettings): String {
         guardOp()
         val session =
@@ -752,8 +790,10 @@ object AetherRuntime {
                 false,
                 opCancel,
             ) { op = it }
-        // The endpoint line is logged before SOCKS5 opens, but the log
-        // drain threads can lag a moment behind the greeting.
+        /**
+         * The endpoint line is logged before SOCKS5 opens, but the log
+         * drain threads can lag a moment behind the greeting.
+         */
         var endpoint: String? = null
         val deadline = System.currentTimeMillis() + 2000
         while (endpoint == null && System.currentTimeMillis() < deadline) {
@@ -765,13 +805,15 @@ object AetherRuntime {
         return endpoint ?: error("Aether scan did not report an endpoint")
     }
 
-    // Generate/renew WARP keys, like PattNG's WARP keys page: the
-    // core's --register run registers fresh identities and exits
-    // without a scan or tunnel. It never replaces an existing identity
-    // file, so the run happens in a scratch directory and the new
-    // files are moved over the old ones only once registration has
-    // fully succeeded — a failed or cancelled run leaves the keys in
-    // use untouched.
+    /**
+     * Generate/renew WARP keys, like PattNG's WARP keys page: the
+     * core's --register run registers fresh identities and exits
+     * without a scan or tunnel. It never replaces an existing identity
+     * file, so the run happens in a scratch directory and the new
+     * files are moved over the old ones only once registration has
+     * fully succeeded — a failed or cancelled run leaves the keys in
+     * use untouched.
+     */
     fun registerKeys(c: Context, kind: String, fragment: Boolean, ech: Boolean) {
         val files = Aether.keyFiles(kind) ?: error("Invalid Aether key kind")
         guardOp()
@@ -832,15 +874,19 @@ object AetherRuntime {
         session?.stop()
     }
 
-    // Scan and key generation must not disturb a live Aether session
-    // (same identity files) or a connect still in flight.
+    /**
+     * Scan and key generation must not disturb a live Aether session
+     * (same identity files) or a connect still in flight.
+     */
     private fun guardOp() {
         if (tunnel?.alive() == true)
             error("Disconnect Aether before scanning or generating keys.")
     }
 
-    // Delay-test probe: ephemeral identity copy beside any live
-    // session; the caller measures a URL request through its SOCKS5.
+    /**
+     * Delay-test probe: ephemeral identity copy beside any live
+     * session; the caller measures a URL request through its SOCKS5.
+     */
     fun startProbe(c: Context, node: Node, partner: Node? = null): AetherSession {
         val session =
             if (Psiphon.isPsiphon(node))

@@ -1,8 +1,10 @@
-// Aether profile form: no server, link or config file — the bundled
-// Aether core registers a free Cloudflare WARP identity and scans for a
-// gateway itself. The same form adds a profile (Add servers → Aether)
-// and edits an existing one (the pencil on its server row), prefilled
-// with every setting. Field order mirrors Veloce Desktop.
+/**
+ * Aether profile form: no server, link or config file — the bundled
+ * Aether core registers a free Cloudflare WARP identity and scans for a
+ * gateway itself. The same form adds a profile (Add servers → Aether)
+ * and edits an existing one (the pencil on its server row), prefilled
+ * with every setting. Field order mirrors Veloce Desktop.
+ */
 package com.pira.veloce
 
 import androidx.compose.foundation.*
@@ -146,6 +148,7 @@ private fun AetherToggle(
     }
 }
 
+/** The Aether profile form fields (see the file header). */
 @Composable
 fun AetherForm(value: AetherSettings, set: (AetherSettings) -> Unit, enabled: Boolean = true) {
     val ctx = LocalContext.current
@@ -166,11 +169,13 @@ fun AetherForm(value: AetherSettings, set: (AetherSettings) -> Unit, enabled: Bo
             "mim" to "MASQUE-in-MASQUE",
         )
 
-    // Endpoint scan and WARP key generation, like PattNG's Aether
-    // editor: scan runs the core with these settings and fills the
-    // manual peer with the gateway it finds; key generation registers
-    // fresh WireGuard/MASQUE identities. Both stay cancellable, and
-    // neither runs while an Aether session is connected.
+    /**
+     * Endpoint scan and WARP key generation, like PattNG's Aether
+     * editor: scan runs the core with these settings and fills the
+     * manual peer with the gateway it finds; key generation registers
+     * fresh WireGuard/MASQUE identities. Both stay cancellable, and
+     * neither runs while an Aether session is connected.
+     */
     fun runOp(which: String) {
         note = ""
         error = ""
@@ -403,8 +408,10 @@ fun AetherForm(value: AetherSettings, set: (AetherSettings) -> Unit, enabled: Bo
     }
 }
 
-// Edit dialog opened by the pencil on an Aether server row: every
-// setting prefilled, id and selection preserved on save.
+/**
+ * Edit dialog opened by the pencil on an Aether server row: every
+ * setting prefilled, id and selection preserved on save.
+ */
 @Composable
 fun AetherDialog(
     busy: Boolean,

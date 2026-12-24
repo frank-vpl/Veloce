@@ -1,3 +1,6 @@
+/**
+ * Unit tests for Aether settings, CLI arguments and endpoint scanning.
+ */
 package com.pira.veloce
 
 import org.json.JSONObject

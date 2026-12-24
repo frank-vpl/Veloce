@@ -1,3 +1,6 @@
+/**
+ * Unit tests for share links, release ordering and settings round-trips.
+ */
 package com.pira.veloce
 
 import org.json.JSONObject

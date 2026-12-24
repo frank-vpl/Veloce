@@ -1,5 +1,7 @@
-// WireGuard .conf (wg-quick INI) import: parse [Interface]/[Peer] and
-// convert to a sing-box wireguard endpoint config for the core parser.
+/**
+ * WireGuard .conf (wg-quick INI) import: parse [Interface]/[Peer] and
+ * convert to a sing-box wireguard endpoint config for the core parser.
+ */
 package com.pira.veloce
 
 import java.security.MessageDigest
@@ -10,6 +12,7 @@ import org.json.JSONObject
 /** Import failure whose message is a translatable UI string. */
 class ImportError(message: String) : Exception(message)
 
+/** Parses wg-quick .conf files into endpoint configs. */
 object WireGuardConf {
     const val INVALID =
         "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint."

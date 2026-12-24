@@ -1,4 +1,8 @@
-// Manual profile editor for creating nodes by hand.
+/**
+ * Manual profile editor for creating nodes by hand.
+ * Fields are rendered from the core schema (see Catalog.kt),
+ * so new outbound options appear without new form code.
+ */
 package com.pira.veloce
 
 import androidx.compose.foundation.*
@@ -262,9 +266,11 @@ private fun Field(
                 }
             }
         type == "array" && arr != null && arr.optJSONObject("properties") == null -> {
-            // Lists of plain values (WireGuard addresses/allowed IPs,
-            // certificate PEM lines, …) as comma- or line-separated
-            // text instead of raw JSON.
+            /**
+             * Lists of plain values (WireGuard addresses/allowed IPs,
+             * certificate PEM lines, …) as comma- or line-separated
+             * text instead of raw JSON.
+             */
             val lineList =
                 name.contains("certificate") || name.contains("client_key") ||
                     name == "key" || name.contains("static_key")
@@ -424,6 +430,7 @@ private fun Field(
     }
 }
 
+/** Dialog wrapping the manual profile editor. */
 @Composable
 fun ManualDialog(
     busy: Boolean,
@@ -459,8 +466,10 @@ fun ManualDialog(
                 ?: old?.optJSONObject("_out")
         }
     val kinds = listOf("outbound", "endpoint", "config")
-    // Adding starts with no type chosen (select box only); editing
-    // keeps the existing profile's kind preselected.
+    /**
+     * Adding starts with no type chosen (select box only); editing
+     * keeps the existing profile's kind preselected.
+     */
     var kind by remember {
         mutableStateOf<String?>(
             when {
@@ -523,8 +532,10 @@ fun ManualDialog(
                 )
                 if (busy) CircularProgressIndicator(Modifier.size(24.dp))
             }
-            // Type select box (no preselection when adding). Until a
-            // type is chosen, only this selector and Close are shown.
+            /*
+             * Type select box (no preselection when adding). Until a
+             * type is chosen, only this selector and Close are shown.
+             */
             run {
                 var typeOpen by remember { mutableStateOf(false) }
                 val labels = listOf("Server", "Endpoint", "Config")
@@ -784,8 +795,10 @@ fun ManualDialog(
                     tr(LocalLang.current, if (busy) "Checking…" else "Validate and save")
                 )
             }
-            // Editing an existing config can also delete it (with
-            // confirmation); adding a new one has nothing to delete.
+            /**
+             * Editing an existing config can also delete it (with
+             * confirmation); adding a new one has nothing to delete.
+             */
             val editingNode = previousNode ?: previous?.nodes?.singleOrNull()
             if (previous != null && editingNode != null)
                 DeleteConfigButton(editingNode.name, enabled = !busy) {

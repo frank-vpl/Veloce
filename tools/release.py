@@ -14,9 +14,11 @@ DN = "CN=Hossein Pira,L=New York,ST=New York,C=US"
 DEFAULT = Path.home() / ".veloce" / "signing" / "veloce-release.p12"
 
 def run(args, env):
+    """Run a command in the repo root, failing on error."""
     subprocess.run([str(x) for x in args], cwd=ROOT, env=env, check=True)
 
 def main():
+    """Create/reuse the signing key, build and verify the APK."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--key-only", action="store_true")
     parser.add_argument("--key", type=Path, default=Path(os.environ.get("VELOCE_KEYSTORE",DEFAULT)))

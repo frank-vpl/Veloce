@@ -1,10 +1,14 @@
-// Data models shared across the app: nodes, profiles and settings.
+/**
+ * Data models shared across the app: nodes, profiles and settings.
+ * Each model serialises to/from the JSON kept in the Vault.
+ */
 package com.pira.veloce
 
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** One server/config entry inside a subscription. */
 data class Node(
     val id: String,
     val name: String,
@@ -65,6 +69,7 @@ data class Node(
     }
 }
 
+/** One subscription (or local group) and its nodes. */
 data class Source(
     val id: String,
     val name: String,
@@ -72,9 +77,11 @@ data class Source(
     val updated: Long,
     val nodes: List<Node>,
     val manual: Boolean = false,
-    // A local subscription: a named group with no URL that the user
-    // fills by hand (paste, file, QR, manual form). Older profiles
-    // have no such flag and read as false, so nothing migrates.
+    /**
+     * A local subscription: a named group with no URL that the user
+     * fills by hand (paste, file, QR, manual form). Older profiles
+     * have no such flag and read as false, so nothing migrates.
+     */
     val local: Boolean = false,
 ) {
     fun json() =
@@ -101,8 +108,10 @@ data class Source(
     }
 }
 
+/** The array elements as a list of JSON objects. */
 fun JSONArray.objects() = List(length()) { getJSONObject(it) }
 
+/** User settings: DNS, routing, per-app proxy and preferences. */
 data class Policy(
     val dns: String = "tcp://8.8.8.8",
     val bootstrap: String = "1.1.1.1",
@@ -138,16 +147,22 @@ data class Policy(
     val lanPassword: String = "",
     val language: String = "en",
     val theme: String = "dark", // dark | light
-    // Android service mode: "vpn" (VpnService TUN, the default) or
-    // "proxy" (no TUN; a local SOCKS/HTTP mixed inbound on
-    // proxyPort that other apps point at by hand).
+    /**
+     * Android service mode: "vpn" (VpnService TUN, the default) or
+     * "proxy" (no TUN; a local SOCKS/HTTP mixed inbound on
+     * proxyPort that other apps point at by hand).
+     */
     val serviceMode: String = "vpn",
     val proxyPort: Int = 10808,
-    // User-defined routing rules, evaluated top to bottom before
-    // the built-in region rule.
+    /**
+     * User-defined routing rules, evaluated top to bottom before
+     * the built-in region rule.
+     */
     val customRules: List<CustomRule> = emptyList(),
-    // LAN sharing customization. Protocol: mixed | socks | http.
-    // Bind: lan (the Wi-Fi address only) | all (0.0.0.0).
+    /**
+     * LAN sharing customization. Protocol: mixed | socks | http.
+     * Bind: lan (the Wi-Fi address only) | all (0.0.0.0).
+     */
     val lanProtocol: String = "mixed",
     val lanUsername: String = "veloce",
     val lanAuth: Boolean = true,
@@ -197,11 +212,13 @@ data class Policy(
             .put("LANAuth", lanAuth)
             .put("LANBind", lanBind)
 
-    // True when [other] would build the same running tunnel, so a
-    // settings save while connected needs no reconnect. Appearance
-    // (theme, accent, motion), language, update checks, delay-test
-    // options never touch the tunnel;
-    // DNS, routing, per-app mode, transport and LAN sharing do.
+    /**
+     * True when [other] would build the same running tunnel, so a
+     * settings save while connected needs no reconnect. Appearance
+     * (theme, accent, motion), language, update checks, delay-test
+     * options never touch the tunnel;
+     * DNS, routing, per-app mode, transport and LAN sharing do.
+     */
     fun tunnelConfigEquals(other: Policy): Boolean =
         dns == other.dns &&
             bootstrap == other.bootstrap &&
@@ -331,8 +348,10 @@ data class Policy(
                 j.optString("LANProtocol", "mixed")
                     .takeIf { it in setOf("mixed", "socks", "http") } ?: "mixed",
                 j.optString("LANUsername", "veloce").ifBlank { "veloce" },
-                // Profiles from before optional auth kept a
-                // password; keep auth on for them.
+                /*
+                 * Profiles from before optional auth kept a
+                 * password; keep auth on for them.
+                 */
                 if (j.has("LANAuth")) j.optBoolean("LANAuth", true)
                 else j.optString("LANPassword").isNotBlank(),
                 j.optString("LANBind", "all")
@@ -342,6 +361,7 @@ data class Policy(
     }
 }
 
+/** Everything saved on device: sources, selection, policy. */
 data class Profile(
     val sources: List<Source> = emptyList(),
     val selected: String = "",
@@ -368,10 +388,12 @@ data class Profile(
     }
 }
 
-// Put freshly imported local configs into the chosen local
-// subscription, creating it first when the user named a new one.
-// Configs with an id already in the group are replaced in place,
-// so re-importing a list updates it instead of duplicating it.
+/**
+ * Put freshly imported local configs into the chosen local
+ * subscription, creating it first when the user named a new one.
+ * Configs with an id already in the group are replaced in place,
+ * so re-importing a list updates it instead of duplicating it.
+ */
 internal fun Profile.withLocalNodes(
     nodes: List<Node>,
     targetId: String?,
@@ -404,8 +426,10 @@ internal fun Profile.withLocalNodes(
     )
 }
 
-// Replace one node inside its own source (pencil edit), keeping
-// the source, the other configs in it and the selection.
+/**
+ * Replace one node inside its own source (pencil edit), keeping
+ * the source, the other configs in it and the selection.
+ */
 internal fun Profile.replacingNode(
     source: Source,
     previousNode: Node?,
@@ -434,11 +458,13 @@ internal fun Profile.replacingNode(
 }
 
 
-// Remove one config from its source (delete in the edit dialog).
-// A local subscription group stays even when it becomes empty; a
-// one-config source with no URL goes away with its config. When the
-// deleted config was selected, the first remaining config in the
-// same source (else anywhere) becomes the selection.
+/**
+ * Remove one config from its source (delete in the edit dialog).
+ * A local subscription group stays even when it becomes empty; a
+ * one-config source with no URL goes away with its config. When the
+ * deleted config was selected, the first remaining config in the
+ * same source (else anywhere) becomes the selection.
+ */
 internal fun Profile.withoutNode(source: Source, node: Node): Profile {
     val nextSources =
         sources.mapNotNull { s ->

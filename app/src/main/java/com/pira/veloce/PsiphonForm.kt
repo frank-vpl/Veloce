@@ -1,8 +1,10 @@
-// Psiphon profile form. The same form adds a profile (Add servers
-// → Psiphon) and edits one (the pencil on its server row). The
-// chain direction is chosen here, in the saved profile only —
-// connecting never asks. Chains run through Psiphon's local SOCKS5
-// port and sing-box detours.
+/**
+ * Psiphon profile form. The same form adds a profile (Add servers
+ * → Psiphon) and edits one (the pencil on its server row). The
+ * chain direction is chosen here, in the saved profile only —
+ * connecting never asks. Chains run through Psiphon's local SOCKS5
+ * port and sing-box detours.
+ */
 package com.pira.veloce
 
 import androidx.compose.foundation.*
@@ -23,8 +25,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.util.Locale
 
-// Mode value -> label shown in pickers. Wording names the hop order,
-// never only VLESS: any sing-box server protocol can be the partner.
+/**
+ * Mode value -> label shown in pickers. Wording names the hop order,
+ * never only VLESS: any sing-box server protocol can be the partner.
+ */
 val PsiphonModeLabels =
     listOf(
         "alone" to "Psiphon alone",
@@ -134,6 +138,7 @@ fun PsiphonCountryPick(
     PsiphonPick("Exit country", region.trim().uppercase(), options, enabled, select)
 }
 
+/** The Psiphon profile form fields (see the file header). */
 @Composable
 fun PsiphonForm(
     value: PsiphonSettings,

@@ -1,7 +1,9 @@
-// Exit location of the current connection, shown on the Home
-// selected-server card. Queried through the core's mixed inbound
-// (the app's own traffic stays outside the TUN), first from
-// ipwho.is and, if that fails, from freeipapi.com.
+/**
+ * Exit location of the current connection, shown on the Home
+ * selected-server card. Queried through the core's mixed inbound
+ * (the app's own traffic stays outside the TUN), first from
+ * ipwho.is and, if that fails, from freeipapi.com.
+ */
 package com.pira.veloce
 
 import java.net.InetSocketAddress
@@ -15,6 +17,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 
+/** Where the current connection exits: IP, city and country. */
 data class ExitLocation(
     val ip: String,
     val country: String,
@@ -26,9 +29,11 @@ data class ExitLocation(
     val label: String
         get() = listOf(city, country).filter { it.isNotBlank() }.joinToString(", ")
 
-    // Regional-indicator flag emoji, rendered with the bundled
-    // flags font (assets/flags/Emoji.ttf, like the routing region
-    // picker) so every country flag shows on every Android version.
+    /**
+     * Regional-indicator flag emoji, rendered with the bundled
+     * flags font (assets/flags/Emoji.ttf, like the routing region
+     * picker) so every country flag shows on every Android version.
+     */
     val flag: String
         get() =
             if (countryCode.length == 2 && countryCode.all { it in 'A'..'Z' })
@@ -75,28 +80,33 @@ class ExitLookupTracker {
     }
 }
 
+/** Runs the once-per-connection exit-location lookup. */
 object ExitLocations {
-    // Connection schedule: first try 2 seconds after connecting (the
-    // user's rule), then spaced retries. Tor bootstrap can take
-    // well over the old 2-second spacing, so five quick tries all
-    // failed before Tor was ready and only the globe icon showed
-    // even though the same sites opened in the browser. The gaps
-    // below keep trying for about a minute in total; if every try
-    // fails, only the globe icon shows.
+    /**
+     * Connection schedule: first try 2 seconds after connecting (the
+     * user's rule), then spaced retries. Tor bootstrap can take
+     * well over the old 2-second spacing, so five quick tries all
+     * failed before Tor was ready and only the globe icon showed
+     * even though the same sites opened in the browser. The gaps
+     * below keep trying for about a minute in total; if every try
+     * fails, only the globe icon shows.
+     */
     const val FIRST_DELAY_MS = 2_000L
     val RETRY_GAPS_MS = listOf(5_000L, 10_000L, 15_000L, 20_000L)
 
     private val tracker = ExitLookupTracker()
 
-    // Start the once-per-connection lookup. Called by the tunnel
-    // service when the connection reaches ON, never by the UI:
-    // the result is published into the session state
-    // (Tunnel.live), which outlives every screen, so switching
-    // tabs, opening the server list or backgrounding the app
-    // neither loses the flag nor refetches it. The lookup runs on
-    // its own daemon thread, not the service worker, so a slow
-    // lookup can never delay disconnect cleanup. A second call
-    // for the same connection is a no-op.
+    /**
+     * Start the once-per-connection lookup. Called by the tunnel
+     * service when the connection reaches ON, never by the UI:
+     * the result is published into the session state
+     * (Tunnel.live), which outlives every screen, so switching
+     * tabs, opening the server list or backgrounding the app
+     * neither loses the flag nor refetches it. The lookup runs on
+     * its own daemon thread, not the service worker, so a slow
+     * lookup can never delay disconnect cleanup. A second call
+     * for the same connection is a no-op.
+     */
     fun startFor(session: Session, mixedPort: Int) {
         val key = ExitConnectionKey(session.id, session.started)
         if (!tracker.begin(key)) return
@@ -115,18 +125,22 @@ object ExitLocations {
             .start()
     }
 
-    // Disconnect or a new connection attempt: stop retries for
-    // the ended connection and make its in-flight result stale.
-    // The displayed flag itself clears with the session, because
-    // every non-ON Session is built without an exit location.
+    /**
+     * Disconnect or a new connection attempt: stop retries for
+     * the ended connection and make its in-flight result stale.
+     * The displayed flag itself clears with the session, because
+     * every non-ON Session is built without an exit location.
+     */
     fun clearLookup() = tracker.clear()
 
-    // The lookup schedule, separated from the network and the
-    // thread so unit tests can drive it with fakes: wait
-    // FIRST_DELAY_MS, try up to five times spaced by
-    // RETRY_GAPS_MS, stop at the first answer, and never publish
-    // (or keep retrying) once [key] is no longer the current
-    // connection. Returns true only when a result was published.
+    /**
+     * The lookup schedule, separated from the network and the
+     * thread so unit tests can drive it with fakes: wait
+     * FIRST_DELAY_MS, try up to five times spaced by
+     * RETRY_GAPS_MS, stop at the first answer, and never publish
+     * (or keep retrying) once [key] is no longer the current
+     * connection. Returns true only when a result was published.
+     */
     internal fun runLookup(
         key: ExitConnectionKey,
         fetch: () -> ExitLocation?,
@@ -151,10 +165,12 @@ object ExitLocations {
     private fun pause(sleep: (Long) -> Unit, ms: Long): Boolean =
         runCatching { sleep(ms) }.isSuccess
 
-    // Publish only into the exact session the lookup was started
-    // for: still ON, same selected profile, same connect time.
-    // A result that lands after disconnect or a server switch is
-    // dropped instead of flashing the previous exit.
+    /**
+     * Publish only into the exact session the lookup was started
+     * for: still ON, same selected profile, same connect time.
+     * A result that lands after disconnect or a server switch is
+     * dropped instead of flashing the previous exit.
+     */
     private fun publish(key: ExitConnectionKey, found: ExitLocation): Boolean {
         while (true) {
             val current = Tunnel.live.value
@@ -167,20 +183,22 @@ object ExitLocations {
         }
     }
 
-    // Blocking; call from a background dispatcher. [mixedPort] is
-    // the core's local SOCKS/HTTP inbound (12334 in VPN mode, the
-    // custom port in Proxy mode), so the answer is the exit the
-    // selected server actually gives. The lookup goes through the
-    // mixed inbound as an HTTP proxy (the proven path the delay
-    // test uses), not SOCKS, with a user agent, because the
-    // lookup services reject bare clients.
-    //
-    // Both providers race in parallel with a 10-second cap each
-    // and the first answer wins: sequentially, one hung provider
-    // ate 15s and the fallback another 15s, so a single attempt
-    // could burn 30s of the five-try schedule over Tor and the
-    // flag arrived a minute late or never. freeipapi is asked at
-    // its redirect target directly, saving a Tor round trip.
+    /**
+     * Blocking; call from a background dispatcher. [mixedPort] is
+     * the core's local SOCKS/HTTP inbound (12334 in VPN mode, the
+     * custom port in Proxy mode), so the answer is the exit the
+     * selected server actually gives. The lookup goes through the
+     * mixed inbound as an HTTP proxy (the proven path the delay
+     * test uses), not SOCKS, with a user agent, because the
+     * lookup services reject bare clients.
+     *
+     * Both providers race in parallel with a 10-second cap each
+     * and the first answer wins: sequentially, one hung provider
+     * ate 15s and the fallback another 15s, so a single attempt
+     * could burn 30s of the five-try schedule over Tor and the
+     * flag arrived a minute late or never. freeipapi is asked at
+     * its redirect target directly, saving a Tor round trip.
+     */
     fun fetch(mixedPort: Int): ExitLocation? {
         val client =
             OkHttpClient.Builder()
@@ -254,8 +272,10 @@ object ExitLocations {
         )
     }
 
-    // freeipapi.com: {ipAddress, countryName, countryCode,
-    // cityName, regionName}
+    /**
+     * freeipapi.com: {ipAddress, countryName, countryCode,
+     * cityName, regionName}
+     */
     fun parseFreeIpApi(j: JSONObject): ExitLocation? {
         val code = j.optString("countryCode").trim().uppercase()
         if (code.length != 2) return null
