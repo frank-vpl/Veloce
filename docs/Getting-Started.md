@@ -58,8 +58,14 @@ Veloce does not provide servers; bring your own from a provider you trust.
   profile (bundled Tor binary; not on 32-bit x86), alone or chained
   Tor → server, server → Tor, or Aether (WARP) → Tor, with an
   optional exit country and bridge lines (bridges are optional;
-  free bridge lines are available from the Tor Project's Telegram
-  bot [@GetBridgesBot](https://t.me/GetBridgesBot)). The first Tor
+  the form can fetch them automatically by bridge type
+  obfs4/WebTunnel/Snowflake/meek-azure/vanilla with an IPv6
+  checkbox, like bridges.torproject.org/options — if BridgeDB
+  asks for a captcha, Veloce does not bypass it and falls back
+  to Tor's public default bridges or asks you to solve it in the
+  browser and paste; free bridge lines are also available from
+  the Tor Project's Telegram bot
+  [@GetBridgesBot](https://t.me/GetBridgesBot)). The first Tor
   connection can take a while. Tor has no delay test.
 - **Service mode** — **Settings → Service mode** chooses VPN
   (default; Android VPN tunnel for eligible apps) or Proxy (no

@@ -639,6 +639,56 @@ class VpnProfilesTest {
     }
 
     @Test
+    fun torBridgeFetchParsing() {
+        assertEquals(
+            "https://bridges.torproject.org/bridges/en?transport=obfs4",
+            TorBridges.optionsUrl("obfs4", false),
+        )
+        assertEquals(
+            "https://bridges.torproject.org/bridges/en?transport=webtunnel&ipv6=yes",
+            TorBridges.optionsUrl("webtunnel", true),
+        )
+        val page =
+            "<html><div id=\"bridgelines\">" +
+                "obfs4 192.0.2.10:443 0123456789ABCDEF0123456789ABCDEF01234567 cert=AAAA iat-mode=0<br/>" +
+                "obfs4 [2001:db8::10]:443 0123456789ABCDEF0123456789ABCDEF01234567 cert=BBBB iat-mode=0<br/>" +
+                "webtunnel 192.0.2.11:443 0123456789ABCDEF0123456789ABCDEF01234567 url=https://example.com/ ver=0.0.1" +
+                "</div></html>"
+        val obfs4 = TorBridges.parseOptionsPage(page, "obfs4")
+        assertEquals(2, obfs4.size)
+        assertTrue(obfs4[0].startsWith("obfs4 192.0.2.10:443 "))
+        assertEquals(1, TorBridges.parseOptionsPage(page, "webtunnel").size)
+        // A captcha page carries no bridge lines.
+        val captcha = "<html>Please solve the captcha</html>"
+        assertTrue(TorBridges.parseOptionsPage(captcha, "obfs4").isEmpty())
+        assertTrue(TorBridges.hasCaptcha(captcha))
+        val builtin =
+            "{\"snowflake\":[" +
+                "\"snowflake 192.0.2.3:80 0123456789ABCDEF0123456789ABCDEF01234567 fingerprint=AAAA url=https://example.com/\"]," +
+                "\"meek-azure\":[" +
+                "\"meek_lite 192.0.2.2:443 0123456789ABCDEF0123456789ABCDEF01234567 url=https://example.com/ front=example.com\"]}"
+        assertEquals(1, TorBridges.parseBuiltin(builtin, "snowflake").size)
+        assertEquals(1, TorBridges.parseBuiltin(builtin, "meek-azure").size)
+        val defaults =
+            "{\"settings\":[" +
+                "{\"bridges\":{\"type\":\"obfs4\",\"source\":\"bridgedb\",\"bridge_strings\":[" +
+                "\"obfs4 192.0.2.10:443 0123456789ABCDEF0123456789ABCDEF01234567 cert=AAAA iat-mode=0\"]}}," +
+                "{\"bridges\":{\"type\":\"webtunnel\",\"source\":\"bridgedb\",\"bridge_strings\":[" +
+                "\"webtunnel [2001:db8::11]:443 0123456789ABCDEF0123456789ABCDEF01234567 url=https://example.com/ ver=0.0.1\"]}}]}"
+        assertEquals(
+            1,
+            TorBridges.parseDefaults(defaults, "obfs4", false).size,
+        )
+        // IPv6 filter: the IPv4 obfs4 default drops out, the IPv6
+        // WebTunnel default stays.
+        assertTrue(TorBridges.parseDefaults(defaults, "obfs4", true).isEmpty())
+        assertEquals(
+            1,
+            TorBridges.parseDefaults(defaults, "webtunnel", true).size,
+        )
+    }
+
+    @Test
     fun customRulesAndLanPolicyPersist() {
         val rule =
             CustomRule(

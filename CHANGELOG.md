@@ -16,6 +16,34 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.35] - 2026-12-24
+
+### Added
+- **Automatic Tor bridge fetch** in the Tor profile form,
+  mirroring [bridges.torproject.org/options](https://bridges.torproject.org/options):
+  pick a bridge type (obfs4, WebTunnel, Snowflake, meek-azure or
+  vanilla), tick **IPv6 bridges only** if you need IPv6 bridges,
+  and fetch — the lines are added to the bridges field for review
+  before saving, and manual paste keeps working untouched.
+  obfs4/WebTunnel/vanilla come from the options result for the
+  chosen type and IPv6 choice; Snowflake and meek-azure are Tor's
+  public built-in bridges (IPv6 does not apply to them). The
+  fetch asks bridges.torproject.org directly, not through Tor,
+  like opening its options page. **Captcha, honestly:** BridgeDB
+  sometimes answers the options request with a captcha instead
+  of bridge lines, and Veloce does not solve or bypass it — it
+  then falls back to Tor's public default bridges (the
+  no-captcha list Tor Browser's Connection Assist uses) and
+  says so in the form, or, when that has nothing for the
+  request, tells you to open the options page in your browser,
+  solve the captcha there, and paste the lines (an **Open
+  bridges.torproject.org/options** button sits next to Fetch).
+  New strings are translated in all 6 in-app languages, and the
+  stale bridge-help translation (claiming the transport program
+  was not bundled) is fixed in all of them.
+
+---
+
 ## [1.0.34] - 2026-12-24
 
 ### Fixed

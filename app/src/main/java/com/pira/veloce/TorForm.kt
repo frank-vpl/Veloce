@@ -16,8 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import android.content.Intent
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 val TorModeLabels =
     listOf(
@@ -104,6 +110,7 @@ fun TorForm(
         PsiphonCountryPick(value.exitCountry, enabled) {
             change(value.copy(exitCountry = it))
         }
+        TorBridgeFetch(value, change, enabled)
         OutlinedTextField(
             value.bridges,
             { change(value.copy(bridges = it.take(4000))) },
@@ -123,6 +130,173 @@ fun TorForm(
             tr(
                 LocalLang.current,
                 "Bridge lines from bridges.torproject.org help when Tor is blocked. obfs4, WebTunnel and Snowflake bridges are supported.",
+            ),
+            color = Mist,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+        )
+    }
+}
+
+// Automatic bridge fetch, mirroring bridges.torproject.org/options:
+// pick a bridge type, tick IPv6 for IPv6 bridges, fetch. Fetched
+// lines are added to the bridges field below (manual paste keeps
+// working and is never overwritten). If BridgeDB asks for a
+// captcha, Veloce does not bypass it: it uses Tor's public default
+// bridges and says so, or asks the user to solve the captcha on
+// the options page in a browser and paste the lines.
+@Composable
+fun TorBridgeFetch(
+    value: TorSettings,
+    change: (TorSettings) -> Unit,
+    enabled: Boolean,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var type by remember { mutableStateOf("obfs4") }
+    var ipv6 by remember { mutableStateOf(false) }
+    var fetching by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    var statusError by remember { mutableStateOf(false) }
+    val ipv6Applies = type !in setOf("snowflake", "meek-azure")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PsiphonPick(
+            "Bridge type",
+            type,
+            TorBridges.TYPES,
+            enabled && !fetching,
+        ) {
+            type = it
+            status = ""
+        }
+        Row(
+            Modifier.fillMaxWidth()
+                .clickable(enabled = enabled && !fetching && ipv6Applies) {
+                    ipv6 = !ipv6
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = ipv6 && ipv6Applies,
+                onCheckedChange = null,
+                enabled = enabled && !fetching && ipv6Applies,
+            )
+            Text(
+                tr(LocalLang.current, "IPv6 bridges only"),
+                fontSize = 15.sp,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (!ipv6Applies)
+            Text(
+                tr(
+                    LocalLang.current,
+                    "IPv6 does not apply to Snowflake and meek-azure built-in bridges.",
+                ),
+                color = Mist,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                onClick = {
+                    fetching = true
+                    status = ""
+                    statusError = false
+                    val bridgesAtStart = value.bridges
+                    scope.launch {
+                        try {
+                            val result =
+                                withContext(Dispatchers.IO) {
+                                    TorBridges.fetch(type, ipv6 && ipv6Applies)
+                                }
+                            val existing =
+                                bridgesAtStart.lines()
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                            val merged =
+                                (existing + result.lines).distinct()
+                                    .joinToString("\n")
+                            change(
+                                value.copy(
+                                    bridges =
+                                        if (merged.length <= 4000) merged
+                                        else result.lines.joinToString("\n")
+                                )
+                            )
+                            status =
+                                when {
+                                    result.captcha ->
+                                        "The options page asked for a captcha, so Tor's public default bridges were fetched and added below instead. For fresh bridges, open bridges.torproject.org/options, solve the captcha there, and paste the lines."
+                                    result.builtIn ->
+                                        "Built-in bridges fetched and added below. Review them, then save."
+                                    else ->
+                                        "Bridges fetched and added below. Review them, then save."
+                                }
+                        } catch (_: TorBridges.CaptchaException) {
+                            statusError = true
+                            status =
+                                "The options page asked for a captcha, so no bridges were fetched. Open bridges.torproject.org/options in your browser, solve the captcha there, and paste the bridge lines here. Veloce does not bypass the captcha."
+                        } catch (_: Exception) {
+                            statusError = true
+                            status =
+                                "Could not fetch bridges. Check your connection, or open bridges.torproject.org/options and paste the bridge lines here."
+                        } finally {
+                            fetching = false
+                        }
+                    }
+                },
+                enabled = enabled && !fetching,
+                modifier = Modifier.weight(1f).height(50.dp),
+            ) {
+                if (fetching) {
+                    CircularProgressIndicator(Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(
+                    tr(
+                        LocalLang.current,
+                        if (fetching) "Fetching bridges…"
+                        else "Fetch bridges automatically",
+                    )
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse(TorBridges.OPTIONS_PAGE),
+                            )
+                        )
+                    }
+                },
+                enabled = enabled,
+                modifier = Modifier.weight(1f).height(50.dp),
+                shape = RoundedCornerShape(15.dp),
+            ) {
+                Text(
+                    tr(
+                        LocalLang.current,
+                        "Open bridges.torproject.org/options",
+                    ),
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                )
+            }
+        }
+        if (status.isNotEmpty())
+            Text(
+                tr(LocalLang.current, status),
+                color = if (statusError) Coral else Mist,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+            )
+        Text(
+            tr(
+                LocalLang.current,
+                "Automatic fetch asks bridges.torproject.org directly (not through Tor), like opening its options page: choose a type, tick IPv6 if you need IPv6 bridges, then fetch. obfs4, WebTunnel and vanilla come from the options result; Snowflake and meek-azure are Tor's public built-in bridges. If the site asks for a captcha, Veloce stops and you can solve it in the browser and paste the lines instead.",
             ),
             color = Mist,
             fontSize = 13.sp,
