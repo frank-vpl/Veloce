@@ -38,14 +38,19 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 
 - **内置 sing-box (Hiddify) 内核 v6.2.1 和 Aether 内核 v2.5.0** — 两个内核都以原生库形式包含在 APK 中，构建时下载并校验 SHA-256
 - **Aether WARP 配置** — 添加服务器 → Aether：无需服务器或配置文件即可通过 Cloudflare WARP 连接；内置 [Aether](https://github.com/CluvexStudio/Aether) 内核 v2.5.0（AGPL-3.0）会注册免费身份并扫描网关（MASQUE / WireGuard / Gool / Gool classic / MASQUE-in-MASQUE），可随时通过服务器行上的铅笔图标编辑。32 位 x86 无上游 Aether 二进制文件，因此不支持
-- **WireGuard、OpenConnect、OpenVPN 和 IKEv2 配置** — 添加服务器 → VPN：完整表单（WireGuard 密钥/地址/允许的 IP/保活；服务器、类型/传输、用户名/密码、认证组、标识、预共享密钥、CA/客户端证书、OpenVPN TLS 密钥），作为端点在 sing-box (Hiddify) 核心内运行，支持所有 ABI，可通过服务器行上的铅笔图标编辑；`.ovpn`（没有保存凭据的 `auth-user-pass` 配置会在连接时询问用户名和密码）、strongSwan `.sswan`、Apple `.mobileconfig` 和 AnyConnect XML 配置文件可从文件/文本选项卡导入
-- **本地订阅** — 没有 URL 的命名分组：通过**服务器 → 来源 → 新建订阅 → 本地**创建（或选**外部链接**添加订阅 URL，会打开预选 URL 类型的添加服务器窗口），然后逐个或以列表形式向其中添加配置（粘贴、文件、QR、手动、Aether、VPN）；每次本地导入都会询问配置属于哪个本地订阅
-- ✏️ **所有协议均可手动添加和铅笔编辑** — WireGuard、OpenConnect、OpenVPN、IKEv2 逐字段填写；每个服务器（包括 VLESS）都可原地编辑，并可在其编辑界面确认后删除
+- **WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE 和 Tailscale 配置** — 添加服务器 → VPN：完整表单（WireGuard 密钥/地址/允许的 IP/保活；服务器、类型/传输、用户名/密码、认证组、标识、预共享密钥、CA/客户端证书、OpenVPN TLS 密钥；SSTP 主机头/EAP 标识/认证方法/MPPE；自定义 MASQUE CONNECT-IP 的 HTTP 版本、路径和隧道地址——你自己的 MASQUE 服务器，与 Aether WARP 分开；Tailscale 认证密钥、控制 URL、主机名、出口节点和路由选项，节点身份保存在设备上），作为端点在 sing-box (Hiddify) 核心内运行，支持所有 ABI，可通过服务器行上的铅笔图标编辑，并可在编辑界面确认后删除；`.ovpn`（没有保存凭据的 `auth-user-pass` 配置会在连接时询问用户名和密码）、strongSwan `.sswan`、Apple `.mobileconfig` 和 AnyConnect XML 配置文件可从文件/文本选项卡导入
+- **本地订阅** — 没有 URL 的命名分组：通过**服务器 → 来源 → 新建订阅 → 本地**创建（或选**外部链接**添加订阅 URL，会打开预选 URL 类型的添加服务器窗口），然后逐个或以列表形式向其中添加配置（粘贴、文件、QR、手动、Aether、VPN、Psiphon、Tor）；每次本地导入都会询问配置属于哪个本地订阅
+- ✏️ **所有协议均可手动添加和铅笔编辑** — WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE、Tailscale 逐字段填写；每个服务器（包括 VLESS）都可原地编辑，并可在其编辑界面确认后删除
 - 🌀 **Psiphon 与代理链** — 免费 Psiphon 单独使用，或将任意服务器（VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC、WireGuard 等）或 Aether 串联在 Psiphon 之前/之后，保存为 Psiphon 配置（连接时从不询问）；出口国家可从本地化下拉框中选择
 - 🌗 **深色 / 浅色主题** — 设置 → 外观，全应用生效并记住选择
+- 🧅 **Tor 配置与链** — 添加服务器 → Tor：免费 Tor 单独使用（内嵌于 sing-box (Hiddify) 核心，支持所有 ABI，无额外二进制），或串联为 Tor → 服务器、服务器 → Tor、Aether (WARP) → Tor，保存为 Tor 配置；可选出口国家和网桥行（obfs4 等可插拔传输未捆绑）
+- **VPN / 代理服务模式** — 设置 → 服务模式：VPN（默认，Android VpnService 隧道）或代理（无隧道；本地 SOCKS5/HTTP 混合入站监听你的自定义端口，其他应用手动指向它），选择和端口会被记住
+- **自定义路由规则** — 路由 → 自定义路由规则：按域名后缀/关键词、IP/CIDR、端口或范围、Android 包名和进程名（如支持）自定规则，分别路由到代理、直连或阻止，可排序（第一个匹配生效）并启用/禁用，在区域路由之前应用
+- **LAN / Wi-Fi 共享** — 路由 → LAN 共享：将代理共享给其他设备，可选混合 SOCKS5+HTTP、仅 SOCKS5 或仅 HTTP，自定义端口，绑定所有接口或仅 LAN 地址，可选用户名/密码认证，显示 LAN IP 并提供二维码配置其他设备；用共享开关启停（连接时运行）
+- **Clash YAML 导入** — 在文本或文件选项卡粘贴或打开 Clash/Clash.Meta 配置，其 `proxies` 条目会自动转换（常见代理类型及其 TLS/传输选项）；Clash 专属规则、代理组和提供者不会导入——请改用 Veloce 自定义路由规则和订阅；需要精确保留选项时请用原生 sing-box JSON
 - **一个文件选项卡搞定一切** — WireGuard `.conf`、OpenVPN `.ovpn`、`.txt`、`.json`、Clash `.yaml`/`.yml`、Base64、分享链接、SIP008 和 VPN 配置文件都会按内容自动识别
 - **订阅和分享链接** — 通过 URL 或链接导入配置
-- **真实延迟测试** — 测量每个服务器的真实 HTTPS 响应时间（WireGuard、OpenConnect、OpenVPN 和 IKEv2 配置没有 Ping/测试：这些端点不支持 urltest）
+- **真实延迟测试** — 测量每个服务器的真实 HTTPS 响应时间（WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE 和 Tailscale 配置没有 Ping/测试：这些端点不支持 urltest；Tor 和 Psiphon 始终使用 URL 测试）
 - **智能路由** — 区域路由（伊朗、中国、俄罗斯、阿富汗、印度尼西亚、土耳其、巴西、其他），直连/代理模式，内置规则集
 - **按应用代理** — 选择哪些应用通过隧道
 - **不断开切换服务器** — 连接时更换服务器，自动重新连接
@@ -60,6 +65,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 | 代理 | VLESS · VMess · Trojan · Shadowsocks · Hysteria · Hysteria2 · TUIC · ShadowTLS · AnyTLS · Snell · SSH · Naive · SOCKS · HTTP |
 | VPN 端点 | WireGuard · Tailscale · OpenConnect · OpenVPN · IKEv2 · SSTP · MASQUE |
 | Psiphon | Psiphon (free, exit-country select, proxy chaining) |
+| Tor | Tor（免费、内嵌、出口国家选择、网桥、代理链） |
 | 传输 | TCP · WebSocket · HTTPUpgrade · gRPC · QUIC |
 | 安全 | TLS · REALITY · uTLS 指纹 |
 

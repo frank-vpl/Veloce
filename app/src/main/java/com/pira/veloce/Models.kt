@@ -31,10 +31,14 @@ data class Node(
                 "trojan" -> "Trojan"
                 "aether" -> "Aether"
                 "psiphon" -> "Psiphon"
+                "tor" -> "Tor"
                 "openconnect" -> "OpenConnect"
                 "openvpn-client" -> "OpenVPN"
                 "ikev2-client" -> "IKEv2"
                 "wireguard" -> "WireGuard"
+                "sstp-client" -> "SSTP"
+                "masque-client" -> "MASQUE"
+                "tailscale" -> "Tailscale"
                 else -> kind.uppercase()
             }
 
@@ -134,6 +138,20 @@ data class Policy(
     val lanPassword: String = "",
     val language: String = "en",
     val theme: String = "dark", // dark | light
+    // Android service mode: "vpn" (VpnService TUN, the default) or
+    // "proxy" (no TUN; a local SOCKS/HTTP mixed inbound on
+    // proxyPort that other apps point at by hand).
+    val serviceMode: String = "vpn",
+    val proxyPort: Int = 10808,
+    // User-defined routing rules, evaluated top to bottom before
+    // the built-in region rule.
+    val customRules: List<CustomRule> = emptyList(),
+    // LAN sharing customization. Protocol: mixed | socks | http.
+    // Bind: lan (the Wi-Fi address only) | all (0.0.0.0).
+    val lanProtocol: String = "mixed",
+    val lanUsername: String = "veloce",
+    val lanAuth: Boolean = true,
+    val lanBind: String = "all",
 ) {
     fun json() =
         JSONObject()
@@ -171,6 +189,13 @@ data class Policy(
             .put("LANPassword", lanPassword)
             .put("language", language)
             .put("theme", theme)
+            .put("ServiceMode", serviceMode)
+            .put("ProxyPort", proxyPort)
+            .put("CustomRules", JSONArray(customRules.map { it.json() }))
+            .put("LANProtocol", lanProtocol)
+            .put("LANUsername", lanUsername)
+            .put("LANAuth", lanAuth)
+            .put("LANBind", lanBind)
 
     // True when [other] would build the same running tunnel, so a
     // settings save while connected needs no reconnect. Appearance
@@ -201,7 +226,14 @@ data class Policy(
             logLevel == other.logLevel &&
             shareLan == other.shareLan &&
             lanPort == other.lanPort &&
-            lanPassword == other.lanPassword
+            lanPassword == other.lanPassword &&
+            serviceMode == other.serviceMode &&
+            proxyPort == other.proxyPort &&
+            customRules == other.customRules &&
+            lanProtocol == other.lanProtocol &&
+            lanUsername == other.lanUsername &&
+            lanAuth == other.lanAuth &&
+            lanBind == other.lanBind
 
     val appSummary
         get() =
@@ -289,6 +321,22 @@ data class Policy(
                 j.optString("LANPassword", ""),
                 j.optString("language", "en"),
                 j.optString("theme", "dark"),
+                j.optString("ServiceMode", "vpn").takeIf { it == "proxy" } ?: "vpn",
+                j.optInt("ProxyPort", 10808).takeIf { it in 1024..65535 } ?: 10808,
+                (j.optJSONArray("CustomRules")?.let { array ->
+                    (0 until array.length()).mapNotNull {
+                        array.optJSONObject(it)?.let { CustomRule.read(it) }
+                    }
+                } ?: emptyList()),
+                j.optString("LANProtocol", "mixed")
+                    .takeIf { it in setOf("mixed", "socks", "http") } ?: "mixed",
+                j.optString("LANUsername", "veloce").ifBlank { "veloce" },
+                // Profiles from before optional auth kept a
+                // password; keep auth on for them.
+                if (j.has("LANAuth")) j.optBoolean("LANAuth", true)
+                else j.optString("LANPassword").isNotBlank(),
+                j.optString("LANBind", "all")
+                    .takeIf { it in setOf("lan", "all") } ?: "all",
             )
         }
     }

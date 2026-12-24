@@ -650,7 +650,7 @@ fun ManualDialog(
                         Text(
                             tr(
                                 LocalLang.current,
-                                "WireGuard, OpenConnect, OpenVPN and IKEv2 can all be created manually here, field by field.",
+                                "WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale can all be created manually here, field by field.",
                             ),
                             color = Mist,
                             fontSize = 13.sp,

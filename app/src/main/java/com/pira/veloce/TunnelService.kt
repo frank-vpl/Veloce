@@ -1,4 +1,8 @@
-// Android VpnService that owns the TUN interface and tunnel lifecycle.
+// Android service that owns the connection lifecycle. In VPN mode
+// it is the VpnService TUN owner; in Proxy mode the same foreground
+// service runs the core with the TUN off and only the local
+// SOCKS/HTTP mixed inbound on the user's port — no VpnService
+// interface is established and no VPN permission is needed.
 package com.pira.veloce
 
 import android.app.Notification
@@ -179,15 +183,20 @@ class TunnelService : VpnService(), CorePlatform {
         if (ending || running) return START_NOT_STICKY
         AetherRuntime.resetConnectCancel()
         runCatching { policy = Vault.read(this).policy }
-        notifyState("Starting tunnel…")
+        notifyState(
+            if (policy.serviceMode == "proxy") "Starting local proxy…"
+            else "Starting tunnel…"
+        )
         Tunnel.live.value = Session(Phase.STARTING)
         worker.execute {
             if (running || ending) return@execute
             try {
-                check(prepare(this) == null)
                 val profile = Vault.read(this)
                 val selected = checkNotNull(profile.current)
                 policy = profile.policy
+                val proxyMode = policy.serviceMode == "proxy"
+                if (!proxyMode) check(prepare(this) == null)
+                if (proxyMode) checkProxyPortFree(policy.proxyPort)
                 if (policy.shareLan) checkNotNull(lanAddress(this))
                 NetMonitor.start(this)
                 if (ending) return@execute
@@ -206,11 +215,17 @@ class TunnelService : VpnService(), CorePlatform {
                 // and never wraps it in an ephemeral chain.
                 val effective = selected
                 val partner =
-                    if (Psiphon.isPsiphon(effective))
-                        profile.nodes.find {
-                            it.id == Psiphon.settingsOf(effective).partnerId
-                        }
-                    else null
+                    when {
+                        Psiphon.isPsiphon(effective) ->
+                            profile.nodes.find {
+                                it.id == Psiphon.settingsOf(effective).partnerId
+                            }
+                        Tor.isTor(effective) ->
+                            profile.nodes.find {
+                                it.id == Tor.settingsOf(effective).partnerId
+                            }
+                        else -> null
+                    }
                 // Aether (and Psiphon, through the same child process)
                 // runs before sing-box starts: it scans for a gateway
                 // (status shows scanning, power button cancels), then
@@ -221,7 +236,9 @@ class TunnelService : VpnService(), CorePlatform {
                 val needsChild =
                     Aether.isAether(effective) ||
                         (Psiphon.isPsiphon(effective) &&
-                            Psiphon.settingsOf(effective).mode != "psiphon-after")
+                            Psiphon.settingsOf(effective).mode != "psiphon-after") ||
+                        (Tor.isTor(effective) &&
+                            Tor.settingsOf(effective).needsAether)
                 if (needsChild) {
                     Tunnel.live.value = Session(Phase.STARTING, id = selected.id)
                     notifyState(
@@ -237,12 +254,38 @@ class TunnelService : VpnService(), CorePlatform {
                                 else "Aether stopped during startup: $log"
                             )
                     }
-                    aetherPort = AetherRuntime.startTunnel(this, effective, partner)
+                    aetherPort =
+                        if (Tor.isTor(effective))
+                            AetherRuntime.startTunnel(
+                                this,
+                                checkNotNull(partner) {
+                                    "The other hop for this Tor chain was not found. Edit the profile and choose it again."
+                                },
+                                null,
+                            )
+                        else AetherRuntime.startTunnel(this, effective, partner)
                     if (ending) return@execute
                 }
                 Core.startTunnel(this, this, policy, effective, profile.nodes, aetherPort)
                 running = true
-                check(descriptor != null)
+                if (policy.shareLan) {
+                    // App-owned LAN forwarder in front of the mixed
+                    // inbound (custom proxy port in Proxy mode).
+                    try {
+                        LanShare.start(
+                            policy,
+                            if (proxyMode) policy.proxyPort else 12334,
+                            lanAddress(this),
+                        )
+                    } catch (e: Exception) {
+                        throw IllegalStateException(
+                            "LAN sharing port " + policy.lanPort +
+                                " could not be opened. Choose another port in Routing."
+                        )
+                    }
+                }
+                // Proxy mode has no TUN descriptor by design.
+                if (!proxyMode) check(descriptor != null)
                 if (ending) return@execute
                 val uid = Process.myUid()
                 Tunnel.live.value =
@@ -253,7 +296,9 @@ class TunnelService : VpnService(), CorePlatform {
                         TrafficStats.getUidTxBytes(uid),
                         selected.id,
                     )
-                notifyState("VPN tunnel active")
+                notifyState(
+                    if (proxyMode) "Local proxy active" else "VPN tunnel active"
+                )
             } catch (_: AetherCancelled) {
                 // User cancelled while connecting: no error message.
                 if (!ending) finishSession()
@@ -263,7 +308,9 @@ class TunnelService : VpnService(), CorePlatform {
                 } else
                     finishSession(
                         e.message?.takeIf {
-                            it.startsWith("Aether") ||
+                            it.startsWith("Proxy port") ||
+                                it.startsWith("LAN sharing port") ||
+                                it.startsWith("Aether") ||
                                 it.startsWith("Invalid Aether") ||
                                 it.startsWith("Bundled Aether") ||
                                 it.startsWith("Disconnect Aether")
@@ -281,6 +328,7 @@ class TunnelService : VpnService(), CorePlatform {
         ending = true
         Tunnel.live.value = Session(Phase.STOPPING)
         worker.execute {
+            runCatching { LanShare.stop() }
             runCatching { Core.stopTunnel() }
             // Kill Aether on disconnect and server switch alike; a
             // cancelled connect reports no problem.
@@ -297,7 +345,27 @@ class TunnelService : VpnService(), CorePlatform {
     }
 
     override fun onRevoke() {
-        finishSession("Android revoked VPN access.")
+        if (policy.serviceMode != "proxy")
+            finishSession("Android revoked VPN access.")
+    }
+
+    // Fail before starting the core when another app already holds
+    // the chosen local proxy port, with a message that says so
+    // instead of a generic start failure.
+    private fun checkProxyPortFree(port: Int) {
+        runCatching {
+                java.net.ServerSocket(
+                        port,
+                        1,
+                        java.net.InetAddress.getByName("127.0.0.1"),
+                    )
+                    .close()
+            }
+            .onFailure {
+                error(
+                    "Proxy port $port is already in use. Choose another port in Settings."
+                )
+            }
     }
 
     override fun onDestroy() {
@@ -326,6 +394,7 @@ class TunnelService : VpnService(), CorePlatform {
 
     @Synchronized
     override fun openTun(options: TunOptions): Int {
+        check(policy.serviceMode != "proxy") { "proxy mode has no TUN" }
         check(!ending && prepare(this) == null) { "android: missing vpn permission" }
         val builder = Builder().setSession("Veloce").setMtu(options.mtu)
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)

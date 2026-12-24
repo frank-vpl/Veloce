@@ -1,7 +1,8 @@
-// WireGuard / OpenConnect / OpenVPN / IKEv2 profile form. The same
-// form adds a profile (Add servers → VPN) and edits one (the pencil
-// on its server row), prefilled with every setting. All four
-// protocols run as endpoints in the bundled sing-box (Hiddify) core.
+// VPN endpoint profile form: WireGuard, OpenConnect, OpenVPN,
+// IKEv2, SSTP, custom MASQUE and Tailscale. The same form adds a
+// profile (Add servers → VPN) and edits one (the pencil on its
+// server row), prefilled with every setting. All seven protocols
+// run as endpoints in the bundled sing-box (Hiddify) core.
 package com.pira.veloce
 
 import androidx.compose.foundation.*
@@ -140,12 +141,42 @@ private fun VpnText(
 }
 
 @Composable
+private fun VpnToggle(
+    label: String,
+    detail: String,
+    checked: Boolean,
+    enabled: Boolean,
+    set: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = enabled) { set(!checked) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                tr(LocalLang.current, label),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                fontSize = 15.sp,
+            )
+            if (detail.isNotBlank())
+                Text(
+                    tr(LocalLang.current, detail),
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = Mist,
+                )
+        }
+        Switch(checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+@Composable
 fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             tr(
                 LocalLang.current,
-                "WireGuard, OpenConnect, OpenVPN and IKEv2 run inside the sing-box (Hiddify) core. Credentials stay in the encrypted profile storage on this device.",
+                "WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale run inside the sing-box (Hiddify) core. Credentials stay in the encrypted profile storage on this device.",
             ),
             color = Mist,
             fontSize = 13.sp,
@@ -159,26 +190,31 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
                 "openconnect" to "OpenConnect",
                 "openvpn-client" to "OpenVPN",
                 "ikev2-client" to "IKEv2",
+                "sstp-client" to "SSTP",
+                "masque-client" to "MASQUE",
+                "tailscale" to "Tailscale",
             ),
             enabled,
         ) {
             set(value.copy(protocol = it))
         }
-        VpnText(
-            when (value.protocol) {
-                "openconnect" -> "Server (host or https:// URL)"
-                else -> "Server"
-            },
-            value.server,
-            enabled,
-        ) {
-            set(value.copy(server = it))
-        }
-        if (value.protocol != "openconnect")
+        if (value.protocol != "tailscale")
+            VpnText(
+                when (value.protocol) {
+                    "openconnect" -> "Server (host or https:// URL)"
+                    else -> "Server"
+                },
+                value.server,
+                enabled,
+            ) {
+                set(value.copy(server = it))
+            }
+        if (value.protocol != "openconnect" && value.protocol != "tailscale")
             VpnText(
                 when (value.protocol) {
                     "wireguard" -> "Port (default 51820)"
                     "openvpn-client" -> "Port (default 1194)"
+                    "sstp-client", "masque-client" -> "Port (default 443)"
                     else -> "Port (default 500)"
                 },
                 value.port,
@@ -283,8 +319,160 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
                     set(value.copy(preSharedKey = it))
                 }
             }
+            "sstp-client" -> {
+                VpnText("Host header (optional)", value.host, enabled) {
+                    set(value.copy(host = it))
+                }
+                VpnText("EAP identity (optional)", value.identity, enabled) {
+                    set(value.copy(identity = it))
+                }
+                VpnText(
+                    "Auth methods (optional, comma-separated)",
+                    value.authMethods,
+                    enabled,
+                ) {
+                    set(value.copy(authMethods = it))
+                }
+                Text(
+                    tr(
+                        LocalLang.current,
+                        "Methods: mschapv2, mschap, chap, pap, eap-mschapv2, eap-md5, eap-tls, peap. Blank lets the core choose.",
+                    ),
+                    color = Mist,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                )
+                VpnToggle(
+                    "Request MPPE encryption",
+                    "Microsoft Point-to-Point Encryption during PPP negotiation.",
+                    value.mppe,
+                    enabled,
+                ) {
+                    set(value.copy(mppe = it))
+                }
+                VpnText("MTU (optional)", value.mtu, enabled, numeric = true) {
+                    set(value.copy(mtu = it.filter(Char::isDigit).take(4)))
+                }
+            }
+            "masque-client" -> {
+                Text(
+                    tr(
+                        LocalLang.current,
+                        "Custom MASQUE (CONNECT-IP) against your own server. This is not the Aether Cloudflare WARP profile.",
+                    ),
+                    color = Mist,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                )
+                VpnPick(
+                    "HTTP version",
+                    value.httpVersion,
+                    listOf(
+                        "3" to "HTTP/3",
+                        "2" to "HTTP/2",
+                        "1" to "HTTP/1.1",
+                    ),
+                    enabled,
+                ) {
+                    set(value.copy(httpVersion = it))
+                }
+                VpnToggle(
+                    "Disable version fallback",
+                    "Do not fall back to a lower HTTP version.",
+                    value.disableVersionFallback,
+                    enabled,
+                ) {
+                    set(value.copy(disableVersionFallback = it))
+                }
+                VpnText("Path (optional)", value.path, enabled) {
+                    set(value.copy(path = it))
+                }
+                VpnText(
+                    "Tunnel addresses (optional, comma-separated)",
+                    value.addresses,
+                    enabled,
+                ) {
+                    set(value.copy(addresses = it))
+                }
+                VpnText(
+                    "Advertised routes (optional, comma-separated)",
+                    value.advertiseRoutes,
+                    enabled,
+                ) {
+                    set(value.copy(advertiseRoutes = it))
+                }
+                VpnText("MTU (optional)", value.mtu, enabled, numeric = true) {
+                    set(value.copy(mtu = it.filter(Char::isDigit).take(4)))
+                }
+            }
+            "tailscale" -> {
+                Text(
+                    tr(
+                        LocalLang.current,
+                        "Joins your tailnet as a node. Use an auth key from the Tailscale admin console; the node identity is kept on this device, so the key is only needed for the first login.",
+                    ),
+                    color = Mist,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                )
+                VpnText("Auth key", value.authKey, enabled, secret = true) {
+                    set(value.copy(authKey = it))
+                }
+                VpnText(
+                    "Control URL (optional)",
+                    value.controlUrl,
+                    enabled,
+                ) {
+                    set(value.copy(controlUrl = it))
+                }
+                VpnText("Hostname (optional)", value.hostname, enabled) {
+                    set(value.copy(hostname = it))
+                }
+                VpnText("Exit node (optional)", value.exitNode, enabled) {
+                    set(value.copy(exitNode = it))
+                }
+                VpnToggle(
+                    "Accept routes",
+                    "Use subnet routes advertised by other tailnet nodes.",
+                    value.acceptRoutes,
+                    enabled,
+                ) {
+                    set(value.copy(acceptRoutes = it))
+                }
+                VpnToggle(
+                    "Exit node LAN access",
+                    "Reach local network devices while using an exit node.",
+                    value.exitNodeAllowLan,
+                    enabled,
+                ) {
+                    set(value.copy(exitNodeAllowLan = it))
+                }
+                VpnText(
+                    "Advertised routes (optional, comma-separated)",
+                    value.advertiseRoutes,
+                    enabled,
+                ) {
+                    set(value.copy(advertiseRoutes = it))
+                }
+                VpnToggle(
+                    "Advertise as exit node",
+                    "Offer this device as an exit node for the tailnet.",
+                    value.advertiseExitNode,
+                    enabled,
+                ) {
+                    set(value.copy(advertiseExitNode = it))
+                }
+                VpnToggle(
+                    "Ephemeral node",
+                    "The node is removed from the tailnet after disconnecting.",
+                    value.ephemeral,
+                    enabled,
+                ) {
+                    set(value.copy(ephemeral = it))
+                }
+            }
         }
-        if (value.protocol != "wireguard") {
+        if (value.protocol != "wireguard" && value.protocol != "tailscale") {
             VpnText("Username", value.username, enabled) { set(value.copy(username = it)) }
             VpnText("Password", value.password, enabled, secret = true) {
                 set(value.copy(password = it))
@@ -324,7 +512,11 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
                 set(value.copy(tlsKey = it))
             }
         }
-        if (value.protocol != "wireguard") {
+        if (value.protocol in setOf("sstp-client", "masque-client"))
+            VpnText("TLS server name (optional)", value.tlsServerName, enabled) {
+                set(value.copy(tlsServerName = it))
+            }
+        if (value.protocol != "wireguard" && value.protocol != "tailscale") {
         VpnText("CA certificate (optional, PEM)", value.ca, enabled, multiline = true) {
             set(value.copy(ca = it))
         }
@@ -346,7 +538,7 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
             set(value.copy(clientKey = it))
         }
         }
-        if (value.protocol == "openconnect")
+        if (value.protocol in setOf("openconnect", "sstp-client", "masque-client"))
             Row(
                 Modifier.fillMaxWidth().clickable(enabled = enabled) {
                     set(value.copy(insecure = !value.insecure))
@@ -374,7 +566,7 @@ fun VpnForm(value: VpnSettings, set: (VpnSettings) -> Unit, enabled: Boolean = t
     }
 }
 
-// Edit dialog opened by the pencil on a WireGuard/OpenConnect/OpenVPN/IKEv2
+// Edit dialog opened by the pencil on a VPN endpoint
 // server row: every setting prefilled, id and selection preserved.
 @Composable
 fun VpnDialog(

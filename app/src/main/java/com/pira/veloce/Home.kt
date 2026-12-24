@@ -58,7 +58,9 @@ fun Home(
     }
     val status =
         when (phase) {
-            Phase.ON -> "Tunnel active"
+            Phase.ON ->
+                if (p.policy.serviceMode == "proxy") "Proxy active"
+                else "Tunnel active"
             Phase.STARTING ->
                 if (node?.kind == "aether") "Aether is scanning for a gateway…"
                 else "Connecting"
@@ -237,7 +239,11 @@ fun Home(
                         node?.name
                             ?: if (p.nodes.isEmpty()) "Add subscription" else "Select a server",
                         node?.let {
-                            it.displayKind + "  ·  " + trMessage(lang, p.policy.appSummary)
+                            it.displayKind +
+                                "  ·  " +
+                                if (p.policy.serviceMode == "proxy")
+                                    "SOCKS/HTTP 127.0.0.1:" + p.policy.proxyPort
+                                else trMessage(lang, p.policy.appSummary)
                         }
                             ?: "Link, clipboard or file",
                         Modifier.weight(1f),

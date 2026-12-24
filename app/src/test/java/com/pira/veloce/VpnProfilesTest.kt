@@ -423,4 +423,233 @@ class VpnProfilesTest {
         assertTrue(empty.sources[0].nodes.isEmpty())
         assertEquals("", empty.selected)
     }
+
+    @Test
+    fun sstpMasqueTailscaleEndpointsAndEditRoundTrip() {
+        // Documentation values only, never real credentials.
+        val sstp =
+            VpnSettings(
+                protocol = "sstp-client",
+                server = "vpn.example.com",
+                username = "user1",
+                password = "pass1",
+                host = "vpn.example.com",
+                identity = "user1@example.com",
+                authMethods = "mschapv2, pap",
+                mppe = true,
+                mtu = "1400",
+                tlsServerName = "vpn.example.com",
+            )
+        assertEquals("", VpnProfiles.error(sstp))
+        val sstpEp = VpnProfiles.endpoint("SSTP home", sstp)
+        assertEquals("sstp-client", sstpEp.getString("type"))
+        assertEquals(443, sstpEp.getInt("server_port"))
+        assertEquals("mschapv2", sstpEp.getJSONArray("auth_methods").getString(0))
+        assertTrue(sstpEp.getBoolean("mppe"))
+        assertTrue(sstpEp.getJSONObject("tls").getBoolean("enabled"))
+        assertTrue(
+            VpnProfiles.error(sstp.copy(authMethods = "bogus")).isNotEmpty()
+        )
+
+        val masque =
+            VpnSettings(
+                protocol = "masque-client",
+                server = "masque.example.com",
+                port = "8443",
+                username = "user1",
+                password = "pass1",
+                path = "/.well-known/masque/ip/{target}/{ipproto}/",
+                httpVersion = "2",
+                disableVersionFallback = true,
+                addresses = "192.0.2.2/32",
+                advertiseRoutes = "198.51.100.0/24",
+                mtu = "1280",
+            )
+        assertEquals("", VpnProfiles.error(masque))
+        val masqueEp = VpnProfiles.endpoint("MASQUE home", masque)
+        assertEquals("masque-client", masqueEp.getString("type"))
+        assertEquals(8443, masqueEp.getInt("server_port"))
+        assertEquals(2, masqueEp.getInt("version"))
+        assertEquals(
+            "192.0.2.2/32",
+            masqueEp.getJSONArray("address").getString(0),
+        )
+        assertTrue(
+            VpnProfiles.error(masque.copy(httpVersion = "9")).isNotEmpty()
+        )
+        assertTrue(
+            VpnProfiles.error(masque.copy(addresses = "not-a-cidr"))
+                .isNotEmpty()
+        )
+
+        val tailscale =
+            VpnSettings(
+                protocol = "tailscale",
+                authKey = "tskey-auth-example",
+                controlUrl = "https://controlplane.tailscale.com",
+                hostname = "veloce-phone",
+                acceptRoutes = true,
+                exitNode = "exit.example.ts.net",
+                exitNodeAllowLan = true,
+                advertiseRoutes = "192.168.1.0/24",
+            )
+        // No server address is required for Tailscale.
+        assertEquals("", VpnProfiles.error(tailscale))
+        val tsEp = VpnProfiles.endpoint("Tailnet", tailscale)
+        assertEquals("tailscale", tsEp.getString("type"))
+        assertFalse(tsEp.has("server"))
+        assertEquals("veloce-phone", tsEp.getString("hostname"))
+        assertTrue(tsEp.getBoolean("accept_routes"))
+        assertTrue(
+            VpnProfiles.error(
+                tailscale.copy(controlUrl = "controlplane.tailscale.com")
+            )
+                .isNotEmpty()
+        )
+
+        // Pencil edit reads every new protocol back, and none of
+        // them gets a ping/delay test in any mode.
+        for ((settings, ep) in
+            listOf(sstp to sstpEp, masque to masqueEp, tailscale to tsEp)) {
+            val node =
+                Node(
+                    "n1",
+                    "Home",
+                    settings.protocol,
+                    settings.server,
+                    443,
+                    JSONObject().put("_endpoint", ep).toString(),
+                )
+            val back = VpnProfiles.settingsOf(node)
+            assertEquals(settings.protocol, back.protocol)
+            assertTrue(VpnProfiles.editableInVpnForm(node))
+            assertTrue(VpnProfiles.hasNoDelayTest(node))
+            assertEquals("", VpnProfiles.error(back))
+        }
+        val tsBack =
+            VpnProfiles.settingsOf(
+                Node(
+                    "n2",
+                    "Tailnet",
+                    "tailscale",
+                    "",
+                    0,
+                    JSONObject().put("_endpoint", tsEp).toString(),
+                )
+            )
+        assertEquals(tailscale.authKey, tsBack.authKey)
+        assertEquals(tailscale.exitNode, tsBack.exitNode)
+    }
+
+    @Test
+    fun proxyServiceModePersistsAndDefaultsToVpn() {
+        // Older profiles have no service-mode fields: VPN default.
+        val legacy = Policy.read(Policy().json().apply {
+            remove("ServiceMode")
+            remove("ProxyPort")
+        })
+        assertEquals("vpn", legacy.serviceMode)
+        assertEquals(10808, legacy.proxyPort)
+        val proxy = Policy(serviceMode = "proxy", proxyPort = 2081)
+        val back = Policy.read(proxy.json())
+        assertEquals("proxy", back.serviceMode)
+        assertEquals(2081, back.proxyPort)
+        // Changing mode or port while connected must reconnect.
+        assertFalse(Policy().tunnelConfigEquals(proxy))
+        assertFalse(proxy.tunnelConfigEquals(proxy.copy(proxyPort = 2082)))
+        assertTrue(proxy.tunnelConfigEquals(proxy.copy(theme = "light")))
+    }
+
+    @Test
+    fun torProfileValidationOutboundAndRoundTrip() {
+        val alone = TorSettings(exitCountry = "DE")
+        assertEquals("", Tor.error(alone))
+        val out = Tor.outbound(alone, "tor1", null)
+        assertEquals("tor", out.getString("type"))
+        assertEquals("tor/tor1", out.getString("data_directory"))
+        assertTrue(out.getString("torrc").contains("ExitNodes {DE}"))
+        assertFalse(out.has("executable_path"))
+        val bridged =
+            TorSettings(
+                mode = "tor-aether",
+                partnerId = "a1",
+                bridges = "192.0.2.10:443 0123456789ABCDEF0123456789ABCDEF01234567",
+            )
+        assertEquals("", Tor.error(bridged))
+        val args = Tor.outbound(bridged, "tor2", "a1").getJSONArray("extra_args")
+        assertEquals("--UseBridges", args.getString(0))
+        assertEquals("--Bridge", args.getString(2))
+        assertTrue(Tor.error(TorSettings(mode = "nope")).isNotEmpty())
+        assertTrue(Tor.error(TorSettings(exitCountry = "DEU")).isNotEmpty())
+        assertTrue(Tor.error(TorSettings(mode = "server-after")).isNotEmpty())
+        assertTrue(Tor.error(TorSettings(bridges = "not a bridge")).isNotEmpty())
+        val node = Tor.node("My Tor", bridged, "tor2")
+        assertTrue(Tor.isTor(node))
+        assertEquals(bridged, Tor.settingsOf(node))
+        assertFalse(Psiphon.isServerPartner(node))
+    }
+
+    @Test
+    fun customRulesAndLanPolicyPersist() {
+        val rule =
+            CustomRule(
+                name = "Bank",
+                action = "direct",
+                domainSuffixes = "example.com, site.org",
+                ipCidrs = "192.0.2.0/24, 198.51.100.7",
+                ports = "443, 8000:9000",
+                packageNames = "com.example.app",
+            )
+        assertEquals("", RoutingRules.error(rule))
+        val core = RoutingRules.coreRule(rule, 0)
+        assertEquals("direct", core.getString("outbound"))
+        assertEquals(
+            "example.com",
+            core.getJSONArray("domain_suffix").getString(0),
+        )
+        assertEquals("198.51.100.7/32", core.getJSONArray("ip_cidr").getString(1))
+        assertEquals(443, core.getJSONArray("port").getInt(0))
+        assertEquals("8000:9000", core.getJSONArray("port_range").getString(0))
+        assertTrue(RoutingRules.error(CustomRule()).isNotEmpty())
+        assertTrue(RoutingRules.error(rule.copy(ipCidrs = "999.1.1.0/24")).isNotEmpty())
+        assertTrue(RoutingRules.error(rule.copy(ports = "70000")).isNotEmpty())
+        val policy =
+            Policy(
+                customRules = listOf(rule),
+                shareLan = true,
+                lanProtocol = "socks",
+                lanUsername = "home",
+                lanAuth = false,
+                lanBind = "lan",
+            )
+        val back = Policy.read(policy.json())
+        assertEquals(listOf(rule), back.customRules)
+        assertEquals("socks", back.lanProtocol)
+        assertEquals("home", back.lanUsername)
+        assertFalse(back.lanAuth)
+        assertEquals("lan", back.lanBind)
+        assertFalse(Policy().tunnelConfigEquals(policy))
+        // Legacy profile with a LAN password keeps auth on.
+        val legacy =
+            Policy.read(
+                Policy(shareLan = true, lanPassword = "secretsecret").json().apply {
+                    remove("LANAuth")
+                    remove("LANProtocol")
+                    remove("LANBind")
+                    remove("CustomRules")
+                }
+            )
+        assertTrue(legacy.lanAuth)
+        assertEquals("mixed", legacy.lanProtocol)
+        assertEquals("all", legacy.lanBind)
+        assertTrue(legacy.customRules.isEmpty())
+        // QR/link building URL-encodes credentials.
+        val link =
+            LanShare.link(
+                policy.copy(lanAuth = true, lanPassword = "p@ss word"),
+                "192.168.1.5",
+                "socks5",
+            )
+        assertEquals("socks5://home:p%40ss%20word@192.168.1.5:2080", link)
+    }
 }

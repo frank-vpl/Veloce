@@ -116,6 +116,7 @@ fun Veloce(vm: VeloceModel) {
     var editingAether by remember { mutableStateOf<Pair<Source, Node>?>(null) }
     var editingVpn by remember { mutableStateOf<Pair<Source, Node>?>(null) }
     var editingPsiphon by remember { mutableStateOf<Pair<Source, Node>?>(null) }
+    var editingTor by remember { mutableStateOf<Pair<Source, Node>?>(null) }
     var credentialPrompt by remember { mutableStateOf<Node?>(null) }
     var editingNode by remember { mutableStateOf<Node?>(null) }
     var importLocalId by remember { mutableStateOf<String?>(null) }
@@ -132,6 +133,7 @@ fun Veloce(vm: VeloceModel) {
             editingAether = null
             editingVpn = null
             editingPsiphon = null
+            editingTor = null
         }
     }
     var showApps by rememberSaveable { mutableStateOf(false) }
@@ -145,6 +147,12 @@ fun Veloce(vm: VeloceModel) {
             else vm.message("VPN permission was not granted.")
         }
     fun prepare() {
+        // Proxy mode creates no TUN and needs no VPN permission.
+        if (ui.profile.policy.serviceMode == "proxy") {
+            permissionPending = false
+            Tunnel.launch(c)
+            return
+        }
         val intent = VpnService.prepare(c)
         if (intent == null) {
             permissionPending = false
@@ -221,6 +229,7 @@ fun Veloce(vm: VeloceModel) {
             editingAether = null
             editingVpn = null
             editingPsiphon = null
+            editingTor = null
             vm.clearLink()
             tab = 1
         }
@@ -401,6 +410,8 @@ fun Veloce(vm: VeloceModel) {
                                                     editingAether = src to node
                                                 src != null && node?.kind == "psiphon" ->
                                                     editingPsiphon = src to node
+                                                src != null && node?.kind == "tor" ->
+                                                    editingTor = src to node
                                                 src != null && node != null &&
                                                     VpnProfiles.editableInVpnForm(node) ->
                                                     editingVpn = src to node
@@ -418,6 +429,8 @@ fun Veloce(vm: VeloceModel) {
                                                     editingAether = src to node
                                                 node.kind == "psiphon" ->
                                                     editingPsiphon = src to node
+                                                node.kind == "tor" ->
+                                                    editingTor = src to node
                                                 VpnProfiles.editableInVpnForm(node) ->
                                                     editingVpn = src to node
                                                 else -> {
@@ -462,6 +475,7 @@ fun Veloce(vm: VeloceModel) {
                             editingAether = null
                             editingVpn = null
                             editingPsiphon = null
+                            editingTor = null
                             manualLocalId = localId
                             manual = true
                         },
@@ -492,6 +506,11 @@ fun Veloce(vm: VeloceModel) {
             editingPsiphon?.let { (src, node) ->
                 PsiphonDialog(ui.busy, src, node, ui.profile, vm) {
                     editingPsiphon = null
+                }
+            }
+            editingTor?.let { (src, node) ->
+                TorDialog(ui.busy, src, node, ui.profile, vm) {
+                    editingTor = null
                 }
             }
             credentialPrompt?.let { node ->

@@ -28,7 +28,7 @@ Veloce does not provide servers; bring your own from a provider you trust.
   image, or tap a `veloce://import` deep link.
 - **Manual server** — **Servers → + → Add manually** opens a form for any
   supported protocol, or a JSON editor for full sing-box documents.
-- **WireGuard / OpenConnect / OpenVPN / IKEv2** — **Servers → + → VPN** opens a form
+- **WireGuard / OpenConnect / OpenVPN / IKEv2 / SSTP / MASQUE / Tailscale** — **Servers → + → VPN** opens a form
   for each protocol (server, username/password, certificates and more),
   running inside the sing-box (Hiddify) core. An `.ovpn` file, a
   strongSwan `.sswan` profile, an Apple `.mobileconfig` or an AnyConnect
@@ -54,6 +54,26 @@ Veloce does not provide servers; bring your own from a provider you trust.
   connecting a server or Aether profile never asks and connects
   directly. Chain Psiphon in front when your server is filtered, or
   behind it when Psiphon is.
+- **Tor & chaining** — **Servers → + → Tor** creates a free Tor
+  profile (embedded in the core, every ABI), alone or chained
+  Tor → server, server → Tor, or Aether (WARP) → Tor, with an
+  optional exit country and bridge lines. The first Tor connection
+  can take a while.
+- **Service mode** — **Settings → Service mode** chooses VPN
+  (default; Android VPN tunnel for eligible apps) or Proxy (no
+  tunnel; a local SOCKS5/HTTP proxy on your custom port that other
+  apps point at by hand). The choice and port are remembered.
+- **Custom routing rules** — **Routing → Custom routing rules**
+  adds your own domain/IP/port/package/process rules routing to
+  proxy, direct or block, in order, before region routing.
+- **LAN / Wi-Fi sharing** — **Routing → LAN sharing** shares the
+  proxy with other devices on your network (mixed SOCKS5+HTTP,
+  SOCKS5 only or HTTP only; custom port; bind address; optional
+  username/password; QR code). Sharing runs while connected.
+- **Clash YAML** — paste or open a Clash/Clash.Meta config in the
+  **Text** or **File** tab and its `proxies` are converted
+  automatically; Clash rules/groups/providers are not imported
+  (see [Profiles](Profiles.md)).
 - **Theme** — **Settings → Appearance** switches the whole app
   between Dark (default) and Light; the choice is remembered.
   Settings never require disconnecting: appearance and language apply
@@ -68,11 +88,13 @@ to add, edit or refresh servers. See
 
 1. Pick a server in the list. Tap **Real Delay** to measure the actual
    HTTPS response time through each server and sort by the fastest.
-   WireGuard, OpenConnect, OpenVPN and IKEv2 profiles have no
-   ping/Test and are skipped.
+   WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
+   Tailscale profiles have no ping/Test and are skipped.
 2. Tap the power button on the home screen.
 3. Android asks for VPN permission the first time — accept it. One VPN
-   interface and one ongoing notification are created.
+   interface and one ongoing notification are created. (In Proxy
+   service mode no VPN permission is asked and no tunnel is created;
+   point your apps at the local SOCKS5/HTTP port instead.)
 4. The home screen shows the connection state and session traffic.
 
 ## Switching servers

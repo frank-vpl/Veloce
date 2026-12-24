@@ -49,7 +49,7 @@ fun psiphonModeDesc(mode: String): String =
     }
 
 @Composable
-private fun PsiphonPick(
+fun PsiphonPick(
     label: String,
     value: String,
     options: List<Pair<String, String>>,

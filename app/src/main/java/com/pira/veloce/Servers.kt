@@ -122,7 +122,7 @@ fun LocalSubscriptionPicker(
 
 @Composable
 private fun AddTypePick(mode: Int?, enabled: Boolean, select: (Int) -> Unit) {
-    val options = listOf("URL", "Text", "File", "Aether", "VPN", "Psiphon")
+    val options = listOf("URL", "Text", "File", "Aether", "VPN", "Psiphon", "Tor")
     var open by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -208,6 +208,8 @@ fun ImportDialog(
     var vpnError by remember { mutableStateOf("") }
     var psiphon by remember { mutableStateOf(PsiphonSettings()) }
     var psiphonError by remember { mutableStateOf("") }
+    var tor by remember { mutableStateOf(TorSettings()) }
+    var torError by remember { mutableStateOf("") }
     // Local imports ask which local subscription they belong to; the
     // preset (adding from inside a local subscription) wins, then the
     // first existing one, otherwise a new one is named in the picker.
@@ -315,7 +317,7 @@ fun ImportDialog(
                     ),
                     color = tint,
                 )
-            if (link == null && mode != 3 && mode != 4 && mode != 5) {
+            if (link == null && mode != 3 && mode != 4 && mode != 5 && mode != 6) {
                 OutlinedButton(
                     onClick = { onManual(localId) },
                     modifier = Modifier.fillMaxWidth(),
@@ -388,6 +390,15 @@ fun ImportDialog(
                 if (psiphonError.isNotEmpty())
                     Text(trMessage(LocalLang.current, psiphonError), color = Coral)
             }
+            if (mode == 6) {
+                TorForm(
+                    tor, profile,
+                    { tor = it; torError = "" },
+                    enabled = !busy,
+                )
+                if (torError.isNotEmpty())
+                    Text(trMessage(LocalLang.current, torError), color = Coral)
+            }
             if (mode == 1)
                 VpnProfiles.detectedLabel(value)?.let { label ->
                     Text(
@@ -396,7 +407,7 @@ fun ImportDialog(
                         fontSize = 13.sp,
                     )
                 }
-            if (mode == 3 || mode == 4 || mode == 5) {
+            if (mode == 3 || mode == 4 || mode == 5 || mode == 6) {
                 // The form above is the whole tab.
             } else if (mode == 2) {
                 OutlinedButton(
@@ -499,7 +510,7 @@ fun ImportDialog(
                     }
                 }
             }
-            if (mode != 3 && mode != 4 && mode != 5)
+            if (mode != 3 && mode != 4 && mode != 5 && mode != 6)
             Text(
                 tr(
                     LocalLang.current,
@@ -519,6 +530,7 @@ fun ImportDialog(
                             3 -> Aether.unavailableReason(ctx).isEmpty() && localReady
                             4 -> localReady
                             5 -> localReady
+                            6 -> localReady
                             else -> value.isNotBlank() && localReady
                         },
                 onClick = {
@@ -537,6 +549,11 @@ fun ImportDialog(
                             val problem = Psiphon.error(psiphon)
                             if (problem.isNotEmpty()) psiphonError = problem
                             else vm.savePsiphon(name, psiphon, null, null, localId, newLocalName)
+                        }
+                        6 -> {
+                            val problem = Tor.error(tor)
+                            if (problem.isNotEmpty()) torError = problem
+                            else vm.saveTor(name, tor, null, null, localId, newLocalName)
                         }
                         else ->
                             vm.add(
@@ -605,7 +622,7 @@ fun Servers(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onEdit(null) }) { Text(tr(LocalLang.current, "Add manually")) }
             Spacer(Modifier.weight(1f))
-            // WireGuard/OpenConnect/OpenVPN/IKEv2 profiles have no
+            // VPN endpoint profiles have no
             // delay test, so a list of only those shows no Real
             // Delay or sort control.
             if (!manage && filtered.any { !VpnProfiles.hasNoDelayTest(it) }) {

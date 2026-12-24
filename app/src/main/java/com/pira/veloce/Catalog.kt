@@ -27,6 +27,7 @@ class Catalog(given: JSONObject) {
             "naive",
             "tailcat",
             "psiphon",
+            "tor",
         )
     val endpointNames =
         listOf(
@@ -197,8 +198,13 @@ class Catalog(given: JSONObject) {
                 "address",
                 "auth_str",
                 "congestion_control", "peers", "address", "auth_key", "hostname", "obfs_mode", "obfs_host", "plugin", "plugin_opts", "hop_interval", "server_ports", "idle_session_timeout", "min_idle_session",
-                // WireGuard / OpenConnect / OpenVPN / IKEv2 manual-form fields
+                // VPN manual-form fields (WireGuard, OpenConnect,
+                // OpenVPN, IKEv2, SSTP, MASQUE, Tailscale)
                 "mtu", "listen_port", "reserved", "flavor", "auth_group", "cookie",
+                "host", "identity", "auth_methods", "mppe", "path", "headers",
+                "disable_version_fallback", "advertise_routes", "control_url",
+                "ephemeral", "accept_routes", "exit_node",
+                "exit_node_allow_lan_access", "advertise_exit_node",
                 "cipher", "auth", "data_ciphers", "pre_shared_key", "local_id",
                 "remote_id", "certificate", "client_certificate", "client_key",
                 "packet_encoding", "egress_region", "alter_id", "global_padding", "authenticated_length",
@@ -270,6 +276,7 @@ private fun builtinSchema(): JSONObject {
         variant("naive", *base(), "username" to f("string"), "password" to f("string"), "insecure_concurrency" to f("integer"), "extra_headers" to f("object"), "udp_over_tcp" to f("boolean"), "quic" to f("boolean"), "quic_congestion_control" to f("string"), "tls" to tls(), *dial()),
         variant("tailcat", "tag" to f("string"), "peer" to f("string"), "password" to f("string"), *dial()),
         variant("psiphon", "tag" to f("string"), "egress_region" to f("string"), "config" to f("string"), "data_directory" to f("string"), *dial()),
+        variant("tor", "tag" to f("string"), "data_directory" to f("string"), "extra_args" to f("array"), "torrc" to f("object"), *dial()),
     )
     val endpoints = listOf(
         variant("wireguard", "tag" to f("string"), "system" to f("boolean"), "name" to f("string"), "mtu" to f("integer"), "address" to f("array"), "private_key" to f("string"), "listen_port" to f("integer"), "workers" to f("integer"), "reserved" to f("array"), "peers" to JSONObject().put("type", "array").put("items", obj("address" to f("string"), "port" to f("integer"), "public_key" to f("string"), "pre_shared_key" to f("string"), "allowed_ips" to f("array"), "persistent_keepalive_interval" to f("integer"), "reserved" to f("array"))), "udp_timeout" to f("string"), *dial()),
@@ -277,8 +284,8 @@ private fun builtinSchema(): JSONObject {
         variant("openconnect", "tag" to f("string"), "server" to f("string"), "flavor" to f("string", "anyconnect", "gp", "fortinet", "f5", "pulse", "nc"), "username" to f("string"), "password" to f("string"), "auth_group" to f("string"), "cookie" to f("string"), "no_udp" to f("boolean"), "mtu" to f("integer"), "tls" to obj("insecure" to f("boolean"), "server_name" to f("string"), "certificate_authority" to f("array"), "client_certificate" to f("array"), "client_key" to f("array"), "client_key_password" to f("string")), *dial()),
         variant("openvpn-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "network" to f("string", "udp", "tcp"), "username" to f("string"), "password" to f("string"), "cipher" to f("string"), "data_ciphers" to f("array"), "data_ciphers_fallback" to f("string"), "auth" to f("string"), "explicit_exit_notify" to f("integer"), "mtu" to f("integer"), "tls" to obj("server_name" to f("string"), "certificate" to f("array"), "client_certificate" to f("array"), "client_key" to f("array"), "remote_certificate_tls" to f("string", "server", "client", "none"), "control_wrap" to obj("type" to f("string", "tls_auth", "tls_crypt", "tls_crypt_v2"), "key" to f("array"), "direction" to f("string", "client", "server"))), *dial()),
         variant("ikev2-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "transport" to f("string", "udp", "udp_encapsulation", "tcp"), "username" to f("string"), "password" to f("string"), "pre_shared_key" to f("string"), "local_id" to f("string"), "remote_id" to f("string"), "certificate" to f("array"), "client_certificate" to f("array"), "client_key" to f("array"), "mtu" to f("integer"), *dial()),
-        variant("sstp-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "username" to f("string"), "password" to f("string"), "tls" to tls(), *dial()),
-        variant("masque-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "username" to f("string"), "password" to f("string"), "tls" to tls(), *dial()),
+        variant("sstp-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "host" to f("string"), "username" to f("string"), "password" to f("string"), "identity" to f("string"), "auth_methods" to f("array"), "mppe" to f("boolean"), "mtu" to f("integer"), "tls" to tls(), *dial()),
+        variant("masque-client", "tag" to f("string"), "server" to f("string"), "server_port" to f("integer"), "username" to f("string"), "password" to f("string"), "path" to f("string"), "headers" to f("object"), "version" to f("integer", "1", "2", "3"), "disable_version_fallback" to f("boolean"), "address" to f("array"), "advertise_routes" to f("array"), "mtu" to f("integer"), "tls" to tls(), *dial()),
     )
     return JSONObject().put("\$defs", JSONObject()
         .put("Outbound", JSONObject().put("oneOf", JSONArray(outbounds)))

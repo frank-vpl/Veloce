@@ -126,10 +126,10 @@ object Psiphon {
 
     // A partner for the server-chain modes: any sing-box server the app
     // supports (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC,
-    // WireGuard/OpenConnect/OpenVPN/IKEv2 endpoints, …), never another
+    // WireGuard/OpenConnect/OpenVPN/IKEv2/SSTP/MASQUE/Tailscale endpoints, …), never another
     // Aether/Psiphon profile or a native full config.
     fun isServerPartner(node: Node): Boolean =
-        node.kind !in setOf("aether", "psiphon", "native", "selector", "urltest", "direct", "block", "dns", "")
+        node.kind !in setOf("aether", "psiphon", "tor", "native", "selector", "urltest", "direct", "block", "dns", "")
 
     fun binary(c: Context): File =
         File(c.applicationInfo.nativeLibraryDir, "libpsiphon.so")

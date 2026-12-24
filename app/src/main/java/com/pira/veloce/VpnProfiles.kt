@@ -1,7 +1,9 @@
-// WireGuard, OpenConnect, OpenVPN and IKEv2 profiles. These protocols
-// run as endpoints inside the bundled sing-box (Hiddify) core
-// (wireguard, openconnect, openvpn-client and ikev2-client endpoint
-// types), on every ABI the
+// WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
+// Tailscale profiles. These protocols run as endpoints inside the
+// bundled sing-box (Hiddify) core (wireguard, openconnect,
+// openvpn-client, ikev2-client, sstp-client, masque-client and
+// tailscale endpoint types; the 6.2.1 core is built with
+// with_sstp, with_masque and with_tailscale), on every ABI the
 // core ships for — no extra binary is bundled. This file owns the
 // form settings, validation, endpoint JSON building and the profile
 // file parsers (.ovpn, strongSwan .sswan, Apple .mobileconfig and
@@ -15,7 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class VpnSettings(
-    val protocol: String = "openconnect", // wireguard | openconnect | openvpn-client | ikev2-client
+    val protocol: String = "openconnect", // wireguard | openconnect | openvpn-client | ikev2-client | sstp-client | masque-client | tailscale
     val server: String = "",
     val port: String = "", // blank = protocol default
     val flavor: String = "anyconnect", // OpenConnect flavor
@@ -47,10 +49,40 @@ data class VpnSettings(
     val allowedIps: String = "0.0.0.0/0, ::/0", // comma-separated CIDRs
     val mtu: String = "", // blank = core default
     val keepalive: String = "", // persistent keepalive seconds, blank = off
+    // SSTP:
+    val host: String = "", // HTTP Host header (optional)
+    val identity: String = "", // outer EAP identity (optional)
+    val authMethods: String = "", // PPP auth methods, comma-separated (optional)
+    val mppe: Boolean = false, // request MPPE during PPP negotiation
+    // SSTP / MASQUE TLS:
+    val tlsServerName: String = "", // TLS server name / SNI (optional)
+    // Custom sing-box MASQUE (CONNECT-IP), not Aether WARP:
+    val path: String = "", // URI template path (optional)
+    val httpVersion: String = "3", // 1 | 2 | 3
+    val disableVersionFallback: Boolean = false,
+    val advertiseRoutes: String = "", // MASQUE/Tailscale, comma-separated CIDRs
+    // Tailscale:
+    val authKey: String = "", // auth key (optional once state exists)
+    val controlUrl: String = "", // coordination server URL (optional)
+    val hostname: String = "", // node hostname (optional)
+    val ephemeral: Boolean = false,
+    val acceptRoutes: Boolean = false,
+    val exitNode: String = "", // exit node name or IP (optional)
+    val exitNodeAllowLan: Boolean = false,
+    val advertiseExitNode: Boolean = false,
+    val stateDirectory: String = "", // preserved from import; blank = app-managed
 )
 
 object VpnProfiles {
-    val KINDS = setOf("openconnect", "openvpn-client", "ikev2-client")
+    val KINDS =
+        setOf(
+            "openconnect",
+            "openvpn-client",
+            "ikev2-client",
+            "sstp-client",
+            "masque-client",
+            "tailscale",
+        )
 
     const val INVALID_OVPN =
         "Invalid OpenVPN profile. Check the remote server and inline certificates."
@@ -61,13 +93,23 @@ object VpnProfiles {
 
     fun isVpn(node: Node) = node.kind in KINDS
 
-    // OpenConnect, OpenVPN, WireGuard and IKEv2 have no delay test
+    // WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and
+    // Tailscale have no delay test
     // in any mode: they are persistent sing-box endpoints, not
     // urltest outbounds, and their ports answer neither TCP nor
     // ICMP probes reliably, so every Test/ping path excludes them
     // entirely. A node imported as raw endpoint JSON may carry
     // another kind, so the wrapped endpoint type counts too.
-    val NO_DELAY_KINDS = setOf("wireguard", "openconnect", "openvpn-client", "ikev2-client")
+    val NO_DELAY_KINDS =
+        setOf(
+            "wireguard",
+            "openconnect",
+            "openvpn-client",
+            "ikev2-client",
+            "sstp-client",
+            "masque-client",
+            "tailscale",
+        )
 
     fun endpointType(node: Node): String {
         val wrapped = runCatching { JSONObject(node.outbound) }.getOrNull() ?: return node.kind
@@ -82,7 +124,8 @@ object VpnProfiles {
     fun isWireGuard(node: Node): Boolean =
         node.kind == "wireguard" || endpointType(node) == "wireguard"
 
-    // The pencil opens the VPN form for OpenConnect/OpenVPN/IKEv2 and
+    // The pencil opens the VPN form for OpenConnect/OpenVPN/IKEv2/
+    // SSTP/MASQUE/Tailscale and
     // for single-peer WireGuard; a multi-peer WireGuard endpoint
     // keeps the full manual form so no peer is dropped.
     fun editableInVpnForm(node: Node): Boolean {
@@ -99,6 +142,9 @@ object VpnProfiles {
             "openconnect" -> "OpenConnect"
             "openvpn-client" -> "OpenVPN"
             "ikev2-client" -> "IKEv2"
+            "sstp-client" -> "SSTP"
+            "masque-client" -> "MASQUE"
+            "tailscale" -> "Tailscale"
             else -> kind.uppercase()
         }
 
@@ -108,6 +154,8 @@ object VpnProfiles {
             "openconnect" -> 443
             "openvpn-client" -> 1194
             "ikev2-client" -> 500
+            "sstp-client" -> 443
+            "masque-client" -> 443
             else -> 0
         }
 
@@ -134,7 +182,12 @@ object VpnProfiles {
         if (s.protocol !in KINDS && s.protocol != "wireguard")
             return "Invalid VPN protocol"
         val server = s.server.trim()
-        if (server.isEmpty() || server.any { it.isWhitespace() }) return "Enter the VPN server"
+        // Tailscale has no server address: it joins a tailnet with an
+        // auth key (or the state saved from an earlier login).
+        if (s.protocol != "tailscale" &&
+            (server.isEmpty() || server.any { it.isWhitespace() })
+        )
+            return "Enter the VPN server"
         if (s.protocol == "openconnect" && s.flavor !in setOf("anyconnect", "gp", "fortinet", "f5", "pulse", "nc"))
             return "Invalid OpenConnect flavor"
         if (s.protocol == "openvpn-client" && s.network !in setOf("udp", "tcp"))
@@ -160,6 +213,62 @@ object VpnProfiles {
             val keepalive = s.keepalive.trim()
             if (keepalive.isNotEmpty() && (keepalive.toIntOrNull() ?: -1) !in 0..65535)
                 return invalid
+        }
+        if (s.protocol == "sstp-client") {
+            val methods = csv(s.authMethods).map { it.lowercase() }
+            if (methods.any {
+                    it !in
+                        setOf(
+                            "mschapv2",
+                            "mschap",
+                            "chap",
+                            "pap",
+                            "eap-mschapv2",
+                            "eap-md5",
+                            "eap-tls",
+                            "peap",
+                        )
+                }
+            )
+                return "Invalid SSTP authentication method"
+            val mtu = s.mtu.trim()
+            if (mtu.isNotEmpty() && (mtu.toIntOrNull() ?: 0) !in 576..9000)
+                return "Invalid MTU"
+            if (s.host.any { it.isWhitespace() } ||
+                s.tlsServerName.any { it.isWhitespace() }
+            )
+                return "Enter the VPN server"
+        }
+        if (s.protocol == "masque-client") {
+            if (s.httpVersion !in setOf("1", "2", "3"))
+                return "Invalid MASQUE HTTP version"
+            if (s.path.isNotBlank() && !s.path.trim().startsWith("/"))
+                return "Invalid MASQUE path"
+            if (csv(s.addresses).any { !isCidr(it) } ||
+                csv(s.advertiseRoutes).any { !isCidr(it) }
+            )
+                return "Invalid MASQUE address or route"
+            val mtu = s.mtu.trim()
+            if (mtu.isNotEmpty() && (mtu.toIntOrNull() ?: 0) !in 576..9000)
+                return "Invalid MTU"
+            if (s.tlsServerName.any { it.isWhitespace() })
+                return "Enter the VPN server"
+        }
+        if (s.protocol == "tailscale") {
+            if (s.authKey.any { it.isWhitespace() })
+                return "Invalid Tailscale auth key"
+            val control = s.controlUrl.trim()
+            if (control.isNotEmpty() &&
+                (!control.startsWith("https://") && !control.startsWith("http://") ||
+                    control.any { it.isWhitespace() })
+            )
+                return "Invalid Tailscale control URL"
+            if (s.hostname.any { it.isWhitespace() } ||
+                s.exitNode.any { it.isWhitespace() }
+            )
+                return "Invalid Tailscale hostname or exit node"
+            if (csv(s.advertiseRoutes).any { !isCidr(it) })
+                return "Invalid Tailscale advertised route"
         }
         return ""
     }
@@ -303,8 +412,80 @@ object VpnProfiles {
                 pemLines(s.clientCert)?.let { out.put("client_certificate", it) }
                 pemLines(s.clientKey)?.let { out.put("client_key", it) }
             }
+            "sstp-client" -> {
+                out.put("server", server)
+                out.put("server_port", port ?: 443)
+                if (s.host.isNotBlank()) out.put("host", s.host.trim())
+                if (s.username.isNotBlank()) out.put("username", s.username.trim())
+                if (s.password.isNotEmpty()) out.put("password", s.password)
+                if (s.identity.isNotBlank()) out.put("identity", s.identity.trim())
+                val methods = csv(s.authMethods).map { it.lowercase() }
+                if (methods.isNotEmpty())
+                    out.put("auth_methods", JSONArray(methods))
+                if (s.mppe) out.put("mppe", true)
+                s.mtu.trim().toIntOrNull()?.let { out.put("mtu", it) }
+                out.put("tls", clientTls(s))
+            }
+            "masque-client" -> {
+                // Custom sing-box MASQUE (CONNECT-IP over HTTP/1.1,
+                // HTTP/2 or HTTP/3) against the user's own server;
+                // this is not the Aether Cloudflare WARP profile.
+                out.put("server", server)
+                out.put("server_port", port ?: 443)
+                if (s.username.isNotBlank()) out.put("username", s.username.trim())
+                if (s.password.isNotEmpty()) out.put("password", s.password)
+                if (s.path.isNotBlank()) out.put("path", s.path.trim())
+                out.put("version", s.httpVersion.toIntOrNull() ?: 3)
+                if (s.disableVersionFallback)
+                    out.put("disable_version_fallback", true)
+                if (csv(s.addresses).isNotEmpty())
+                    out.put(
+                        "address",
+                        JSONArray(csv(s.addresses).map { cidr(it) }),
+                    )
+                if (csv(s.advertiseRoutes).isNotEmpty())
+                    out.put(
+                        "advertise_routes",
+                        JSONArray(csv(s.advertiseRoutes).map { cidr(it) }),
+                    )
+                s.mtu.trim().toIntOrNull()?.let { out.put("mtu", it) }
+                out.put("tls", clientTls(s))
+            }
+            "tailscale" -> {
+                if (s.stateDirectory.isNotBlank())
+                    out.put("state_directory", s.stateDirectory.trim())
+                if (s.authKey.isNotBlank()) out.put("auth_key", s.authKey.trim())
+                if (s.controlUrl.isNotBlank())
+                    out.put("control_url", s.controlUrl.trim())
+                if (s.ephemeral) out.put("ephemeral", true)
+                if (s.hostname.isNotBlank()) out.put("hostname", s.hostname.trim())
+                if (s.acceptRoutes) out.put("accept_routes", true)
+                if (s.exitNode.isNotBlank()) out.put("exit_node", s.exitNode.trim())
+                if (s.exitNodeAllowLan)
+                    out.put("exit_node_allow_lan_access", true)
+                if (csv(s.advertiseRoutes).isNotEmpty())
+                    out.put(
+                        "advertise_routes",
+                        JSONArray(csv(s.advertiseRoutes).map { cidr(it) }),
+                    )
+                if (s.advertiseExitNode) out.put("advertise_exit_node", true)
+            }
         }
         return out
+    }
+
+    // Outbound TLS for the SSTP/MASQUE endpoints: TLS is the
+    // transport itself, so it is always enabled; the CA and client
+    // certificate fields are PEM line arrays like the core expects.
+    private fun clientTls(s: VpnSettings): JSONObject {
+        val tls = JSONObject().put("enabled", true)
+        if (s.tlsServerName.isNotBlank())
+            tls.put("server_name", s.tlsServerName.trim())
+        if (s.insecure) tls.put("insecure", true)
+        pemLines(s.ca)?.let { tls.put("certificate", it) }
+        pemLines(s.clientCert)?.let { tls.put("client_certificate", it) }
+        pemLines(s.clientKey)?.let { tls.put("client_key", it) }
+        return tls
     }
 
     /** Read form settings back from a stored endpoint node (pencil edit). */
@@ -380,6 +561,31 @@ object VpnProfiles {
             keepalive =
                 peer?.optInt("persistent_keepalive_interval")?.takeIf { it > 0 }
                     ?.toString().orEmpty(),
+            host = ep.optString("host"),
+            identity = ep.optString("identity"),
+            authMethods =
+                ep.optJSONArray("auth_methods")?.let { arr ->
+                    List(arr.length()) { arr.optString(it) }.joinToString(", ")
+                }.orEmpty(),
+            mppe = ep.optBoolean("mppe"),
+            tlsServerName = tls.optString("server_name"),
+            path = ep.optString("path"),
+            httpVersion =
+                ep.optInt("version").takeIf { it in 1..3 }?.toString() ?: "3",
+            disableVersionFallback = ep.optBoolean("disable_version_fallback"),
+            advertiseRoutes =
+                ep.optJSONArray("advertise_routes")?.let { arr ->
+                    List(arr.length()) { arr.optString(it) }.joinToString(", ")
+                }.orEmpty(),
+            authKey = ep.optString("auth_key"),
+            controlUrl = ep.optString("control_url"),
+            hostname = ep.optString("hostname"),
+            ephemeral = ep.optBoolean("ephemeral"),
+            acceptRoutes = ep.optBoolean("accept_routes"),
+            exitNode = ep.optString("exit_node"),
+            exitNodeAllowLan = ep.optBoolean("exit_node_allow_lan_access"),
+            advertiseExitNode = ep.optBoolean("advertise_exit_node"),
+            stateDirectory = ep.optString("state_directory"),
         )
     }
 

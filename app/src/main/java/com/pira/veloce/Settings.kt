@@ -75,7 +75,7 @@ fun Choices(options: List<String>, index: Int, onChoice: (Int) -> Unit) {
 }
 
 @Composable
-private fun Toggle(name: String, detail: String, enabled: Boolean, set: (Boolean) -> Unit) {
+fun Toggle(name: String, detail: String, enabled: Boolean, set: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Switch) { set(!enabled) },
         verticalAlignment = Alignment.CenterVertically,
@@ -139,8 +139,6 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
             vm.save(d) {}
         }
     }
-    val ctx = LocalContext.current
-    var reveal by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -234,6 +232,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                     lineHeight = 18.sp,
                 )
         }
+        CustomRulesCard(d) { d = it }
         CardBox {
             Label(tr(LocalLang.current, "Split tunneling"))
             Row(
@@ -260,84 +259,7 @@ fun Routing(ui: ScreenState, vm: VeloceModel, openApps: () -> Unit) {
                 d = d.copy(bypassLan = it)
             }
         }
-        CardBox {
-            Label(tr(LocalLang.current, "LAN sharing"))
-            Toggle(
-                "Share proxy on LAN",
-                "HTTP and SOCKS with a password on your Wi-Fi or Ethernet address",
-                d.shareLan,
-            ) {
-                d = d.copy(shareLan = it)
-            }
-            if (d.shareLan) {
-                var addr by remember { mutableStateOf<String?>(null) }
-                LaunchedEffect(d.shareLan) {
-                    while (true) {
-                        addr = runCatching { lanAddress(ctx) }.getOrNull()
-                        kotlinx.coroutines.delay(2000)
-                    }
-                }
-                val endpoint = addr?.let { "$it:${d.lanPort}" }
-                val copiedText = tr(LocalLang.current, "Copied")
-                Text(
-                    tr(LocalLang.current, "Use this address on other devices"),
-                    color = Mist,
-                    fontSize = 12.sp,
-                )
-                TwoLines(
-                    endpoint ?: "Connect to private Wi-Fi",
-                    if (endpoint != null) "HTTP · SOCKS5 · Username · veloce"
-                    else "Username · veloce",
-                    Modifier.clickable(enabled = endpoint != null) {
-                        val cm =
-                            ctx.getSystemService(android.content.ClipboardManager::class.java)
-                        cm?.setPrimaryClip(
-                            android.content.ClipData.newPlainText("Veloce LAN", endpoint)
-                        )
-                        android.widget.Toast.makeText(
-                                ctx,
-                                copiedText,
-                                android.widget.Toast.LENGTH_SHORT,
-                            )
-                            .show()
-                    },
-                )
-                if (endpoint != null)
-                    Text(
-                        tr(LocalLang.current, "Tap to copy"),
-                        color = Mist,
-                        fontSize = 12.sp,
-                    )
-                Numeric(d.lanPort, "LAN port · 1024–65535") { d = d.copy(lanPort = it) }
-                OutlinedTextField(
-                    d.lanPassword,
-                    { d = d.copy(lanPassword = it.take(128)) },
-                    singleLine = true,
-                    label = { Text(tr(LocalLang.current, "Password · 12–128 characters")) },
-                    modifier = Modifier.fillMaxWidth(),
-                    visualTransformation =
-                        if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { reveal = !reveal }) {
-                            Icon(
-                                if (reveal) Icons.Outlined.VisibilityOff
-                                else Icons.Outlined.Visibility,
-                                tr(LocalLang.current, "Show or hide"),
-                            )
-                        }
-                    },
-                )
-                Text(
-                    tr(
-                        LocalLang.current,
-                        "Use only on a trusted LAN. Connections to this local proxy are not encrypted by Veloce. Reconnect after changing networks.",
-                    ),
-                    color = Coral,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
-                )
-            }
-        }
+        LanShareCard(d) { d = it }
         Save(ui, d != p) { d = Policy(language = d.language, accent = d.accent, theme = d.theme) }
         Spacer(Modifier.height(12.dp))
     }
@@ -440,7 +362,7 @@ fun Apps(ui: ScreenState, vm: VeloceModel, close: () -> Unit) {
 }
 
 @Composable
-private fun Numeric(value: Int, title: String, onValue: (Int) -> Unit) {
+fun Numeric(value: Int, title: String, onValue: (Int) -> Unit) {
     Input(
         if (value == 0) "" else value.toString(),
         { onValue(it.filter { c -> c.isDigit() }.take(5).toIntOrNull() ?: 0) },
@@ -548,6 +470,37 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 d.autoUpdate,
             ) {
                 d = d.copy(autoUpdate = it)
+            }
+        }
+        CardBox {
+            Label(tr(LocalLang.current, "Service mode"))
+            Choices(
+                listOf("VPN", "Proxy"),
+                if (d.serviceMode == "proxy") 1 else 0,
+            ) {
+                d = d.copy(serviceMode = if (it == 1) "proxy" else "vpn")
+            }
+            Text(
+                tr(
+                    LocalLang.current,
+                    if (d.serviceMode == "proxy")
+                        "No Android VPN tunnel. Veloce serves a local SOCKS and HTTP proxy on this device; point other apps at it by hand. Per-app selection does not apply."
+                    else
+                        "All eligible traffic goes through the Android VPN tunnel.",
+                ),
+                color = Mist,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+            if (d.serviceMode == "proxy") {
+                Numeric(d.proxyPort, "Local proxy port · 1024–65535") {
+                    d = d.copy(proxyPort = it)
+                }
+                Text(
+                    "SOCKS5 / HTTP · 127.0.0.1:" + d.proxyPort,
+                    color = tint,
+                    fontSize = 13.sp,
+                )
             }
         }
         CardBox {
@@ -726,7 +679,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Text(
                 tr(
                     LocalLang.current,
-                    "Tests contact the configured target through each tested server. WireGuard, OpenConnect, OpenVPN and IKEv2 profiles have no delay test.",
+                    "Tests contact the configured target through each tested server. WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale profiles have no delay test.",
                 ),
                 color = Mist,
                 fontSize = 12.sp,
@@ -857,7 +810,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 if (ui.core == Core.VERSION)
                     tr(
                         LocalLang.current,
-                        "Embedded VPN core · WireGuard, OpenConnect, OpenVPN and IKEv2 endpoints",
+                        "Embedded VPN core · WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE and Tailscale endpoints, embedded Tor",
                     )
                 else ui.core,
             )
@@ -888,6 +841,13 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                         )
                     else -> tr(LocalLang.current, "Missing core")
                 },
+            )
+            TwoLines(
+                "Tor (embedded)",
+                tr(
+                    LocalLang.current,
+                    "Embedded in the sing-box (Hiddify) core · free Tor profiles and chains",
+                ),
             )
             TwoLines(
                 tr(LocalLang.current, "CPU architecture"),

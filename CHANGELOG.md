@@ -16,6 +16,48 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.30] - 2026-12-24
+
+### Added
+- **SSTP, MASQUE and Tailscale in the VPN form**: Add servers → VPN
+  now offers seven endpoint protocols. SSTP (host header, EAP
+  identity, auth methods, MPPE, TLS), custom sing-box MASQUE
+  CONNECT-IP (HTTP/3/2/1.1, path, tunnel addresses, advertised
+  routes — your own MASQUE server, separate from Aether WARP) and
+  Tailscale (auth key, control URL, hostname, exit node, accept/
+  advertise routes, ephemeral; node identity kept per profile on
+  the device) run as endpoints inside the bundled sing-box
+  (Hiddify) core 6.2.1, with pencil edit and delete-with-confirmation
+  like the other VPN profiles. Like WireGuard/OpenConnect/OpenVPN/
+  IKEv2 they have no ping/Test in any delay mode.
+- **Tor profiles**: Add servers → Tor. Tor runs embedded in the
+  sing-box (Hiddify) core on every ABI (no extra binary): Tor alone,
+  Tor → server, server → Tor, or Aether (WARP) → Tor, with optional
+  exit country and bridge lines. Aether-after-Tor is not offered;
+  pluggable transports such as obfs4 are not bundled.
+- **VPN / Proxy service mode**: Settings → Service mode. Proxy mode
+  runs no Android VpnService TUN; instead a local SOCKS5/HTTP mixed
+  inbound listens on your custom port for apps you point at it.
+  The choice and port persist; VPN stays the default.
+- **Custom routing rules**: Routing → Custom routing rules.
+  Domain suffix/keyword, IP/CIDR, port/range, Android package and
+  process-name conditions routing to proxy, direct or block, in
+  your order (first match wins), each enable/disable-able, applied
+  before region routing in both VPN and Proxy modes.
+- **LAN / Wi-Fi sharing customization**: mixed SOCKS5+HTTP, SOCKS5
+  only or HTTP only; custom port; bind all interfaces or the LAN
+  address only; optional username/password authentication (SOCKS5
+  and HTTP); LAN IP display, tap-to-copy link and a QR code.
+  Sharing is served by the app in front of the core's mixed inbound
+  while connected.
+
+### Changed
+- README (English/Persian/Chinese/Russian), docs, licenses and the
+  in-app About now cover all of the above, including full Clash
+  YAML import documentation. All new interface strings are
+  translated in Persian, Arabic, Chinese, Russian, German and
+  Turkish (RTL for Persian/Arabic).
+
 ## [1.0.29] - 2026-12-23
 
 ### Changed

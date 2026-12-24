@@ -179,12 +179,36 @@ Core.coreVersion(app)
     }
 
     fun save(policy: Policy, after: () -> Unit) {
+        if (policy.serviceMode == "proxy" &&
+            (policy.proxyPort !in 1024..65535 ||
+                policy.proxyPort in setOf(17078, 17079))
+        ) {
+            message("Proxy mode needs a local port from 1024 to 65535.")
+            return
+        }
+        val ruleProblem =
+            policy.customRules.firstNotNullOfOrNull {
+                RoutingRules.error(it).takeIf { problem -> problem.isNotEmpty() }
+            }
+        if (ruleProblem != null) {
+            message(ruleProblem)
+            return
+        }
         if (
             policy.shareLan &&
-                (policy.lanPort !in 1024..65535 || policy.lanPassword.length !in 12..128)
+                (policy.lanPort !in 1024..65535 ||
+                    policy.lanPort in setOf(17078, 17079, 12334) ||
+                    (policy.serviceMode == "proxy" &&
+                        policy.lanPort == policy.proxyPort) ||
+                    (policy.lanAuth &&
+                        (policy.lanUsername.isBlank() ||
+                            policy.lanUsername.any {
+                                it.isWhitespace() || it == ':'
+                            } ||
+                            policy.lanPassword.length !in 4..128)))
         ) {
             message(
-                "LAN sharing needs a port from 1024 to 65535 and a password of 12–128 characters."
+                "LAN sharing needs a free port from 1024 to 65535; with authentication on, a username and a password of 4–128 characters."
             )
             return
         }
@@ -485,7 +509,8 @@ Core.coreVersion(app)
         )
     }
 
-    // Add or edit a WireGuard/OpenConnect/OpenVPN/IKEv2 profile. The endpoint
+    // Add or edit a VPN endpoint profile (WireGuard, OpenConnect,
+    // OpenVPN, IKEv2, SSTP, MASQUE or Tailscale). The endpoint
     // JSON is validated by the sing-box (Hiddify) core parser before
     // anything is stored; credentials stay in the encrypted vault.
     fun saveVpn(
@@ -640,6 +665,52 @@ Core.coreVersion(app)
         )
     }
 
+    // Add or edit a Tor profile/chain. The embedded Tor outbound is
+    // validated by the core parser before anything is stored.
+    fun saveTor(
+        name: String,
+        settings: TorSettings,
+        previous: Source?,
+        previousNode: Node?,
+        targetId: String?,
+        targetName: String,
+    ) {
+        val wasConnected = Tunnel.live.value.phase == Phase.ON
+        change(
+            "Invalid Tor profile. Check the chain direction and partner.",
+            { p ->
+                val problem = Tor.error(settings)
+                check(problem.isEmpty()) { problem }
+                if (settings.needsServer || settings.needsAether) {
+                    val partner = p.nodes.find { it.id == settings.partnerId }
+                    check(partner != null) {
+                        "The other hop for this Tor chain was not found. Edit the profile and choose it again."
+                    }
+                    check(
+                        if (settings.needsAether) Aether.isAether(partner)
+                        else Psiphon.isServerPartner(partner)
+                    ) { "Choose the other hop for this Tor chain" }
+                }
+                Core.validateTorOutbound(app, settings)
+                val saved =
+                    Tor.node(
+                        name,
+                        settings,
+                        previousNode?.id ?: UUID.randomUUID().toString(),
+                    )
+                val next =
+                    if (previous != null) p.replacingNode(previous, previousNode, saved)
+                    else p.withLocalNodes(listOf(saved), targetId, targetName)
+                next to "Profile saved"
+            },
+            {
+                state.update { it.copy(imports = it.imports + 1) }
+                if (wasConnected && previous != null) Tunnel.reconnect(app)
+            },
+            allowConnected = true,
+        )
+    }
+
     fun refresh(sources: List<Source>) {
         change(
             "Refresh failed. Your saved servers are unchanged.",
@@ -756,7 +827,7 @@ Core.coreVersion(app)
     fun measure(nodes: List<Node>) {
         if (state.value.busy || nodes.isEmpty()) return
         val p = state.value.profile.policy
-        // WireGuard/OpenConnect/OpenVPN/IKEv2 have no ping/Test in
+        // VPN endpoints have no ping/Test in
         // any delay mode (URL, TCP or ICMP): they never enter a
         // test, bulk or single.
         val todo = nodes.distinctBy { it.id }.filterNot { VpnProfiles.hasNoDelayTest(it) }
