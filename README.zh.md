@@ -51,7 +51,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 - **一个文件选项卡搞定一切** — WireGuard `.conf`、OpenVPN `.ovpn`、`.txt`、`.json`、Clash `.yaml`/`.yml`、Base64、分享链接、SIP008 和 VPN 配置文件都会按内容自动识别
 - **订阅和分享链接** — 通过 URL 或链接导入配置
 - **主页出口位置** — 连接时，所选服务器卡片显示出口旗帜和城市/国家，通过隧道从 ipwho.is 查询，失败时回退到 freeipapi.com；找到后会在整个连接期间保持不变——切换标签页或应用不会重新查询，断开连接或切换服务器时会清除
-- **真实延迟测试** — 默认与 Hiddify 相同的统一延迟：请求通过每个服务器在同一连接上运行两次，只报告第二次（设置中可切换 Cold 模式及 URL/TCP/ICMP 测试）（WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE、Tailscale 和 Tor 配置在任何模式下都没有 Ping/测试；Psiphon 始终使用 URL 测试）；批量测试最多同时并行测试 32 台服务器，快速服务器不会被慢速服务器拖住，结果一到就显示
+- **真实延迟测试** — 默认与 Hiddify 相同的统一延迟：请求通过每个服务器在同一连接上运行两次，只报告第二次（设置中可切换 Cold 模式及 URL/TCP/ICMP 测试）（WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE、Tailscale 和 Tor 配置在任何模式下都没有 Ping/测试；Psiphon 始终使用 URL 测试）；批量测试最多同时并行测试 32 台服务器，快速服务器不会被慢速服务器拖住，结果一到就显示；主页会在电源按钮下显示已连接配置的延迟，点按即可重新测试该配置
 - **智能路由** — 区域路由（伊朗、中国、俄罗斯、阿富汗、印度尼西亚、土耳其、巴西、其他），直连/代理模式，内置规则集
 - **按应用代理** — 选择哪些应用通过隧道
 - **不断开切换服务器** — 连接时更换服务器，自动重新连接

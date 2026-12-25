@@ -16,6 +16,19 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.57] - 2026-12-25
+
+### Added
+- **Home ping**: when the connected config has a delay test,
+  its ping is measured once after connecting and shown under
+  the power button on Home instead of the "Tap to disconnect"
+  text; tapping it re-tests that config. Profiles with no
+  delay test (WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP,
+  MASQUE, Tailscale, AmneziaWG, WARP, Tunnel and Tor) keep
+  the "Tap to disconnect" text and are never tested.
+
+---
+
 ## [1.0.56] - 2026-12-25
 
 ### Fixed
