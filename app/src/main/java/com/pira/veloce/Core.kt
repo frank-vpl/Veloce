@@ -618,16 +618,25 @@ object Core {
 
     /**
      * Sliding-window core UrlTest: keep [window] tags in flight
-     * on one OutboundsInfo stream. The first window is asked
-     * for in a single UrlTest request (the core tests those
-     * tags concurrently); the moment a tag finishes — result,
-     * error or per-node deadline — the next tag is asked for
-     * at once, so the window stays full with no batch wait
-     * and every result is reported as it lands. Successes go
-     * into [results]; tags with no usable core result are
-     * left out for the caller's app-probe fallback. If the
-     * whole first window finishes with no success at all, the
-     * core path is abandoned instead of idling tag after tag.
+     * on one OutboundsInfo stream. Each tag is asked for on
+     * its own (UrlTestRequest with only `tag` set): in the
+     * core that is the priority path (TestNow), which runs at
+     * once beside the monitoring cycle. Asking with the
+     * `tags` list instead puts the window in the normal
+     * monitoring queue, deduped against the startup cycle
+     * that is already testing every outbound — the window
+     * then waits behind that cycle and results trickle in
+     * one by one, which is exactly what the user saw. The
+     * moment a tag finishes — result, error, the core's
+     * "unavailable for now" notice or the per-node deadline
+     * — the next tag is asked for at once, so the window
+     * stays full with no batch wait and every result is
+     * reported as it lands; a late success for a tag whose
+     * slot was already freed still replaces its failure.
+     * Successes go into [results], failures into [errors].
+     * If the whole first window finishes with no success at
+     * all, the core path is abandoned instead of idling tag
+     * after tag. Returns (succeeded, failed).
      */
     private fun collectSliding(
         client: CoreClient,
@@ -636,33 +645,32 @@ object Core {
         perNodeDeadlineMs: Long,
         onResult: ((String, String) -> Unit)?,
         results: MutableMap<String, String>,
-    ) {
+        errors: MutableMap<String, String> = mutableMapOf(),
+    ): Pair<Int, Int> {
         val remaining = ArrayDeque(nodes)
         val pending = linkedMapOf<String, Long>()
+        val asked = mutableSetOf<String>()
         var finished = 0
         var succeeded = 0
-        val startedAtSec = System.currentTimeMillis() / 1000 - 2
-        fun ask(tags: List<String>) {
-            if (tags.isEmpty()) return
+        var failed = 0
+        val startedAtSec = System.currentTimeMillis() / 1000
+        fun ask(tag: String) {
             val reply =
                 client.UrlTest()
-                    .executeBlocking(UrlTestRequest(tag = "select", tags = tags))
+                    .executeBlocking(UrlTestRequest(tag = tag))
             check(reply.code == ResponseCode.OK) {
                 reply.message.ifBlank { "url test rejected" }
             }
-            val now = System.currentTimeMillis()
-            for (tag in tags) pending[tag] = now
+            pending[tag] = System.currentTimeMillis()
+            asked += tag
         }
         fun refill() {
             while (pending.size < window && remaining.isNotEmpty()) {
                 if (finished >= window && succeeded == 0) return
-                ask(listOf(remaining.removeFirst().id))
+                ask(remaining.removeFirst().id)
             }
         }
-        val first = mutableListOf<String>()
-        while (first.size < window && remaining.isNotEmpty())
-            first += remaining.removeFirst().id
-        ask(first)
+        refill()
         kotlinx.coroutines.runBlocking {
             val (send, receive) = client.OutboundsInfo().execute()
             send.trySend(Empty())
@@ -688,25 +696,53 @@ object Core {
                     }
                 if (message != null)
                     for (item in message.items.flatMap { it.items }) {
-                        if (item.tag !in pending || item.is_group) continue
+                        if (item.tag !in asked || item.is_group) continue
                         val testedAt = item.url_test_time?.epochSecond ?: 0
                         if (testedAt < startedAtSec) continue
                         val d = item.url_test_delay
-                        val done =
-                            when {
-                                d in 1..65534 -> {
-                                    results[item.tag] = delayJson(d)
-                                    succeeded++
-                                    onResult?.invoke(item.tag, delayJson(d))
-                                    true
-                                }
-                                (d >= 65535 || d < 0) &&
-                                    item.error.isNotBlank() -> true
-                                else -> false
+                        if (d in 1..65534) {
+                            /*
+                             * A success also counts when it lands
+                             * after the tag's slot was freed by
+                             * the tentative notice below: the
+                             * answer wins over the failure.
+                             */
+                            if (results[item.tag] != delayJson(d)) {
+                                if (item.tag !in results) succeeded++
+                                results[item.tag] = delayJson(d)
+                                errors.remove(item.tag)
+                                onResult?.invoke(item.tag, delayJson(d))
                             }
+                            if (pending.remove(item.tag) != null) {
+                                finished++
+                                lastProgressAt = System.currentTimeMillis()
+                                refill()
+                            }
+                            continue
+                        }
+                        if (item.tag !in pending) continue
+                        /*
+                         * The priority test is staged: at about
+                         * four seconds the core marks the tag
+                         * unavailable for now (delay 65535,
+                         * tentative) while its one attempt may
+                         * still answer by the deadline. Free
+                         * the slot then so the next server
+                         * starts; a real failure ends the test
+                         * at once with its error.
+                         */
+                        val askedAt = pending[item.tag] ?: 0L
+                        val done =
+                            (d >= 65535 || d < 0) &&
+                                (item.error.isNotBlank() ||
+                                    System.currentTimeMillis() - askedAt >=
+                                        3_500)
                         if (done) {
                             pending.remove(item.tag)
                             finished++
+                            failed++
+                            if (item.error.isNotBlank())
+                                errors[item.tag] = item.error
                             lastProgressAt = System.currentTimeMillis()
                             refill()
                         }
@@ -721,6 +757,7 @@ object Core {
                     for (tag in expired) {
                         pending.remove(tag)
                         finished++
+                        failed++
                     }
                     lastProgressAt = now
                     refill()
@@ -731,10 +768,20 @@ object Core {
             runCatching { send.close() }
             runCatching { receive.cancel() }
         }
+        return succeeded to failed
     }
 
     @Volatile private var testRunning = false
     @Volatile private var testCancelled = false
+
+    /*
+     * Tags the disconnected test core currently holds, so a
+     * manual single test during a bulk test can ask the core
+     * for that tag at once instead of waiting for the bulk
+     * test's lock. Empty while connected (the tunnel config
+     * holds every node) and whenever no test core runs.
+     */
+    @Volatile private var testCoreTags: Set<String> = emptySet()
 
     /**
      * Tests serialize on their own lock, never on Core itself: startTunnel
@@ -1173,7 +1220,53 @@ object Core {
         val urlOnly = rest.filter { it.kind in urlOnlyKinds }
         val direct = rest.filterNot { it.kind in urlOnlyKinds }
         fun restDelays(): Map<String, String> {
+            /*
+             * A manual single test while a bulk test runs must
+             * answer at once, not wait for the list: ask the
+             * running core for that one tag on its priority
+             * path, beside the bulk window and without the
+             * test lock. Only when the running core actually
+             * holds the tag (connected, or in the bulk test
+             * core's config); otherwise the normal path below
+             * starts its own test core as before.
+             */
+            val single = (direct + urlOnly).singleOrNull()
+            if (single != null && p.testType == "url" && p.warmDelay &&
+                (bgReady || single.id in testCoreTags)
+            ) {
+                val results = mutableMapOf<String, String>()
+                val errors = mutableMapOf<String, String>()
+                runCatching {
+                    collectSliding(
+                        client(BG_PORT),
+                        listOf(single),
+                        1,
+                        (p.probeTimeout.coerceIn(1, 30) + 4) * 1000L,
+                        onResult,
+                        results,
+                        errors,
+                    )
+                }
+                val json =
+                    results[single.id]
+                        ?: reasonJson(errors[single.id] ?: "Failed")
+                if (single.id !in results) onResult?.invoke(single.id, json)
+                return mapOf(single.id to json)
+            }
             val out = mutableMapOf<String, String>()
+            if (p.testType == "url" && p.warmDelay &&
+                direct.size + urlOnly.size > 1
+            ) {
+                /*
+                 * URL-only kinds (DNSTT, Bond, Xray, ...) join
+                 * the same sliding window instead of being
+                 * probed one by one after it.
+                 */
+                out += bulkUrlDelays(
+                    c, direct + urlOnly, p, selectedId, onResult
+                )
+                return out
+            }
             if (urlOnly.isNotEmpty())
                 out += urlDelays(c, urlOnly, p, selectedId, onResult)
             if (direct.isNotEmpty())
@@ -1181,10 +1274,7 @@ object Core {
                     when (p.testType) {
                         "tcp" -> directDelays(direct, p, onResult, icmp = false)
                         "icmp" -> directDelays(direct, p, onResult, icmp = true)
-                        else ->
-                            if (direct.size > 1 && p.warmDelay)
-                                bulkUrlDelays(c, direct, p, selectedId, onResult)
-                            else urlDelays(c, direct, p, selectedId, onResult)
+                        else -> urlDelays(c, direct, p, selectedId, onResult)
                     }
             return out
         }
@@ -1266,19 +1356,21 @@ object Core {
      * against the real core 6.2.1 `build` output) — so every
      * worker was dropped by preflight and the test ran one by
      * one. The core's own UrlTest is the parallel mechanism
-     * Hiddify uses: monitoring tests the requested tags
-     * concurrently with unified (warm) delay, as long as the
-     * settings enable it (see settingsJson). Tags are asked
-     * through a sliding window of the user's concurrency
-     * (default 5): that many servers are measured at the same
-     * time, connected or disconnected, and the moment one
-     * finishes the next server starts — no waiting for a
-     * whole batch, and each result is reported as it lands.
-     * A tag the core gives no usable result for falls back to
-     * the app-layer probe (urlDelays) instead of failing, and
-     * if the whole first window comes back empty the core
-     * path is abandoned for the rest of the test rather than
-     * idling server after server.
+     * Hiddify uses, but only its per-tag priority path
+     * (TestNow): the tags-list form queues behind the
+     * monitoring cycle that tests every outbound at core
+     * start, so the window trickled in behind it. Each tag
+     * is therefore asked for on its own through a sliding
+     * window of the user's concurrency (default 5): that
+     * many servers are measured at the same time, connected
+     * or disconnected, and the moment one finishes the next
+     * server starts — no waiting for a whole batch, and
+     * each result is reported as it lands. A tag the core
+     * tested and failed is reported failed; it is not
+     * re-probed one by one afterwards, which made the tail
+     * of every bulk test sequential. Only when the core
+     * path produced nothing at all does the app-layer probe
+     * (urlDelays) take over.
      * Single-server tests, Cold mode, chains and the
      * Aether/Psiphon/VPN/url-only profiles keep the app probe.
      */
@@ -1290,6 +1382,7 @@ object Core {
         onResult: ((String, String) -> Unit)?,
     ): Map<String, String> {
         val results = mutableMapOf<String, String>()
+        val errors = mutableMapOf<String, String>()
         val batchSize = p.testConcurrency.coerceIn(1, 10)
         val deadlineMs = (p.probeTimeout.coerceIn(1, 30) + 4) * 1000L
         fun runWindow() {
@@ -1300,6 +1393,7 @@ object Core {
                 deadlineMs,
                 onResult,
                 results,
+                errors,
             )
         }
         synchronized(testLock) {
@@ -1368,6 +1462,7 @@ object Core {
                         check(reply.message.isBlank()) { reply.message }
                         coreStart("", withTorBinary(c, config.toString()))
                         testRunning = true
+                        testCoreTags = testableIds.toSet()
                         check(waitMixedPort(30_000)) {
                             "core proxy did not start"
                         }
@@ -1394,13 +1489,14 @@ object Core {
                         }
                     } finally {
                         testRunning = false
+                        testCoreTags = emptySet()
                         runCatching { coreStop() }
                         runCatching { coreClose(4) }
                     }
                 }
             } catch (_: Exception) {
-                // Fall through: every node without a core result
-                // is measured by the app probe below.
+                // Fall through: handled below by whether the
+                // core produced any result at all.
             }
         }
         val missing = nodes.filter { it.id !in results }
@@ -1408,6 +1504,19 @@ object Core {
         if (testCancelled) {
             for (node in missing) {
                 val json = reasonJson("Stopped")
+                results[node.id] = json
+                onResult?.invoke(node.id, json)
+            }
+            return results
+        }
+        if (results.isNotEmpty()) {
+            /*
+             * The core tested these and they failed or timed
+             * out. Report them now instead of re-probing the
+             * tail one by one through the app probe.
+             */
+            for (node in missing) {
+                val json = reasonJson(errors[node.id] ?: "Failed")
                 results[node.id] = json
                 onResult?.invoke(node.id, json)
             }

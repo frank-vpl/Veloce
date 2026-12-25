@@ -16,6 +16,28 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.50] - 2026-12-25
+
+### Fixed
+- **Bulk delay tests really run several at once**: each
+  server is now asked for on the core's per-tag priority
+  path, which runs at once beside the core's own
+  monitoring cycle. The previous tags-list request queued
+  behind that startup cycle (which tests every outbound),
+  so with "Servers tested at once" at 5 the results still
+  trickled in one by one. The sliding window is unchanged:
+  five in flight, the moment one finishes the next starts.
+- **No sequential tail**: servers the core tested and
+  failed are reported failed at once instead of being
+  re-probed one by one afterwards. URL-only kinds (DNSTT,
+  Bond, Xray, ...) join the same window.
+- **Manual ping during a bulk test is immediate**: tapping
+  one server while the list is testing asks the running
+  core for that server at once, beside the bulk window,
+  instead of waiting for the whole list.
+
+---
+
 ## [1.0.49] - 2026-12-25
 
 ### Changed
