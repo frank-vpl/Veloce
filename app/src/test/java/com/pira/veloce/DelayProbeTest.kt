@@ -159,4 +159,54 @@ class DelayProbeTest {
             requests.all { it == "HEAD /hotspot-detect.html HTTP/1.1" }
         )
     }
+
+    @Test
+    fun fullProbeTimeoutCoversBothRequests() {
+        val port = serve { socket ->
+            socket.use { peer ->
+                val reader = BufferedReader(InputStreamReader(peer.getInputStream()))
+                repeat(2) {
+                    readRequest(reader)
+                    // Both reads individually fit the timeout, but the
+                    // entire two-request operation must not exceed it.
+                    Thread.sleep(350)
+                    runCatching {
+                        peer.getOutputStream().write(
+                            "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n".toByteArray()
+                        )
+                        peer.getOutputStream().flush()
+                    }
+                }
+            }
+        }
+        try {
+            DelayProbe.measure("http://example.test/", false, port, 500, true)
+            fail("the whole probe must time out")
+        } catch (_: java.io.IOException) {
+            // Expected: the timer closes the underlying socket.
+        }
+    }
+
+    @Test
+    fun explicitSourceAddressReachesLocalProxy() {
+        val source = ParallelDelayRunner.sourceAddress(1)
+        val actual = java.util.concurrent.atomic.AtomicReference<String>()
+        val port = serve { socket ->
+            socket.use { peer ->
+                actual.set(peer.inetAddress.hostAddress)
+                val reader = BufferedReader(InputStreamReader(peer.getInputStream()))
+                readRequest(reader)
+                peer.getOutputStream().apply {
+                    write("HTTP/1.1 204 No Content\r\n\r\n".toByteArray())
+                    flush()
+                }
+            }
+        }
+        assertTrue(
+            DelayProbe.measure("http://example.test/", false, port, 2_000, false,
+                sourceAddress = source) > 0
+        )
+        assertEquals(source, actual.get())
+    }
+
 }

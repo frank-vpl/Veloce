@@ -92,6 +92,9 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     private val testJobs = mutableSetOf<Job>()
+    private val testEpoch = java.util.concurrent.atomic.AtomicLong()
+    private val testSerial = java.util.concurrent.atomic.AtomicLong()
+    private val testOwners = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     private val slots = Semaphore(3)
     private val http =
@@ -874,9 +877,19 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun stopTesting() {
-        Core.stopDelayTest()
-        testJobs.forEach { it.cancel() }
+        // Invalidate callbacks before touching the native core: an old run
+        // must never update a row belonging to a fresh tap.
+        testEpoch.incrementAndGet()
+        testOwners.clear()
+        val jobs = testJobs.toList()
         testJobs.clear()
+        jobs.forEach { it.cancel() }
+        state.update { s ->
+            s.copy(testing = false, ping = s.ping.mapValues { (_, delay) ->
+                if (delay.busy) Delay(problem = "Stopped") else delay
+            })
+        }
+        Core.stopDelayTest()
     }
 
     fun measure(nodes: List<Node>) {
@@ -887,8 +900,15 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
          * any delay mode (URL, TCP or ICMP): they never enter a
          * test, bulk or single.
          */
-        val todo = nodes.distinctBy { it.id }.filterNot { VpnProfiles.hasNoDelayTest(it) }
+        val todo = nodes.distinctBy { it.id }.filterNot {
+            VpnProfiles.hasNoDelayTest(it) || state.value.ping[it.id]?.busy == true
+        }
         if (todo.isEmpty()) return
+        val epoch = testEpoch.get()
+        val serial = testSerial.incrementAndGet()
+        val todoIds = todo.mapTo(HashSet()) { it.id }
+        for (id in todoIds) testOwners[id] = serial
+        val profile = state.value.profile
         val snapshot =
             state.value.ping.filterKeys { id ->
                 nodes.none { it.id == id && VpnProfiles.hasNoDelayTest(it) }
@@ -900,12 +920,13 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
             )
         }
         val job =
-            viewModelScope.launch {
+            viewModelScope.launch(start = CoroutineStart.LAZY) {
                 try {
                     val results =
                         withContext(Dispatchers.IO) {
+                            ensureActive()
                             runCatching {
-                                    Core.delays(app, todo, p, state.value.profile.selected, all = state.value.profile.nodes) { id, json ->
+                                    Core.delays(app, todo, p, profile.selected, all = profile.nodes) { id, json ->
                                         /**
                                          * Show each result as it lands, like
                                          * hiddify-app's proxies page.
@@ -932,7 +953,9 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                                                 Delay(problem = "Failed")
                                             }
                                         state.update { st ->
-                                            st.copy(ping = st.ping + (id to delay))
+                                            if (testEpoch.get() == epoch && testOwners[id] == serial)
+                                                st.copy(ping = st.ping + (id to delay))
+                                            else st
                                         }
                                     }
                                 }
@@ -940,10 +963,11 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                         }
                     ensureActive()
                     state.update { s ->
+                        if (testEpoch.get() != epoch) return@update s
                         s.copy(
                             ping =
                                 s.ping +
-                                    todo.associate { node ->
+                                    todo.filter { testOwners[it.id] == serial }.associate { node ->
                                         node.id to
                                             try {
                                                 val j = JSONObject(results[node.id] ?: "{}")
@@ -968,19 +992,22 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                 } finally {
                     testJobs.remove(coroutineContext[Job])
                     state.update { s ->
+                        if (testEpoch.get() != epoch) return@update s
                         s.copy(
                             testing = testJobs.isNotEmpty(),
                             ping =
                                 s.ping.mapValues { (id, v) ->
-                                    if (v.busy && todo.any { it.id == id })
+                                    if (v.busy && id in todoIds && testOwners[id] == serial)
                                         snapshot[id] ?: Delay(problem = "Stopped")
                                     else v
                                 },
                         )
                     }
+                    for (id in todoIds) testOwners.remove(id, serial)
                 }
             }
         testJobs += job
+        job.start()
     }
 
     override fun onCleared() {

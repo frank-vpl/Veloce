@@ -651,8 +651,8 @@ fun Servers(
      * connected or already warm; see Core.prewarmTestCore.
      */
     val appContext = LocalContext.current.applicationContext
-    LaunchedEffect(filtered, p.policy, manage) {
-        if (!manage)
+    LaunchedEffect(filtered, p.policy, manage, ui.testing) {
+        if (!manage && !ui.testing)
             withContext(Dispatchers.IO) {
                 Core.prewarmTestCore(appContext, filtered, p.policy)
             }
@@ -893,7 +893,7 @@ fun Servers(
                             Modifier.size(10.dp).background(if (chosen) tint else Line, CircleShape)
                         )
                         val results =
-                            if (ms?.median != null) " · " + ms.success + "/3 · " + ms.range else ""
+                            if (ms?.median != null && ms.success > 1) " · " + ms.range else ""
                         TwoLines(
                             n.name,
                             n.displayKind +

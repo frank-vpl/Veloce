@@ -25,12 +25,21 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /** The unified-delay probe (see the file header). */
 object DelayProbe {
+    // One timer for the entire probe, including connect, TLS and both HEADs.
+    // Socket readTimeout alone is per read and can otherwise keep a bad
+    // server occupied far beyond the user's configured timeout.
+    private val deadlines = Executors.newSingleThreadScheduledExecutor { task ->
+        Thread(task, "veloce-probe-timeout").apply { isDaemon = true }
+    }
+
     /**
      * Measures [url] through the loopback proxy on [proxyPort].
      * [socks] selects SOCKS5 (Aether/Psiphon child processes);
@@ -45,6 +54,8 @@ object DelayProbe {
         proxyPort: Int,
         timeoutMs: Int,
         warm: Boolean,
+        sourceAddress: String? = null,
+        cancellation: ParallelDelayRunner.Cancellation? = null,
     ): Int {
         val uri = URI(url.trim())
         val scheme = uri.scheme?.lowercase()
@@ -61,71 +72,85 @@ object DelayProbe {
 
         val started = System.nanoTime()
         Socket().use { raw ->
-            raw.tcpNoDelay = true
-            raw.connect(InetSocketAddress("127.0.0.1", proxyPort), timeoutMs)
-            raw.soTimeout = timeoutMs
-            val plainIn = BufferedInputStream(raw.getInputStream())
-            val plainOut = raw.getOutputStream()
-            /*
-             * Plain HTTP through the mixed inbound needs no tunnel:
-             * the proxy takes the absolute URI. Everything else
-             * (HTTPS, or a SOCKS5 child) first opens a tunnel to
-             * the target, then speaks HTTP — over TLS for HTTPS —
-             * on that one connection.
-             */
-            val absoluteForm = !socks && scheme == "http"
-            if (!absoluteForm) {
-                if (socks) socksConnect(plainIn, plainOut, host, port)
-                else httpConnect(plainIn, plainOut, hostHeader, port)
+            cancellation?.register(raw)
+            val deadline = deadlines.schedule(
+                Runnable { runCatching { raw.close() } },
+                timeoutMs.toLong(), TimeUnit.MILLISECONDS,
+            )
+            try {
+                raw.tcpNoDelay = true
+                if (sourceAddress != null)
+                    raw.bind(InetSocketAddress(sourceAddress, 0))
+                raw.connect(InetSocketAddress("127.0.0.1", proxyPort), timeoutMs)
+                if (sourceAddress != null)
+                    check(raw.localAddress.hostAddress == sourceAddress) { "Probe route unavailable" }
+                raw.soTimeout = timeoutMs
+                val plainIn = BufferedInputStream(raw.getInputStream())
+                val plainOut = raw.getOutputStream()
+                /*
+                 * Plain HTTP through the mixed inbound needs no tunnel:
+                 * the proxy takes the absolute URI. Everything else
+                 * (HTTPS, or a SOCKS5 child) first opens a tunnel to
+                 * the target, then speaks HTTP — over TLS for HTTPS —
+                 * on that one connection.
+                 */
+                val absoluteForm = !socks && scheme == "http"
+                if (!absoluteForm) {
+                    if (socks) socksConnect(plainIn, plainOut, host, port)
+                    else httpConnect(plainIn, plainOut, hostHeader, port)
+                }
+                val socket: Socket =
+                    if (scheme == "https") {
+                        val tls =
+                            (SSLSocketFactory.getDefault() as SSLSocketFactory)
+                                .createSocket(raw, host, port, true) as SSLSocket
+                        tls.soTimeout = timeoutMs
+                        tls.sslParameters =
+                            tls.sslParameters.apply {
+                                endpointIdentificationAlgorithm = "HTTPS"
+                                if (host.any { it.isLetter() })
+                                    serverNames = listOf(SNIHostName(host))
+                            }
+                        tls.startHandshake()
+                        tls
+                    } else raw
+                val input =
+                    if (socket === raw) plainIn
+                    else BufferedInputStream(socket.getInputStream())
+                val output = socket.getOutputStream()
+                fun head(): Int {
+                    val target = if (absoluteForm) "$scheme://$authority$path" else path
+                    output.write(
+                        (
+                            "HEAD $target HTTP/1.1\r\n" +
+                                "Host: $authority\r\n" +
+                                "Connection: keep-alive\r\n" +
+                                "Cache-Control: no-cache\r\n" +
+                                "User-Agent: Veloce\r\n" +
+                                "\r\n"
+                            ).toByteArray(Charsets.US_ASCII)
+                    )
+                    output.flush()
+                    return readStatus(input)
+                }
+                if (!warm) {
+                    val code = head()
+                    check(code in 200..399) { "HTTP $code" }
+                    return elapsedMs(started)
+                }
+                /* Unified delay: first request opens everything up… */
+                val first = head()
+                check(first in 200..399) { "HTTP $first" }
+                /* …the same request again on the same connection is
+                 * the only one reported. */
+                val secondStarted = System.nanoTime()
+                val second = head()
+                check(second in 200..399) { "HTTP $second" }
+                return elapsedMs(secondStarted)
+            } finally {
+                deadline.cancel(false)
+                cancellation?.unregister(raw)
             }
-            val socket: Socket =
-                if (scheme == "https") {
-                    val tls =
-                        (SSLSocketFactory.getDefault() as SSLSocketFactory)
-                            .createSocket(raw, host, port, true) as SSLSocket
-                    tls.soTimeout = timeoutMs
-                    tls.sslParameters =
-                        tls.sslParameters.apply {
-                            endpointIdentificationAlgorithm = "HTTPS"
-                            if (host.any { it.isLetter() })
-                                serverNames = listOf(SNIHostName(host))
-                        }
-                    tls.startHandshake()
-                    tls
-                } else raw
-            val input =
-                if (socket === raw) plainIn
-                else BufferedInputStream(socket.getInputStream())
-            val output = socket.getOutputStream()
-            fun head(): Int {
-                val target = if (absoluteForm) "$scheme://$authority$path" else path
-                output.write(
-                    (
-                        "HEAD $target HTTP/1.1\r\n" +
-                            "Host: $authority\r\n" +
-                            "Connection: keep-alive\r\n" +
-                            "Cache-Control: no-cache\r\n" +
-                            "User-Agent: Veloce\r\n" +
-                            "\r\n"
-                        ).toByteArray(Charsets.US_ASCII)
-                )
-                output.flush()
-                return readStatus(input)
-            }
-            if (!warm) {
-                val code = head()
-                check(code in 200..399) { "HTTP $code" }
-                return elapsedMs(started)
-            }
-            /* Unified delay: first request opens everything up… */
-            val first = head()
-            check(first in 200..399) { "HTTP $first" }
-            /* …the same request again on the same connection is
-             * the only one reported. */
-            val secondStarted = System.nanoTime()
-            val second = head()
-            check(second in 200..399) { "HTTP $second" }
-            return elapsedMs(secondStarted)
         }
     }
 

@@ -16,6 +16,18 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.56] - 2026-12-25
+
+### Fixed
+- **Bulk Real Delay, properly parallel**:
+  - Prestart the disconnected delay-test core with the asynchronous Hiddify Start RPC and reuse it across tests of the same group.
+  - Run independent, source-routed URL probes in a bounded 32-worker pool and deliver each completed result immediately, rather than retrying failures with the shared selector one by one.
+  - Verify native source-to-outbound route mappings before reporting a local result; keep the per-tag native priority path as the Warm-mode compatibility fallback.
+  - Enforce a whole-probe timeout, close active probe sockets on Stop, and discard results from cancelled/older UI runs.
+  - Add a standalone JVM regression check and device-test checklist; an Android build/device test is still required.
+
+---
+
 ## [1.0.55] - 2026-12-25
 
 ### Fixed

@@ -17,6 +17,7 @@ import com.hiddify.core.api.v2.hcore.UrlTestRequest
 import com.hiddify.core.api.v2.hcore.ChangeHiddifySettingsRequest
 import com.hiddify.core.api.v2.hcore.CoreClient
 import com.hiddify.core.api.v2.hcore.CoreStates
+import com.hiddify.core.api.v2.hcore.StartRequest
 import com.hiddify.core.api.v2.hcore.ParseRequest
 import com.hiddify.core.api.v2.hcore.SelectOutboundRequest
 import com.hiddify.core.close as coreClose
@@ -34,6 +35,8 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.Socket
+import java.net.ServerSocket
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
@@ -82,11 +85,12 @@ object Core {
         )
     }
 
-    private fun client(port: Int): CoreClient {
+    private fun client(port: Int, callTimeoutMs: Long = 0): CoreClient {
         val http =
             OkHttpClient.Builder()
                 .protocols(listOf(Protocol.H2_PRIOR_KNOWLEDGE))
                 .connectTimeout(10, TimeUnit.SECONDS)
+                .callTimeout(callTimeoutMs, TimeUnit.MILLISECONDS)
                 .readTimeout(0, TimeUnit.SECONDS) // streams stay open; deadlines are ours
                 .writeTimeout(10, TimeUnit.SECONDS)
                 .build()
@@ -104,10 +108,13 @@ object Core {
          * The core keeps one platform interface per process; a plain front
          * setup would replace the tunnel's with null (hiddify-app does this).
          */
-        val platform = activePlatform
-        if (platform != null) setupWithPlatform(options(c, 3, FRONT_PORT), platform)
-        else setup(options(c, 3, FRONT_PORT))
-        frontReady = true
+        synchronized(testCoreLifecycle) {
+            val platform = activePlatform ?: if (warmKey != null)
+                TestPlatform(c.applicationContext) else null
+            if (platform != null) setupWithPlatform(options(c, 3, FRONT_PORT), platform)
+            else setup(options(c, 3, FRONT_PORT))
+            frontReady = true
+        }
     }
 
     fun coreVersion(c: Context): String {
@@ -616,34 +623,10 @@ object Core {
     }
 
     /**
-     * Fire-next core UrlTest: start every server's test one
-     * after another and never wait for an answer before
-     * starting the next. Each tag is asked for on its own
-     * (UrlTestRequest with only `tag` set): in the core that
-     * is the priority path (TestNow), queued at once beside
-     * the monitoring cycle and measured by the core's own
-     * workers, so a slow server at the top of the list can
-     * never hold back the fast ones behind it. Asking with
-     * the `tags` list instead puts the test in the normal
-     * monitoring queue, deduped against the startup cycle
-     * that is already testing every outbound. There is no
-     * app-side window and no concurrency setting: the asks
-     * go out back to back, then results are collected from
-     * one OutboundsInfo stream and reported the moment each
-     * one lands.
-     *
-     * A staged priority test that has not answered by about
-     * four seconds is marked "unavailable for now" (delay
-     * 65535, tentative) while its one attempt may still
-     * answer by the core's ten-second deadline, and that
-     * notice can carry a stale error from an earlier test,
-     * so it is shown at once but only counts as the final
-     * failure when no success follows within 6.5 seconds;
-     * a late success replaces the failure. Successes go
-     * into [results], failures into [errors]. Listening
-     * ends when every tag is settled, when nothing has
-     * landed for twelve seconds, or at [deadlineMs].
-     * Returns (succeeded, failed).
+     * Native priority URL tests for a running tunnel (or a device which
+     * cannot bind per-source loopback probes). The tags-list RPC goes
+     * through the normal monitoring queue; the individual tag RPC is
+     * explicitly the priority path in Hiddify 6.2.1.
      */
     private fun collectFireAll(
         client: CoreClient,
@@ -652,308 +635,286 @@ object Core {
         onResult: ((String, String) -> Unit)?,
         results: MutableMap<String, String>,
         errors: MutableMap<String, String> = mutableMapOf(),
-        sinceSec: Long = System.currentTimeMillis() / 1000,
-    ): Pair<Int, Int> {
+        cancelled: () -> Boolean = { testCancelled },
+    ) {
+        if (nodes.isEmpty()) return
         val pending = nodes.map { it.id }.toMutableSet()
+        val rejected = java.util.concurrent.ConcurrentHashMap<String, String>()
         val firstNoticeAt = mutableMapOf<String, Long>()
-        var succeeded = 0
-        var failed = 0
-        val anyAccepted = java.util.concurrent.atomic.AtomicBoolean(false)
+        val startedAtMs = System.currentTimeMillis()
+        val deadline = System.nanoTime() + deadlineMs * 1_000_000L
+        // Separate, time-bounded unary calls; the stream is intentionally
+        // long-lived. A dead RPC must not hold a worker or a subsequent run.
+        val askClient = Core.client(BG_PORT, callTimeoutMs = 2_000)
         kotlinx.coroutines.runBlocking {
-            /*
-             * Subscribe before firing: a result that lands while
-             * the asks are still going out is never missed, and
-             * the stream's first snapshot already carries any
-             * result the core's startup cycle produced for this
-             * group (counted from [sinceSec], the moment the
-             * test core started).
-             */
-            val inbox =
-                kotlinx.coroutines.channels.Channel<OutboundGroupList>(
-                    kotlinx.coroutines.channels.Channel.UNLIMITED
-                )
-            /*
-             * The stream resubscribes itself if it ends while
-             * results are still pending (the core's gRPC port
-             * may not be listening yet at the first attempt):
-             * a dead stream must never lose the whole test.
-             */
-            val collector =
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                    while (true) {
-                        runCatching {
-                            val (send, receive) =
-                                client.OutboundsInfo().execute()
-                            send.trySend(Empty())
-                            try {
-                                while (true)
-                                    inbox.trySend(receive.receive())
-                            } finally {
-                                runCatching { send.close() }
-                                runCatching { receive.cancel() }
-                            }
+            // Updates are complete snapshots, so only the newest is needed.
+            val inbox = kotlinx.coroutines.channels.Channel<OutboundGroupList>(
+                kotlinx.coroutines.channels.Channel.CONFLATED
+            )
+            val collector = launch(kotlinx.coroutines.Dispatchers.IO) {
+                while (!cancelled()) {
+                    try {
+                        val stream = client.OutboundsInfo()
+                        val (send, receive) = stream.executeIn(this)
+                        try {
+                            // trySend can silently fail on an unready channel.
+                            // Send the required request and finish that side.
+                            send.send(Empty())
+                            send.close()
+                            for (message in receive) inbox.send(message)
+                        } finally {
+                            runCatching { send.close() }
+                            receive.cancel()
+                            stream.cancel()
                         }
-                        kotlinx.coroutines.delay(100)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Startup or stream disconnect: re-subscribe promptly.
                     }
+                    kotlinx.coroutines.delay(50)
                 }
-            /*
-             * Fire every ask at once, each on its own thread:
-             * starting one config's test never waits for the
-             * previous ask, let alone its answer. An ask the
-             * core rejects only because it is still starting
-             * ("service not ready", connection refused) retries
-             * itself every 100 ms, so the bulk test starts the
-             * moment the core accepts the first ask instead of
-             * waiting seconds before the first test.
-             */
-            val askDeadline = System.currentTimeMillis() + deadlineMs
-            val pool = Executors.newCachedThreadPool()
-            for (node in nodes) {
-                pool.execute {
-                    while (!testCancelled &&
-                        System.currentTimeMillis() < askDeadline
-                    ) {
-                        val failure =
-                            runCatching {
-                                val reply =
-                                    client.UrlTest()
-                                        .executeBlocking(
-                                            UrlTestRequest(tag = node.id)
-                                        )
-                                check(reply.code == ResponseCode.OK) {
-                                    reply.message.ifBlank {
-                                        "url test rejected"
-                                    }
-                                }
-                            }.exceptionOrNull()
-                        if (failure == null) {
-                            anyAccepted.set(true)
-                            break
-                        }
+            }
+            val pool = Executors.newFixedThreadPool(minOf(nodes.size, 32))
+            try {
+                for (node in nodes) pool.execute {
+                    while (!cancelled() && System.nanoTime() < deadline) {
+                        val failure = runCatching {
+                            val call = askClient.UrlTest()
+                            call.timeout.timeout(2, TimeUnit.SECONDS)
+                            val reply = call.executeBlocking(UrlTestRequest(tag = node.id))
+                            check(reply.code == ResponseCode.OK) {
+                                reply.message.ifBlank { "url test rejected" }
+                            }
+                        }.exceptionOrNull()
+                        if (failure == null) break
                         val msg = failure.message.orEmpty()
-                        val starting =
-                            msg.contains("service not ready") ||
-                                msg.contains("refused", ignoreCase = true) ||
-                                msg.contains("UNAVAILABLE") ||
-                                msg.contains(
-                                    "failed to connect",
-                                    ignoreCase = true,
-                                )
+                        val starting = msg.contains("service not ready", true) ||
+                            msg.contains("refused", true) || msg.contains("UNAVAILABLE", true) ||
+                            msg.contains("failed to connect", true) || msg.contains("timeout", true)
                         if (!starting) {
-                            synchronized(errors) {
-                                errors[node.id] =
-                                    msg.ifBlank { "Failed" }
-                            }
-                            anyAccepted.set(true)
+                            rejected[node.id] = msg.ifBlank { "Failed" }
                             break
                         }
-                        Thread.sleep(100)
+                        try { Thread.sleep(50) } catch (_: InterruptedException) { break }
                     }
                 }
-            }
-            val deadline = System.currentTimeMillis() + deadlineMs
-            var lastProgressAt = System.currentTimeMillis()
-            while (!testCancelled && pending.isNotEmpty() &&
-                System.currentTimeMillis() < deadline &&
-                (!anyAccepted.get() ||
-                    System.currentTimeMillis() - lastProgressAt < 12_000)
-            ) {
-                val message =
-                    kotlinx.coroutines.withTimeoutOrNull(500) {
-                        runCatching { inbox.receive() }.getOrNull()
-                    }
-                if (message != null)
-                    for (item in message.items.flatMap { it.items }) {
-                        if (item.tag !in pending || item.is_group) continue
-                        val testedAt = item.url_test_time?.epochSecond ?: 0
-                        if (testedAt < sinceSec) continue
-                        val d = item.url_test_delay
-                        when {
-                            d in 1..65534 -> {
+                while (!cancelled() && pending.isNotEmpty() && System.nanoTime() < deadline) {
+                    val message = kotlinx.coroutines.withTimeoutOrNull(100) { inbox.receive() }
+                    if (cancelled()) break
+                    if (message != null)
+                        for (item in message.items.flatMap { it.items }) {
+                            if (item.tag !in pending || item.is_group) continue
+                            val stamp = item.url_test_time ?: continue
+                            val testedAt = stamp.epochSecond * 1000L + stamp.nano / 1_000_000L
+                            // Do not mistake a cached/previous tap for a new result.
+                            if (testedAt < startedAtMs) continue
+                            val d = item.url_test_delay
+                            if (d in 1..65534) {
                                 pending.remove(item.tag)
-                                firstNoticeAt.remove(item.tag)
-                                if (item.tag !in results) succeeded++
-                                results[item.tag] = delayJson(d)
-                                synchronized(errors) { errors.remove(item.tag) }
-                                lastProgressAt = System.currentTimeMillis()
-                                onResult?.invoke(item.tag, delayJson(d))
-                            }
-                            d >= 65535 || d < 0 -> {
-                                if (item.tag !in firstNoticeAt) {
-                                    firstNoticeAt[item.tag] =
-                                        System.currentTimeMillis()
-                                    if (item.error.isNotBlank())
-                                        synchronized(errors) {
-                                            errors[item.tag] = item.error
-                                        }
-                                    lastProgressAt =
-                                        System.currentTimeMillis()
-                                    onResult?.invoke(
-                                        item.tag,
-                                        reasonJson(
-                                            synchronized(errors) {
-                                                errors[item.tag]
-                                            } ?: "Failed"
-                                        ),
-                                    )
-                                }
+                                errors.remove(item.tag)
+                                val json = delayJson(d)
+                                results[item.tag] = json
+                                onResult?.invoke(item.tag, json)
+                            } else if (d >= 65535 || d < 0) {
+                                // The native 4-second notice may still turn into
+                                // a successful test. Keep it pending until settled.
+                                if (item.tag !in firstNoticeAt)
+                                    firstNoticeAt[item.tag] = System.nanoTime()
+                                if (item.error.isNotBlank()) errors[item.tag] = item.error
                             }
                         }
+                    val now = System.nanoTime()
+                    val settled = pending.filter {
+                        rejected.containsKey(it) || (firstNoticeAt[it]?.let { t ->
+                            now - t > 6_500_000_000L
+                        } == true)
                     }
-                /*
-                 * A tentative "unavailable for now" notice
-                 * with no success 6.5 seconds later is the
-                 * final failure: the core's staged deadline
-                 * is ten seconds from the worker starting,
-                 * about six after the notice.
-                 */
-                val now = System.currentTimeMillis()
-                val settled =
-                    firstNoticeAt.filterValues { now - it > 6_500 }.keys
-                if (settled.isNotEmpty()) {
-                    for (tag in settled) {
-                        firstNoticeAt.remove(tag)
-                        if (pending.remove(tag)) failed++
+                    for (id in settled) {
+                        pending.remove(id)
+                        val json = reasonJson(rejected[id] ?: errors[id] ?: "Failed")
+                        results[id] = json
+                        onResult?.invoke(id, json)
                     }
-                    lastProgressAt = now
                 }
+            } finally {
+                pool.shutdownNow()
+                collector.cancel()
+                inbox.cancel()
             }
-            pool.shutdownNow()
-            collector.cancel()
         }
-        return succeeded to failed
     }
 
     @Volatile private var testRunning = false
     @Volatile private var testCancelled = false
+    private val delayGeneration = AtomicLong()
+    @Volatile private var activeParallel: ParallelDelayRunner.Cancellation? = null
 
     /*
-     * Tags the disconnected test core currently holds, so a
-     * manual single test during a bulk test can ask the core
-     * for that tag at once instead of waiting for the bulk
-     * test's lock. Empty while connected (the tunnel config
-     * holds every node) and whenever no test core runs.
-     */
-    @Volatile private var testCoreTags: Set<String> = emptySet()
-
-    /*
-     * Warm test core: the disconnected bulk test used to set
-     * the whole core up, change its settings and start it on
-     * every tap, then stop and close it afterwards, so the
-     * first results waited on that cold start (on device the
-     * rows sat on "Testing..." for many seconds before the
-     * first ping landed). Like hiddify-app, whose core is
-     * already running when the user taps, the test core for
-     * the group on screen is started ahead of the tap (see
-     * prewarmTestCore) and kept warm between bulk tests of
-     * the same group, so a tap only fires the asks. It stops
-     * itself after three idle minutes, and connecting, a
-     * different group, a settings change (the key covers the
-     * settings) or another test core all replace it.
+     * A test-only core keeps the currently viewed group's outbounds loaded.
+     * Each outbound gets its own loopback source address, and native routing
+     * matches that source to the exact outbound ID. This avoids shared
+     * selector mutation and avoids waiting for the monitoring cycle/stream.
      */
     @Volatile private var warmKey: String? = null
     @Volatile private var warmLastUsed = 0L
     @Volatile private var bulkRunning = false
+    @Volatile private var warmPort = 0
+    @Volatile private var warmSources: Map<String, String> = emptyMap()
+    @Volatile private var warmNodeContent: Map<String, String> = emptyMap()
+    @Volatile private var warmSettings: String? = null
+    private val warmGeneration = AtomicLong()
+    private val testCoreLifecycle = Any()
 
-    /** The nodes a bulk warm URL test fires at (see delays). */
     private fun bulkNodes(nodes: List<Node>): List<Node> =
         nodes.filterNot {
             Aether.isAether(it) || VpnProfiles.isVpn(it) ||
                 Psiphon.isPsiphon(it) || Tor.isTor(it) ||
                 VpnProfiles.hasNoDelayTest(it)
-        }
+        }.distinctBy { it.id }.sortedBy { it.id }
 
     private fun warmKeyOf(nodes: List<Node>, p: Policy): String =
-        nodes.joinToString("|") { it.id + ":" + it.outbound.hashCode() } +
-            "#" +
-            settingsJson(p, tun = false, mixed = true).hashCode()
+        bulkNodes(nodes).joinToString("|") { it.id + ":" + it.outbound.hashCode() } +
+            "#" + settingsJson(p, tun = false, mixed = true).hashCode()
 
-    /** Stop the warm test core; the caller holds testLock. */
+    /** Called under testLock, or during takeover under testCoreLifecycle. */
     private fun stopWarmCoreLocked() {
-        if (warmKey == null) return
-        warmKey = null
-        testCoreTags = emptySet()
-        runCatching { coreStop() }
-        runCatching { coreClose(4) }
+        synchronized(testCoreLifecycle) {
+            if (warmKey == null) return@synchronized
+            warmGeneration.incrementAndGet()
+            warmKey = null
+            warmSources = emptyMap()
+            warmNodeContent = emptyMap()
+            warmSettings = null
+            warmPort = 0
+            runCatching { coreStop() }
+            runCatching { coreClose(4) }
+        }
     }
 
-    /*
-     * Build the test core for exactly these nodes (only the
-     * group on screen) and start it; the caller holds
-     * testLock. The asks are not fired here: the core's own
-     * startup cycle warms the connections, and the tap that
-     * follows only fires its asks at the running core.
-     */
-    private fun startWarmCoreLocked(c: Context, nodes: List<Node>, p: Policy, key: String) {
-        stopWarmCoreLocked()
-        val outbounds = JSONArray()
-        val endpoints = JSONArray()
-        val dnsServers = JSONArray()
-        val seenTags = mutableSetOf<String>()
-        for (node in nodes)
-            addNode(node, outbounds, endpoints, dnsServers, seenTags)
-        val testableIds = nodes.filter { it.id in seenTags }.map { it.id }
-        check(testableIds.isNotEmpty()) { "no testable servers" }
-        outbounds.put(
-            JSONObject()
-                .put("type", "selector")
-                .put("tag", "select")
-                .put("outbounds", JSONArray(testableIds))
-                .put("default", testableIds.first())
-        )
-        val config = JSONObject().put("outbounds", outbounds)
-        if (endpoints.length() > 0) config.put("endpoints", endpoints)
-        if (dnsServers.length() > 0)
-            config.put("dns", JSONObject().put("servers", dnsServers))
-        setupWithPlatform(
-            options(c, 4, BG_PORT),
-            TestPlatform(c.applicationContext),
-        )
-        val reply =
-            client(BG_PORT)
-                .ChangeHiddifySettings()
-                .executeBlocking(
-                    ChangeHiddifySettingsRequest(
-                        hiddify_settings_json =
-                            settingsJson(p, tun = false, mixed = true)
-                    )
+    private fun startWarmCoreLocked(c: Context, nodes: List<Node>, p: Policy, key: String) =
+        synchronized(testCoreLifecycle) {
+            check(!bgReady) { "Tunnel is already running" }
+            stopWarmCoreLocked()
+            val outbounds = JSONArray()
+            val endpoints = JSONArray()
+            val dnsServers = JSONArray()
+            val seenTags = mutableSetOf<String>()
+            for (node in bulkNodes(nodes))
+                addNode(node, outbounds, endpoints, dnsServers, seenTags)
+            val testableIds = bulkNodes(nodes).filter { it.id in seenTags }.map { it.id }
+            check(testableIds.isNotEmpty()) { "no testable servers" }
+            val sources = testableIds.mapIndexed { i, id ->
+                id to ParallelDelayRunner.sourceAddress(i)
+            }.toMap()
+            outbounds.put(
+                JSONObject().put("type", "selector").put("tag", "select")
+                    .put("outbounds", JSONArray(testableIds))
+                    .put("default", testableIds.first())
+            )
+            val config = JSONObject().put("outbounds", outbounds)
+            if (endpoints.length() > 0) config.put("endpoints", endpoints)
+            if (dnsServers.length() > 0)
+                config.put("dns", JSONObject().put("servers", dnsServers))
+            // A private, temporary port instead of the tunnel's public mixed port.
+            val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+            val rules = JSONArray()
+            for ((id, address) in sources) {
+                rules.put(
+                    JSONObject().put("list_order", rules.length()).put("enabled", true)
+                        .put("name", "delay:" + id).put("outbound", "proxy")
+                        .put("source_ip_cidr", JSONArray().put("$address/32"))
+                        .put("proxy_filter", "^" + Regex.escape(id) + "$")
                 )
-        check(reply.message.isBlank()) { reply.message }
-        coreStart("", withTorBinary(c, config.toString()))
-        warmKey = key
-        testCoreTags = testableIds.toSet()
-        warmLastUsed = System.currentTimeMillis()
-        /*
-         * Idle stop: a warm core nobody tests with any more
-         * (the user left Servers, or connected and came back)
-         * must not sit there holding connections and battery.
-         */
-        Thread {
-            while (warmKey == key) {
-                Thread.sleep(30_000)
-                if (warmKey == key && !bulkRunning &&
-                    System.currentTimeMillis() - warmLastUsed > 180_000
-                ) {
-                    synchronized(testLock) {
-                        if (warmKey == key && !bulkRunning) stopWarmCoreLocked()
-                    }
-                    break
-                }
             }
-        }.apply { isDaemon = true }.start()
-    }
+            // Never route an unmatched probe through the default selected server.
+            rules.put(
+                JSONObject().put("list_order", rules.length()).put("enabled", true)
+                    .put("name", "delay:unmatched").put("outbound", "block")
+                    .put("source_ip_cidr", JSONArray().put("127.65.0.0/16"))
+            )
+            val settings = JSONObject(settingsJson(p, tun = false, mixed = true))
+                .put("mixed-port", port)
+                .put("enable-ntp", false)
+                .put("find-process", false)
+                .put("resolve-destination", false)
+                .put("enable-fake-dns", false)
+                .put("route-rule", JSONObject().put("rules", rules))
+            try {
+                setupWithPlatform(options(c, 4, BG_PORT), TestPlatform(c.applicationContext))
+                val grpc = client(BG_PORT, callTimeoutMs = 5_000)
+                val reply = grpc.ChangeHiddifySettings().executeBlocking(
+                    ChangeHiddifySettingsRequest(hiddify_settings_json = settings.toString())
+                )
+                check(reply.message.isBlank()) { reply.message }
+                // The JNI coreStart waits for StartService. The gRPC Start
+                // queues the same start and returns immediately (6.2.1).
+                // Probes can start waiting for their own listener right now.
+                val start = grpc.Start().executeBlocking(
+                    StartRequest(config_content = withTorBinary(c, config.toString()))
+                )
+                check(start.core_state == CoreStates.STARTING && start.message.isBlank()) {
+                    start.message.ifBlank { "Test core did not start" }
+                }
+                warmSources = sources
+                warmNodeContent = nodes.associate { it.id to it.outbound }
+                warmSettings = settingsJson(p, tun = false, mixed = true)
+                warmPort = port
+                warmLastUsed = System.currentTimeMillis()
+                warmKey = key
+            } catch (e: Exception) {
+                runCatching { coreStop() }
+                runCatching { coreClose(4) }
+                throw e
+            }
+            val generation = warmGeneration.incrementAndGet()
+            Thread {
+                while (warmGeneration.get() == generation) {
+                    Thread.sleep(30_000)
+                    if (warmGeneration.get() == generation && !bulkRunning &&
+                        System.currentTimeMillis() - warmLastUsed > 180_000
+                    ) {
+                        synchronized(testLock) {
+                            if (warmGeneration.get() == generation && !bulkRunning &&
+                                System.currentTimeMillis() - warmLastUsed > 180_000
+                            ) stopWarmCoreLocked()
+                        }
+                    }
+                }
+            }.apply { isDaemon = true }.start()
+        }
 
-    /**
-     * Start the test core for the group on screen ahead of
-     * the Real Delay tap, so the tap itself starts at once.
-     * A no-op while connected (the tunnel core is the warm
-     * one), for Cold/TCP/ICMP tests, and when the same group
-     * is already warm. Safe to call on every Servers visit
-     * and group change; failures are silent because the tap
-     * itself retries the cold path and reports there.
-     */
+    /** Only report a local measurement if the native-built rule really targets its ID. */
+    private fun verifiedProbeRoutes(c: Context, sources: Map<String, String>, port: Int): Boolean =
+        runCatching {
+            val work = c.getExternalFilesDir(null) ?: File(c.filesDir, "working")
+            val config = JSONObject(File(work, "data/current-config.json").readText())
+            val inbounds = config.optJSONArray("inbounds") ?: return@runCatching false
+            if ((0 until inbounds.length()).none {
+                inbounds.optJSONObject(it)?.optInt("listen_port") == port
+            }) return@runCatching false
+            val rules = config.optJSONObject("route")?.optJSONArray("rules")
+                ?: return@runCatching false
+            val routes = mutableMapOf<String, String>()
+            for (i in 0 until rules.length()) {
+                val rule = rules.optJSONObject(i) ?: continue
+                val field = rule.opt("source_ip_cidr")
+                val cidrs = when (field) {
+                    is JSONArray -> (0 until field.length()).map { field.optString(it) }
+                    is String -> listOf(field)
+                    else -> emptyList()
+                }
+                for (cidr in cidrs)
+                    if (cidr.endsWith("/32")) {
+                        val address = cidr.substringBefore('/')
+                        if (address !in routes) routes[address] = rule.optString("outbound")
+                    }
+            }
+            sources.all { (id, address) -> routes[address] == id }
+        }.getOrDefault(false)
+
     fun prewarmTestCore(c: Context, nodes: List<Node>, p: Policy) {
-        if (bgReady || p.testType != "url" || !p.warmDelay) return
+        if (bgReady || p.testType != "url") return
         val bulk = bulkNodes(nodes)
         if (bulk.size <= 1) return
         val key = warmKeyOf(bulk, p)
@@ -962,33 +923,21 @@ object Core {
             return
         }
         synchronized(testLock) {
-            if (bgReady || warmKey == key) return
+            if (bgReady || bulkRunning || warmKey == key) return
             runCatching { startWarmCoreLocked(c, bulk, p, key) }
         }
     }
 
-    /**
-     * Tests serialize on their own lock, never on Core itself: startTunnel
-     * is @Synchronized on Core, so a test holding that monitor made
-     * connecting wait until the whole test finished.
-     */
     private val testLock = Any()
 
-    // Connecting must never wait for a delay test: stop the test core now.
     fun stopDelayTest() {
+        delayGeneration.incrementAndGet()
         testCancelled = true
-        /*
-         * Only the disconnected test core is ours to stop; stopping the
-         * core while connected would kill the tunnel itself.
-         */
+        activeParallel?.cancel()
         AetherRuntime.cancelProbe()
-        /*
-         * Stopping a bulk test keeps its warm core: the next
-         * tap starts at once instead of cold-starting again.
-         * Connecting replaces it in startTunnel, and the idle
-         * timer stops it when nobody tests any more.
-         */
-        if (testRunning && warmKey == null) {
+        // The warm core may be reused on the next tap. The cancellation
+        // token closes active probes without stopping the core or the VPN.
+        if (testRunning && warmKey == null && !bgReady) {
             runCatching { coreStop() }
             runCatching { coreClose(4) }
         }
@@ -1353,12 +1302,9 @@ object Core {
 
     /**
      * ---- Three selectable delay tests (Settings > Test type) ----
-     * URL test (default): a bulk warm test asks the core itself
-     * (UrlTest fired for every server at once, see bulkUrlDelays); single, Cold and chain
-     * tests are measured by the app over the core's local mixed
-     * proxy. The gRPC UrlTest stream kept failing on device while
-     * the settings left monitoring/unified delay out of the built
-     * config; settingsJson now enables them.
+     * URL test (default): disconnected ordinary servers use independent
+     * app probes via verified per-source routes; connected warm tests
+     * use native priority requests. Special chains retain their own paths.
      * TCP: direct connect to the server host:port. ICMP: system ping.
      */
     fun delays(
@@ -1369,6 +1315,7 @@ object Core {
         all: List<Node> = nodes,
         onResult: ((String, String) -> Unit)? = null,
     ): Map<String, String> {
+        val requestedGeneration = delayGeneration.get()
         /**
          * Aether has no fixed server to ping: its delay test is always a
          * real URL request through the tunnel it scans for, whatever
@@ -1421,45 +1368,13 @@ object Core {
              * core's config); otherwise the normal path below
              * starts its own test core as before.
              */
-            val single = (direct + urlOnly).singleOrNull()
-            if (single != null && p.testType == "url" && p.warmDelay &&
-                (bgReady || single.id in testCoreTags)
+            val ordinary = rest.distinctBy { it.id }
+            if (ordinary.isNotEmpty() && p.testType == "url" &&
+                (!bgReady || p.warmDelay)
             ) {
-                val results = mutableMapOf<String, String>()
-                val errors = mutableMapOf<String, String>()
-                runCatching {
-                    collectFireAll(
-                        client(BG_PORT),
-                        listOf(single),
-                        maxOf(
-                            (p.probeTimeout.coerceIn(1, 30) + 4) * 1000L,
-                            11_000L,
-                        ),
-                        onResult,
-                        results,
-                        errors,
-                    )
-                }
-                val json =
-                    results[single.id]
-                        ?: reasonJson(errors[single.id] ?: "Failed")
-                if (single.id !in results) onResult?.invoke(single.id, json)
-                return mapOf(single.id to json)
+                return bulkUrlDelays(c, ordinary, p, onResult, requestedGeneration)
             }
             val out = mutableMapOf<String, String>()
-            if (p.testType == "url" && p.warmDelay &&
-                direct.size + urlOnly.size > 1
-            ) {
-                /*
-                 * URL-only kinds (DNSTT, Bond, Xray, ...) are
-                 * fired with the same bulk test instead of
-                 * being probed one by one after it.
-                 */
-                out += bulkUrlDelays(
-                    c, direct + urlOnly, p, selectedId, onResult
-                )
-                return out
-            }
             if (urlOnly.isNotEmpty())
                 out += urlDelays(c, urlOnly, p, selectedId, onResult)
             if (direct.isNotEmpty())
@@ -1476,6 +1391,7 @@ object Core {
         testCancelled = false
         val results = mutableMapOf<String, String>()
         if (rest.isNotEmpty()) results += restDelays()
+        if (testCancelled) return results
         for (node in vpn) {
             if (bgReady && node.id != selectedId) {
                 val json = reasonJson("Disconnect to test this VPN profile")
@@ -1487,6 +1403,7 @@ object Core {
         }
         if (aether.isNotEmpty()) results += aetherDelays(c, aether, p, onResult, all)
         for (node in psiphon) {
+            if (testCancelled) break
             val settings = Psiphon.settingsOf(node)
             val partner = all.find { it.id == settings.partnerId }
             when {
@@ -1539,113 +1456,130 @@ object Core {
     }
 
     /**
-     * Bulk warm URL test: start every server, wait for none.
-     *
-     * Each tag is asked for on its own through the core's
-     * per-tag priority path (TestNow), one ask after another
-     * with no waiting for an answer in between, connected or
-     * disconnected; the core queues them all at once and
-     * measures with its own workers, and each result is
-     * reported as it lands (see collectFireAll). There is no
-     * app-side window and no concurrency setting: an earlier
-     * sliding window of five still looked one-by-one when
-     * the first five servers were slow, because a slot only
-     * freed on the core's tentative notice seconds later,
-     * and a first window with no success abandoned the core
-     * path for the sequential app probe. A tag the core
-     * tested and failed is reported failed; it is not
-     * re-probed one by one afterwards, which made the tail
-     * of every bulk test sequential. Only when the core
-     * path produced nothing at all does the app-layer probe
-     * (urlDelays) take over.
-     * Single-server tests, Cold mode, chains and the
-     * Aether/Psiphon/VPN/url-only profiles keep the app probe.
+     * Disconnected URL tests use separate, verified source-address routes
+     * on one core. Connected tests use the native per-tag priority RPC,
+     * without changing the selected server or interrupting the tunnel.
+     * Never fall back to a selector loop: it was the slow sequential tail.
      */
     private fun bulkUrlDelays(
         c: Context,
         nodes: List<Node>,
         p: Policy,
-        selectedId: String,
         onResult: ((String, String) -> Unit)?,
+        generation: Long,
     ): Map<String, String> {
-        val results = mutableMapOf<String, String>()
+        val results = linkedMapOf<String, String>()
         val errors = mutableMapOf<String, String>()
-        /*
-         * Every ask is fired at once; the core measures with
-         * its own workers, so the listening deadline grows
-         * with the list instead of cutting queued servers.
-         */
-        val deadlineMs =
-            ((nodes.size + 9) / 10 * 12 +
-                p.probeTimeout.coerceIn(1, 30) + 4) * 1000L
-        fun runBulk(sinceSec: Long) {
-            collectFireAll(
-                client(BG_PORT),
-                nodes.filter { it.id !in results },
-                deadlineMs,
-                onResult,
-                results,
-                errors,
-                sinceSec,
-            )
+        fun cancelled() = delayGeneration.get() != generation
+        fun record(id: String, json: String) {
+            if (cancelled()) return
+            results[id] = json
+            onResult?.invoke(id, json)
         }
         synchronized(testLock) {
+            if (cancelled()) return nodes.associate { it.id to reasonJson("Stopped") }
             testCancelled = false
             bulkRunning = true
+            val cancellation = ParallelDelayRunner.Cancellation()
+            activeParallel = cancellation
             try {
+                if (cancelled()) cancellation.cancel()
                 if (bgReady) {
-                    runBulk(System.currentTimeMillis() / 1000)
+                    collectFireAll(
+                        client(BG_PORT), nodes,
+                        (p.probeTimeout.coerceIn(1, 30) + 12) * 1000L,
+                        { id, json -> if (!cancelled()) onResult?.invoke(id, json) },
+                        results, errors, cancelled = { cancelled() || cancellation.isCancelled() },
+                    )
                 } else {
-                    /*
-                     * Disconnected: fire at the warm test core
-                     * for this group, started ahead of the tap
-                     * by prewarmTestCore when Servers opened.
-                     * Only a cold group pays the setup/settings/
-                     * start here, and even then the core stays
-                     * warm afterwards, so the next tap of the
-                     * same group starts at once. Results the
-                     * startup cycle already produced count from
-                     * this moment; no waiting for a ready signal.
-                     */
                     val key = warmKeyOf(nodes, p)
-                    if (warmKey != key) startWarmCoreLocked(c, nodes, p, key)
+                    // A single row from the prewarmed group can use its
+                    // already loaded route; don't rebuild the whole core.
+                    if (warmKey != key &&
+                        !(nodes.size == 1 &&
+                            warmNodeContent[nodes.first().id] == nodes.first().outbound &&
+                            warmSettings == settingsJson(p, tun = false, mixed = true))
+                    ) startWarmCoreLocked(c, nodes, p, key)
                     warmLastUsed = System.currentTimeMillis()
-                    runBulk(System.currentTimeMillis() / 1000)
-                    warmLastUsed = System.currentTimeMillis()
+                    val ids = nodes.mapTo(HashSet()) { it.id }
+                    val sources = warmSources.filterKeys { it in ids }
+                    val port = warmPort
+                    val deadline = System.nanoTime() + 15_000_000_000L
+                    var ready = false
+                    while (!cancelled() && !cancellation.isCancelled() &&
+                        System.nanoTime() < deadline
+                    ) {
+                        ready = runCatching {
+                            Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 100) }
+                            true
+                        }.getOrDefault(false)
+                        if (ready) break
+                        Thread.sleep(50)
+                    }
+                    if (!cancelled() && !cancellation.isCancelled()) {
+                        check(ready) { "Test core did not start" }
+                        val canBind = sources.size == nodes.size && runCatching {
+                            Socket().use {
+                                it.bind(InetSocketAddress(sources.values.first(), 0))
+                            }
+                            true
+                        }.getOrDefault(false)
+                        if (canBind && verifiedProbeRoutes(c, sources, port)) {
+                            ParallelDelayRunner.run<Node, String>(
+                                nodes, cancellation,
+                                { node ->
+                                    try {
+                                        delayJson(
+                                            DelayProbe.measure(
+                                                url = p.probeUrl,
+                                                socks = true,
+                                                proxyPort = port,
+                                                timeoutMs = p.probeTimeout.coerceIn(1, 30) * 1000,
+                                                warm = p.warmDelay,
+                                                sourceAddress = sources.getValue(node.id),
+                                                cancellation = cancellation,
+                                            )
+                                        )
+                                    } catch (e: Exception) {
+                                        reasonJson(if (cancelled()) "Stopped" else e.message ?: "Failed")
+                                    }
+                                },
+                                { node, json -> record(node.id, json) },
+                            )
+                        } else if (p.warmDelay) {
+                            // A core/device without per-source routing can
+                            // still test all tags with the native priority API.
+                            collectFireAll(
+                                client(BG_PORT), nodes,
+                                (p.probeTimeout.coerceIn(1, 30) + 12) * 1000L,
+                                { id, json -> if (!cancelled()) onResult?.invoke(id, json) },
+                                results, errors, cancelled = { cancelled() || cancellation.isCancelled() },
+                            )
+                        } else {
+                            for (node in nodes) record(node.id, reasonJson("Probe route unavailable"))
+                        }
+                        warmLastUsed = System.currentTimeMillis()
+                    }
                 }
-            } catch (_: Exception) {
-                // A warm core that failed is not kept: the
-                // fallback below starts its own, and the next
-                // tap cold-starts instead of reusing a corpse.
-                if (!bgReady) stopWarmCoreLocked()
+            } catch (e: Exception) {
+                for (node in nodes)
+                    if (node.id !in results)
+                        errors[node.id] = e.message ?: "Failed"
+                if (!bgReady && !cancelled()) stopWarmCoreLocked()
             } finally {
+                cancellation.cancel()
+                if (activeParallel === cancellation) activeParallel = null
                 bulkRunning = false
             }
-        }
-        val missing = nodes.filter { it.id !in results }
-        if (missing.isEmpty()) return results
-        if (testCancelled) {
-            for (node in missing) {
-                val json = reasonJson("Stopped")
-                results[node.id] = json
-                onResult?.invoke(node.id, json)
+            for (node in nodes) {
+                if (node.id !in results) {
+                    val reason = if (cancelled()) "Stopped" else errors[node.id] ?: "Failed"
+                    val json = reasonJson(reason)
+                    results[node.id] = json
+                    if (!cancelled()) onResult?.invoke(node.id, json)
+                }
             }
-            return results
         }
-        if (results.isNotEmpty() || errors.isNotEmpty()) {
-            /*
-             * The core tested these and they failed or timed
-             * out. Report them now instead of re-probing the
-             * tail one by one through the app probe.
-             */
-            for (node in missing) {
-                val json = reasonJson(errors[node.id] ?: "Failed")
-                results[node.id] = json
-                onResult?.invoke(node.id, json)
-            }
-            return results
-        }
-        results += urlDelays(c, missing, p, selectedId, onResult)
         return results
     }
 
@@ -2280,13 +2214,14 @@ object Core {
          * test core for the Servers group stops first, so the
          * setup below never fights it for the same port.
          */
-        if (warmKey != null) {
-            warmKey = null
-            testCoreTags = emptySet()
-            runCatching { coreStop() }
-            runCatching { coreClose(4) }
+        delayGeneration.incrementAndGet()
+        testCancelled = true
+        activeParallel?.cancel()
+        synchronized(testCoreLifecycle) {
+            stopWarmCoreLocked()
+            bgReady = true
+            setupWithPlatform(options(c, 4, BG_PORT), platform)
         }
-        setupWithPlatform(options(c, 4, BG_PORT), platform)
         runCatching {
             redirectStderr(File(c.getExternalFilesDir(null) ?: c.filesDir, "stderr.log").path)
         }
@@ -2475,10 +2410,19 @@ object Core {
     fun stopTunnel() {
         activePlatform = null
         runCatching { clearCoreStoppedListener() }
-        runCatching { coreStop() }
-        if (bgReady) {
-            runCatching { coreClose(4) }
-            bgReady = false
+        synchronized(testCoreLifecycle) {
+            delayGeneration.incrementAndGet()
+            testCancelled = true
+            activeParallel?.cancel()
+            if (bgReady) {
+                runCatching { coreStop() }
+                runCatching { coreClose(4) }
+                bgReady = false
+            } else if (warmKey != null) {
+                stopWarmCoreLocked()
+            } else {
+                runCatching { coreStop() }
+            }
         }
     }
 }
