@@ -671,8 +671,8 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Label(tr(LocalLang.current, "Timeout per request · 2–30 seconds"))
             /*
              * Timeout select box (2-30 seconds), like the
-             * concurrency one below: a numeric field could
-             * stick or fail to parse Persian digits.
+             * language one: a numeric field could stick or
+             * fail to parse Persian digits.
              */
             run {
                 var timeoutOpen by remember { mutableStateOf(false) }
@@ -734,83 +734,6 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                     }
                 }
             }
-            Label(tr(LocalLang.current, "Servers tested at once · 1–10"))
-            /*
-             * Concurrency select box (1-10), not a numeric
-             * field: typing could leave the value stuck at 1
-             * (clearing the field coerced 0 to 1, and Persian
-             * digits do not parse as an Int), so the bulk test
-             * kept running one by one whatever was typed.
-             */
-            run {
-                var concurrencyOpen by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(
-                        onClick = { concurrencyOpen = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(15.dp),
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                d.testConcurrency.coerceIn(1, 10).toString(),
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                fontSize = 14.sp,
-                                color = Ice,
-                            )
-                            Icon(Icons.Outlined.ArrowDropDown, null)
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = concurrencyOpen,
-                        onDismissRequest = { concurrencyOpen = false },
-                    ) {
-                        (1..10).forEach { count ->
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        verticalAlignment =
-                                            Alignment.CenterVertically,
-                                        horizontalArrangement =
-                                            Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Text(
-                                            count.toString(),
-                                            color =
-                                                if (count == d.testConcurrency)
-                                                    tint
-                                                else Ice,
-                                        )
-                                        if (count == d.testConcurrency)
-                                            Icon(
-                                                Icons.Outlined.Check,
-                                                null,
-                                                tint = tint,
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                    }
-                                },
-                                onClick = {
-                                    concurrencyOpen = false
-                                    d = d.copy(testConcurrency = count)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-            Text(
-                tr(
-                    LocalLang.current,
-                    "Delay tests run this many servers at the same time. Higher is faster but uses more connections.",
-                ),
-                color = Mist,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-            )
             Choices(listOf("Cold", "Warm"), if (d.warmDelay) 1 else 0) {
                 d = d.copy(warmDelay = it == 1)
             }

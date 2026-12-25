@@ -16,6 +16,23 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.53] - 2026-12-25
+
+### Changed
+- **Bulk Real Delay starts every server without waiting**:
+  each config's test is fired one after another and the
+  next starts at once, never waiting for an answer; every
+  result is shown the moment it lands, so slow servers at
+  the top of the list no longer hold back the fast ones
+  behind them. The 1.0.51/1.0.52 group-request attempts
+  were reverted before this release.
+- **"Servers tested at once" setting removed** from
+  Settings → Real Delay: there is no concurrency number
+  to choose any more. TCP/ICMP bulk tests also start
+  every probe at once.
+
+---
+
 ## [1.0.50] - 2026-12-25
 
 ### Fixed
