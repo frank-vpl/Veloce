@@ -16,6 +16,16 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.49] - 2026-12-25
+
+### Changed
+- **"Timeout per request" is a select box** (2-30
+  seconds), like "Servers tested at once" and Language:
+  no numeric field that can stick or fail to parse
+  Persian digits.
+
+---
+
 ## [1.0.48] - 2026-12-25
 
 ### Fixed

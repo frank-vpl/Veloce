@@ -668,8 +668,71 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                 { d = d.copy(probeUrl = it.trim()) },
                 "HTTPS test URL · must return 204",
             )
-            Numeric(d.probeTimeout, "Timeout per request · 2–30 seconds") {
-                d = d.copy(probeTimeout = it)
+            Label(tr(LocalLang.current, "Timeout per request · 2–30 seconds"))
+            /*
+             * Timeout select box (2-30 seconds), like the
+             * concurrency one below: a numeric field could
+             * stick or fail to parse Persian digits.
+             */
+            run {
+                var timeoutOpen by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(
+                        onClick = { timeoutOpen = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(15.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                d.probeTimeout.coerceIn(2, 30).toString(),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                fontSize = 14.sp,
+                                color = Ice,
+                            )
+                            Icon(Icons.Outlined.ArrowDropDown, null)
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = timeoutOpen,
+                        onDismissRequest = { timeoutOpen = false },
+                    ) {
+                        (2..30).forEach { seconds ->
+                            DropdownMenuItem(
+                                text = {
+                                    Row(
+                                        verticalAlignment =
+                                            Alignment.CenterVertically,
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            seconds.toString(),
+                                            color =
+                                                if (seconds == d.probeTimeout)
+                                                    tint
+                                                else Ice,
+                                        )
+                                        if (seconds == d.probeTimeout)
+                                            Icon(
+                                                Icons.Outlined.Check,
+                                                null,
+                                                tint = tint,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                    }
+                                },
+                                onClick = {
+                                    timeoutOpen = false
+                                    d = d.copy(probeTimeout = seconds)
+                                },
+                            )
+                        }
+                    }
+                }
             }
             Label(tr(LocalLang.current, "Servers tested at once · 1–10"))
             /*
