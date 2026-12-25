@@ -13,6 +13,11 @@ on:
         description: Version name (e.g. 1.0.0)
         required: false
         default: '1.0.0'
+      prerelease:
+        type: boolean
+        description: Publish as a pre-release instead of the latest release
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -264,4 +269,4 @@ jobs:
           cd signed
           sha256sum -c *.apk.sha256
           python3 ../scripts/release_notes.py "$VERSION" "$GITHUB_REPOSITORY" > ../release-notes.md
-          gh release create "v$VERSION" *.apk *.apk.sha256             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"             --title "Veloce $VERSION" --latest             --notes-file ../release-notes.md
+          gh release create "v$VERSION" *.apk *.apk.sha256             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"             --title "Veloce $VERSION" ${{ inputs.prerelease && '--prerelease' || '--latest' }}             --notes-file ../release-notes.md

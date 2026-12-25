@@ -16,6 +16,22 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.55] - 2026-12-25
+
+### Fixed
+- **Bulk Real Delay starts at once (pre-release)**: the
+  test core for the group on screen now starts ahead of
+  the tap, when Servers opens, and stays warm between
+  bulk tests of the same group, so tapping Real Delay
+  fires every config's test at a core that is already
+  running instead of cold-starting one and waiting
+  seconds for the first result. It stops itself after
+  three idle minutes, and connecting or switching group
+  replaces it. Published as a pre-release for on-device
+  testing; 1.0.54 stays the latest release.
+
+---
+
 ## [1.0.54] - 2026-12-25
 
 ### Fixed

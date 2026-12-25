@@ -836,6 +836,137 @@ object Core {
      */
     @Volatile private var testCoreTags: Set<String> = emptySet()
 
+    /*
+     * Warm test core: the disconnected bulk test used to set
+     * the whole core up, change its settings and start it on
+     * every tap, then stop and close it afterwards, so the
+     * first results waited on that cold start (on device the
+     * rows sat on "Testing..." for many seconds before the
+     * first ping landed). Like hiddify-app, whose core is
+     * already running when the user taps, the test core for
+     * the group on screen is started ahead of the tap (see
+     * prewarmTestCore) and kept warm between bulk tests of
+     * the same group, so a tap only fires the asks. It stops
+     * itself after three idle minutes, and connecting, a
+     * different group, a settings change (the key covers the
+     * settings) or another test core all replace it.
+     */
+    @Volatile private var warmKey: String? = null
+    @Volatile private var warmLastUsed = 0L
+    @Volatile private var bulkRunning = false
+
+    /** The nodes a bulk warm URL test fires at (see delays). */
+    private fun bulkNodes(nodes: List<Node>): List<Node> =
+        nodes.filterNot {
+            Aether.isAether(it) || VpnProfiles.isVpn(it) ||
+                Psiphon.isPsiphon(it) || Tor.isTor(it) ||
+                VpnProfiles.hasNoDelayTest(it)
+        }
+
+    private fun warmKeyOf(nodes: List<Node>, p: Policy): String =
+        nodes.joinToString("|") { it.id + ":" + it.outbound.hashCode() } +
+            "#" +
+            settingsJson(p, tun = false, mixed = true).hashCode()
+
+    /** Stop the warm test core; the caller holds testLock. */
+    private fun stopWarmCoreLocked() {
+        if (warmKey == null) return
+        warmKey = null
+        testCoreTags = emptySet()
+        runCatching { coreStop() }
+        runCatching { coreClose(4) }
+    }
+
+    /*
+     * Build the test core for exactly these nodes (only the
+     * group on screen) and start it; the caller holds
+     * testLock. The asks are not fired here: the core's own
+     * startup cycle warms the connections, and the tap that
+     * follows only fires its asks at the running core.
+     */
+    private fun startWarmCoreLocked(c: Context, nodes: List<Node>, p: Policy, key: String) {
+        stopWarmCoreLocked()
+        val outbounds = JSONArray()
+        val endpoints = JSONArray()
+        val dnsServers = JSONArray()
+        val seenTags = mutableSetOf<String>()
+        for (node in nodes)
+            addNode(node, outbounds, endpoints, dnsServers, seenTags)
+        val testableIds = nodes.filter { it.id in seenTags }.map { it.id }
+        check(testableIds.isNotEmpty()) { "no testable servers" }
+        outbounds.put(
+            JSONObject()
+                .put("type", "selector")
+                .put("tag", "select")
+                .put("outbounds", JSONArray(testableIds))
+                .put("default", testableIds.first())
+        )
+        val config = JSONObject().put("outbounds", outbounds)
+        if (endpoints.length() > 0) config.put("endpoints", endpoints)
+        if (dnsServers.length() > 0)
+            config.put("dns", JSONObject().put("servers", dnsServers))
+        setupWithPlatform(
+            options(c, 4, BG_PORT),
+            TestPlatform(c.applicationContext),
+        )
+        val reply =
+            client(BG_PORT)
+                .ChangeHiddifySettings()
+                .executeBlocking(
+                    ChangeHiddifySettingsRequest(
+                        hiddify_settings_json =
+                            settingsJson(p, tun = false, mixed = true)
+                    )
+                )
+        check(reply.message.isBlank()) { reply.message }
+        coreStart("", withTorBinary(c, config.toString()))
+        warmKey = key
+        testCoreTags = testableIds.toSet()
+        warmLastUsed = System.currentTimeMillis()
+        /*
+         * Idle stop: a warm core nobody tests with any more
+         * (the user left Servers, or connected and came back)
+         * must not sit there holding connections and battery.
+         */
+        Thread {
+            while (warmKey == key) {
+                Thread.sleep(30_000)
+                if (warmKey == key && !bulkRunning &&
+                    System.currentTimeMillis() - warmLastUsed > 180_000
+                ) {
+                    synchronized(testLock) {
+                        if (warmKey == key && !bulkRunning) stopWarmCoreLocked()
+                    }
+                    break
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    /**
+     * Start the test core for the group on screen ahead of
+     * the Real Delay tap, so the tap itself starts at once.
+     * A no-op while connected (the tunnel core is the warm
+     * one), for Cold/TCP/ICMP tests, and when the same group
+     * is already warm. Safe to call on every Servers visit
+     * and group change; failures are silent because the tap
+     * itself retries the cold path and reports there.
+     */
+    fun prewarmTestCore(c: Context, nodes: List<Node>, p: Policy) {
+        if (bgReady || p.testType != "url" || !p.warmDelay) return
+        val bulk = bulkNodes(nodes)
+        if (bulk.size <= 1) return
+        val key = warmKeyOf(bulk, p)
+        if (warmKey == key) {
+            warmLastUsed = System.currentTimeMillis()
+            return
+        }
+        synchronized(testLock) {
+            if (bgReady || warmKey == key) return
+            runCatching { startWarmCoreLocked(c, bulk, p, key) }
+        }
+    }
+
     /**
      * Tests serialize on their own lock, never on Core itself: startTunnel
      * is @Synchronized on Core, so a test holding that monitor made
@@ -851,7 +982,13 @@ object Core {
          * core while connected would kill the tunnel itself.
          */
         AetherRuntime.cancelProbe()
-        if (testRunning) {
+        /*
+         * Stopping a bulk test keeps its warm core: the next
+         * tap starts at once instead of cold-starting again.
+         * Connecting replaces it in startTunnel, and the idle
+         * timer stops it when nobody tests any more.
+         */
+        if (testRunning && warmKey == null) {
             runCatching { coreStop() }
             runCatching { coreClose(4) }
         }
@@ -1092,6 +1229,7 @@ object Core {
         synchronized(testLock) {
             if (bgReady) return realDelays(c, nodes, p, onResult, chainPort)
             testCancelled = false
+            stopWarmCoreLocked()
             val outbounds = JSONArray()
             val endpoints = JSONArray()
             val dnsServers = JSONArray()
@@ -1453,80 +1591,35 @@ object Core {
         }
         synchronized(testLock) {
             testCancelled = false
+            bulkRunning = true
             try {
                 if (bgReady) {
                     runBulk(System.currentTimeMillis() / 1000)
                 } else {
-                    // Disconnected: one test core holding every
-                    // node, like realDelays; the fired UrlTests run
-                    // against it, then it stops.
-                    val outbounds = JSONArray()
-                    val endpoints = JSONArray()
-                    val dnsServers = JSONArray()
-                    val seenTags = mutableSetOf<String>()
-                    for (node in nodes)
-                        addNode(
-                            node, outbounds, endpoints, dnsServers, seenTags
-                        )
-                    val testableIds =
-                        nodes.filter { it.id in seenTags }.map { it.id }
-                    check(testableIds.isNotEmpty()) { "no testable servers" }
-                    outbounds.put(
-                        JSONObject()
-                            .put("type", "selector")
-                            .put("tag", "select")
-                            .put("outbounds", JSONArray(testableIds))
-                            .put("default", testableIds.first())
-                    )
-                    val config = JSONObject().put("outbounds", outbounds)
-                    if (endpoints.length() > 0)
-                        config.put("endpoints", endpoints)
-                    if (dnsServers.length() > 0)
-                        config.put(
-                            "dns", JSONObject().put("servers", dnsServers)
-                        )
-                    try {
-                        setupWithPlatform(
-                            options(c, 4, BG_PORT),
-                            TestPlatform(c.applicationContext),
-                        )
-                        val reply =
-                            client(BG_PORT)
-                                .ChangeHiddifySettings()
-                                .executeBlocking(
-                                    ChangeHiddifySettingsRequest(
-                                        hiddify_settings_json =
-                                            settingsJson(
-                                                p, tun = false, mixed = true
-                                            )
-                                    )
-                                )
-                        check(reply.message.isBlank()) { reply.message }
-                        /*
-                         * Start at once, only this group: the
-                         * test core holds just these nodes, and
-                         * the asks go out immediately — each one
-                         * retries itself until the core accepts
-                         * it, and results the startup cycle
-                         * already produced for this group count
-                         * from this moment. No waiting for the
-                         * mixed port or a ready signal first.
-                         */
-                        val sinceSec = System.currentTimeMillis() / 1000
-                        coreStart("", withTorBinary(c, config.toString()))
-                        testRunning = true
-                        testCoreTags = testableIds.toSet()
-                        runBulk(sinceSec)
-                    } finally {
-                        testRunning = false
-                        testCoreTags = emptySet()
-                        runCatching { coreStop() }
-                        runCatching { coreClose(4) }
-                    }
+                    /*
+                     * Disconnected: fire at the warm test core
+                     * for this group, started ahead of the tap
+                     * by prewarmTestCore when Servers opened.
+                     * Only a cold group pays the setup/settings/
+                     * start here, and even then the core stays
+                     * warm afterwards, so the next tap of the
+                     * same group starts at once. Results the
+                     * startup cycle already produced count from
+                     * this moment; no waiting for a ready signal.
+                     */
+                    val key = warmKeyOf(nodes, p)
+                    if (warmKey != key) startWarmCoreLocked(c, nodes, p, key)
+                    warmLastUsed = System.currentTimeMillis()
+                    runBulk(System.currentTimeMillis() / 1000)
+                    warmLastUsed = System.currentTimeMillis()
                 }
             } catch (_: Exception) {
-                // Fall through: handled below by whether the
-                // core produced any result at all.
+                // A warm core that failed is not kept: the
+                // fallback below starts its own, and the next
+                // tap cold-starts instead of reusing a corpse.
+                if (!bgReady) stopWarmCoreLocked()
+            } finally {
+                bulkRunning = false
             }
         }
         val missing = nodes.filter { it.id !in results }
@@ -1834,6 +1927,7 @@ object Core {
                 return results
             }
             // Disconnected: background core, TUN off, mixed proxy on.
+            stopWarmCoreLocked()
             val outbounds = JSONArray()
             val endpoints = JSONArray()
             val dnsServers = JSONArray()
@@ -2181,6 +2275,17 @@ object Core {
         System.setProperty("GODEBUG", "efence=1,stacktraceback=2")
         System.setProperty("GOGC", "off")
         activePlatform = platform
+        /*
+         * The tunnel takes the background core over: a warm
+         * test core for the Servers group stops first, so the
+         * setup below never fights it for the same port.
+         */
+        if (warmKey != null) {
+            warmKey = null
+            testCoreTags = emptySet()
+            runCatching { coreStop() }
+            runCatching { coreClose(4) }
+        }
         setupWithPlatform(options(c, 4, BG_PORT), platform)
         runCatching {
             redirectStderr(File(c.getExternalFilesDir(null) ?: c.filesDir, "stderr.log").path)

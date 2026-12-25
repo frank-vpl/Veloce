@@ -642,6 +642,21 @@ fun Servers(
         remember(p, activeSource) {
             p.sources.find { it.id == activeSource }?.nodes ?: p.nodes
         }
+    /*
+     * Warm the delay-test core for the group on screen as
+     * soon as Servers opens (and on every group change), so
+     * tapping Real Delay fires its asks at a core that is
+     * already running instead of cold-starting one and
+     * waiting seconds for the first result. No-op while
+     * connected or already warm; see Core.prewarmTestCore.
+     */
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(filtered, p.policy, manage) {
+        if (!manage)
+            withContext(Dispatchers.IO) {
+                Core.prewarmTestCore(appContext, filtered, p.policy)
+            }
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Title("Servers", p.nodes.size.toString() + " servers in " + p.sources.size + " sources") {
             RoundIcon(Icons.Outlined.Add, "Add servers") { onImport(null) }
