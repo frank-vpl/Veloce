@@ -658,7 +658,7 @@ object Core {
         val firstNoticeAt = mutableMapOf<String, Long>()
         var succeeded = 0
         var failed = 0
-        @Volatile var anyAccepted = false
+        val anyAccepted = java.util.concurrent.atomic.AtomicBoolean(false)
         kotlinx.coroutines.runBlocking {
             /*
              * Subscribe before firing: a result that lands while
@@ -727,7 +727,7 @@ object Core {
                                 }
                             }.exceptionOrNull()
                         if (failure == null) {
-                            anyAccepted = true
+                            anyAccepted.set(true)
                             break
                         }
                         val msg = failure.message.orEmpty()
@@ -744,7 +744,7 @@ object Core {
                                 errors[node.id] =
                                     msg.ifBlank { "Failed" }
                             }
-                            anyAccepted = true
+                            anyAccepted.set(true)
                             break
                         }
                         Thread.sleep(100)
@@ -755,7 +755,7 @@ object Core {
             var lastProgressAt = System.currentTimeMillis()
             while (!testCancelled && pending.isNotEmpty() &&
                 System.currentTimeMillis() < deadline &&
-                (!anyAccepted ||
+                (!anyAccepted.get() ||
                     System.currentTimeMillis() - lastProgressAt < 12_000)
             ) {
                 val message =
