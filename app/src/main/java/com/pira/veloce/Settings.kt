@@ -805,7 +805,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             Text(
                 tr(
                     LocalLang.current,
-                    "TCP and ICMP tests run this many servers at the same time. The Warm URL bulk test is run by the core itself, like Hiddify: one request for the whole list, measured many at once.",
+                    "Delay tests run this many servers at the same time. Higher is faster but uses more connections.",
                 ),
                 color = Mist,
                 fontSize = 12.sp,

@@ -107,13 +107,9 @@ to add, edit or refresh servers. See
    same connection and only the second one is reported, so the
    number is one round trip through the server, not the whole
    cold connect. Settings → Real Delay can switch to Cold, or to
-   TCP/ICMP tests. The Warm bulk test is run by the core itself,
-   exactly like Hiddify: one request for the whole list, and the
-   core's workers measure many servers at once, each finished
-   server's place taken by the next at once, so slow servers at
-   the front never hold up the fast ones behind them. TCP and
-   ICMP tests measure 5 servers at the same time by default;
-   "Servers tested at once" in the same settings takes 1-10. Home shows no ping; delay results live in the
+   TCP/ICMP tests. Tests measure 5 servers at the same time by
+   default; "Servers tested at once" in the same settings takes
+   1-10. Home shows no ping; delay results live in the
    server list.
    WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
    Tailscale, AmneziaWG, WARP, Tunnel and Tor profiles have no ping/Test and are skipped.

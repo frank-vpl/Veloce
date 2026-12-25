@@ -252,8 +252,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Ping" to "پینگ",
                 "Tap to test ping again" to "برای تست دوباره پینگ بزن",
                 "Servers tested at once · 1–10" to "سرورهای هم‌زمان در تست · ۱ تا ۱۰",
-                "TCP and ICMP tests run this many servers at the same time. The Warm URL bulk test is run by the core itself, like Hiddify: one request for the whole list, measured many at once." to
-                    "تست‌های TCP و ICMP این تعداد سرور را هم‌زمان اندازه می‌گیرند. تست گروهی URL در حالت Warm را خود هسته انجام می‌دهد، مثل Hiddify: یک درخواست برای کل لیست، با اندازه‌گیری هم‌زمان چند سرور.",
+                "Delay tests run this many servers at the same time. Higher is faster but uses more connections." to
+                    "تست تأخیر این تعداد سرور را هم‌زمان اندازه می‌گیرد. عدد بالاتر سریع‌تر است ولی اتصال بیشتری مصرف می‌کند.",
                 "Copy private link?" to "لینک خصوصی کپی شود؟",
                 "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
                     "این لینک شامل URL سابسکریپشن و هر توکن داخل آن است. اپ‌های دیگر ممکن است کلیپ‌بورد را بخوانند.",
@@ -1034,8 +1034,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Ping" to "بينغ",
                 "Tap to test ping again" to "اضغط لاختبار البينغ مجددًا",
                 "Servers tested at once · 1–10" to "خوادم تُختبر معًا · 1–10",
-                "TCP and ICMP tests run this many servers at the same time. The Warm URL bulk test is run by the core itself, like Hiddify: one request for the whole list, measured many at once." to
-                    "تختبر اختبارات TCP وICMP هذا العدد من الخوادم في الوقت نفسه. أما اختبار URL الجماعي في وضع Warm فيجريه النواة نفسها، مثل Hiddify: طلب واحد للقائمة كلها، بقياس عدة خوادم معًا.",
+                "Delay tests run this many servers at the same time. Higher is faster but uses more connections." to
+                    "تختبر اختبارات التأخير هذا العدد من الخوادم في الوقت نفسه. الرقم الأعلى أسرع لكنه يستخدم اتصالات أكثر.",
                 "Copy private link?" to "نسخ الرابط الخاص؟",
                 "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
                     "يتضمن الرابط URL الاشتراك وأي رمز يحتويه. قد تقرأ تطبيقات أخرى الحافظة.",
@@ -1812,8 +1812,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Ping" to "延迟",
                 "Tap to test ping again" to "点按重新测试延迟",
                 "Servers tested at once · 1–10" to "同时测试的服务器数 · 1–10",
-                "TCP and ICMP tests run this many servers at the same time. The Warm URL bulk test is run by the core itself, like Hiddify: one request for the whole list, measured many at once." to
-                    "TCP 和 ICMP 测试会同时测量这么多台服务器。Warm URL 批量测试由核心本身运行，就像 Hiddify：整个列表只发一个请求，同时测量多台服务器。",
+                "Delay tests run this many servers at the same time. Higher is faster but uses more connections." to
+                    "延迟测试会同时测量这么多台服务器。数值越大越快，但占用的连接也越多。",
                 "Copy private link?" to "复制私人链接？",
                 "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
                     "该链接包含订阅 URL 及其中的任何令牌。其他应用可能读取剪贴板。",
@@ -2579,8 +2579,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Ping" to "Пинг",
                 "Tap to test ping again" to "Нажмите, чтобы снова измерить пинг",
                 "Servers tested at once · 1–10" to "Серверов тестируется одновременно · 1–10",
-                "TCP and ICMP tests run this many servers at the same time. The Warm URL bulk test is run by the core itself, like Hiddify: one request for the whole list, measured many at once." to
-                    "Тесты TCP и ICMP измеряют столько серверов одновременно. Групповой URL-тест в режиме Warm выполняет само ядро, как в Hiddify: один запрос на весь список, измерение многих серверов сразу.",
+                "Delay tests run this many servers at the same time. Higher is faster but uses more connections." to
+                    "Тесты задержки измеряют столько серверов одновременно. Больше — быстрее, но используется больше соединений.",
                 "Copy private link?" to "Копировать приватную ссылку?",
                 "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
                     "Ссылка содержит URL подписки и любой токен в нём. Другие приложения могут прочитать буфер обмена.",
@@ -3363,8 +3363,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Ping" to "Ping",
                 "Tap to test ping again" to "Tippen, um den Ping erneut zu testen",
                 "Servers tested at once · 1–10" to "Gleichzeitig getestete Server · 1–10",
-                "TCP and ICMP tests run this many servers at the same time. The Warm URL bulk test is run by the core itself, like Hiddify: one request for the whole list, measured many at once." to
-                    "TCP- und ICMP-Tests messen so viele Server gleichzeitig. Den Warm-URL-Gruppentest führt der Core selbst aus, wie bei Hiddify: eine Anfrage für die ganze Liste, viele Server zugleich gemessen.",
+                "Delay tests run this many servers at the same time. Higher is faster but uses more connections." to
+                    "Verzögerungstests messen so viele Server gleichzeitig. Höher ist schneller, nutzt aber mehr Verbindungen.",
                 "Copy private link?" to "Privaten Link kopieren?",
                 "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
                     "Der Link enthält die Abonnement-URL und ein darin enthaltenes Token. Andere Apps können die Zwischenablage lesen.",
@@ -4149,8 +4149,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Ping" to "Ping",
                 "Tap to test ping again" to "Pingi tekrar test etmek için dokun",
                 "Servers tested at once · 1–10" to "Aynı anda test edilen sunucu · 1–10",
-                "TCP and ICMP tests run this many servers at the same time. The Warm URL bulk test is run by the core itself, like Hiddify: one request for the whole list, measured many at once." to
-                    "TCP ve ICMP testleri aynı anda bu kadar sunucuyu ölçer. Warm URL toplu testini çekirdeğin kendisi yapar, Hiddify gibi: tüm liste için tek istek, birçok sunucu aynı anda ölçülür.",
+                "Delay tests run this many servers at the same time. Higher is faster but uses more connections." to
+                    "Gecikme testleri aynı anda bu kadar sunucuyu ölçer. Yüksek değer daha hızlıdır ama daha çok bağlantı kullanır.",
                 "Copy private link?" to "Özel bağlantı kopyalansın mı?",
                 "The link includes the subscription URL and any token it contains. Other apps may read the clipboard." to
                     "Bağlantı, abonelik URL'sini ve içindeki belirteci içerir. Diğer uygulamalar panoyu okuyabilir.",
