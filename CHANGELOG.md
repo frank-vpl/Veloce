@@ -16,6 +16,19 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.54] - 2026-12-25
+
+### Fixed
+- **Bulk Real Delay starts at once, only the group on
+  screen**: tapping Real Delay no longer waits seconds
+  before the first test — the test core holds only the
+  subscription/group being viewed, every config's test
+  is fired in parallel without waiting for the previous
+  ask or its answer, and each result is shown the moment
+  it lands. The buggy 1.0.53 release was deleted.
+
+---
+
 ## [1.0.53] - 2026-12-25
 
 ### Changed

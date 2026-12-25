@@ -652,43 +652,111 @@ object Core {
         onResult: ((String, String) -> Unit)?,
         results: MutableMap<String, String>,
         errors: MutableMap<String, String> = mutableMapOf(),
+        sinceSec: Long = System.currentTimeMillis() / 1000,
     ): Pair<Int, Int> {
-        val startedAtSec = System.currentTimeMillis() / 1000
-        /*
-         * Start one, go to the next: every ask is fired back
-         * to back without waiting for any answer.
-         */
-        for (node in nodes) {
-            if (testCancelled) break
-            val reply =
-                client.UrlTest()
-                    .executeBlocking(UrlTestRequest(tag = node.id))
-            check(reply.code == ResponseCode.OK) {
-                reply.message.ifBlank { "url test rejected" }
-            }
-        }
         val pending = nodes.map { it.id }.toMutableSet()
         val firstNoticeAt = mutableMapOf<String, Long>()
         var succeeded = 0
         var failed = 0
+        @Volatile var anyAccepted = false
         kotlinx.coroutines.runBlocking {
-            val (send, receive) = client.OutboundsInfo().execute()
-            send.trySend(Empty())
+            /*
+             * Subscribe before firing: a result that lands while
+             * the asks are still going out is never missed, and
+             * the stream's first snapshot already carries any
+             * result the core's startup cycle produced for this
+             * group (counted from [sinceSec], the moment the
+             * test core started).
+             */
             val inbox =
                 kotlinx.coroutines.channels.Channel<OutboundGroupList>(
                     kotlinx.coroutines.channels.Channel.UNLIMITED
                 )
+            /*
+             * The stream resubscribes itself if it ends while
+             * results are still pending (the core's gRPC port
+             * may not be listening yet at the first attempt):
+             * a dead stream must never lose the whole test.
+             */
             val collector =
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                    runCatching {
-                        while (true) inbox.trySend(receive.receive())
+                    while (true) {
+                        runCatching {
+                            val (send, receive) =
+                                client.OutboundsInfo().execute()
+                            send.trySend(Empty())
+                            try {
+                                while (true)
+                                    inbox.trySend(receive.receive())
+                            } finally {
+                                runCatching { send.close() }
+                                runCatching { receive.cancel() }
+                            }
+                        }
+                        kotlinx.coroutines.delay(100)
                     }
                 }
+            /*
+             * Fire every ask at once, each on its own thread:
+             * starting one config's test never waits for the
+             * previous ask, let alone its answer. An ask the
+             * core rejects only because it is still starting
+             * ("service not ready", connection refused) retries
+             * itself every 100 ms, so the bulk test starts the
+             * moment the core accepts the first ask instead of
+             * waiting seconds before the first test.
+             */
+            val askDeadline = System.currentTimeMillis() + deadlineMs
+            val pool = Executors.newCachedThreadPool()
+            for (node in nodes) {
+                pool.execute {
+                    while (!testCancelled &&
+                        System.currentTimeMillis() < askDeadline
+                    ) {
+                        val failure =
+                            runCatching {
+                                val reply =
+                                    client.UrlTest()
+                                        .executeBlocking(
+                                            UrlTestRequest(tag = node.id)
+                                        )
+                                check(reply.code == ResponseCode.OK) {
+                                    reply.message.ifBlank {
+                                        "url test rejected"
+                                    }
+                                }
+                            }.exceptionOrNull()
+                        if (failure == null) {
+                            anyAccepted = true
+                            break
+                        }
+                        val msg = failure.message.orEmpty()
+                        val starting =
+                            msg.contains("service not ready") ||
+                                msg.contains("refused", ignoreCase = true) ||
+                                msg.contains("UNAVAILABLE") ||
+                                msg.contains(
+                                    "failed to connect",
+                                    ignoreCase = true,
+                                )
+                        if (!starting) {
+                            synchronized(errors) {
+                                errors[node.id] =
+                                    msg.ifBlank { "Failed" }
+                            }
+                            anyAccepted = true
+                            break
+                        }
+                        Thread.sleep(100)
+                    }
+                }
+            }
             val deadline = System.currentTimeMillis() + deadlineMs
             var lastProgressAt = System.currentTimeMillis()
             while (!testCancelled && pending.isNotEmpty() &&
                 System.currentTimeMillis() < deadline &&
-                System.currentTimeMillis() - lastProgressAt < 12_000
+                (!anyAccepted ||
+                    System.currentTimeMillis() - lastProgressAt < 12_000)
             ) {
                 val message =
                     kotlinx.coroutines.withTimeoutOrNull(500) {
@@ -698,7 +766,7 @@ object Core {
                     for (item in message.items.flatMap { it.items }) {
                         if (item.tag !in pending || item.is_group) continue
                         val testedAt = item.url_test_time?.epochSecond ?: 0
-                        if (testedAt < startedAtSec) continue
+                        if (testedAt < sinceSec) continue
                         val d = item.url_test_delay
                         when {
                             d in 1..65534 -> {
@@ -706,7 +774,7 @@ object Core {
                                 firstNoticeAt.remove(item.tag)
                                 if (item.tag !in results) succeeded++
                                 results[item.tag] = delayJson(d)
-                                errors.remove(item.tag)
+                                synchronized(errors) { errors.remove(item.tag) }
                                 lastProgressAt = System.currentTimeMillis()
                                 onResult?.invoke(item.tag, delayJson(d))
                             }
@@ -715,13 +783,17 @@ object Core {
                                     firstNoticeAt[item.tag] =
                                         System.currentTimeMillis()
                                     if (item.error.isNotBlank())
-                                        errors[item.tag] = item.error
+                                        synchronized(errors) {
+                                            errors[item.tag] = item.error
+                                        }
                                     lastProgressAt =
                                         System.currentTimeMillis()
                                     onResult?.invoke(
                                         item.tag,
                                         reasonJson(
-                                            errors[item.tag] ?: "Failed"
+                                            synchronized(errors) {
+                                                errors[item.tag]
+                                            } ?: "Failed"
                                         ),
                                     )
                                 }
@@ -746,9 +818,8 @@ object Core {
                     lastProgressAt = now
                 }
             }
+            pool.shutdownNow()
             collector.cancel()
-            runCatching { send.close() }
-            runCatching { receive.cancel() }
         }
         return succeeded to failed
     }
@@ -1369,7 +1440,7 @@ object Core {
         val deadlineMs =
             ((nodes.size + 9) / 10 * 12 +
                 p.probeTimeout.coerceIn(1, 30) + 4) * 1000L
-        fun runBulk() {
+        fun runBulk(sinceSec: Long) {
             collectFireAll(
                 client(BG_PORT),
                 nodes.filter { it.id !in results },
@@ -1377,13 +1448,14 @@ object Core {
                 onResult,
                 results,
                 errors,
+                sinceSec,
             )
         }
         synchronized(testLock) {
             testCancelled = false
             try {
                 if (bgReady) {
-                    runBulk()
+                    runBulk(System.currentTimeMillis() / 1000)
                 } else {
                     // Disconnected: one test core holding every
                     // node, like realDelays; the fired UrlTests run
@@ -1414,19 +1486,6 @@ object Core {
                             "dns", JSONObject().put("servers", dnsServers)
                         )
                     try {
-                        runCatching {
-                            ensureFront(c)
-                            client(FRONT_PORT)
-                                .ChangeHiddifySettings()
-                                .executeBlocking(
-                                    ChangeHiddifySettingsRequest(
-                                        hiddify_settings_json =
-                                            settingsJson(
-                                                p, tun = false, mixed = true
-                                            )
-                                    )
-                                )
-                        }
                         setupWithPlatform(
                             options(c, 4, BG_PORT),
                             TestPlatform(c.applicationContext),
@@ -1443,33 +1502,21 @@ object Core {
                                     )
                                 )
                         check(reply.message.isBlank()) { reply.message }
+                        /*
+                         * Start at once, only this group: the
+                         * test core holds just these nodes, and
+                         * the asks go out immediately — each one
+                         * retries itself until the core accepts
+                         * it, and results the startup cycle
+                         * already produced for this group count
+                         * from this moment. No waiting for the
+                         * mixed port or a ready signal first.
+                         */
+                        val sinceSec = System.currentTimeMillis() / 1000
                         coreStart("", withTorBinary(c, config.toString()))
                         testRunning = true
                         testCoreTags = testableIds.toSet()
-                        check(waitMixedPort(30_000)) {
-                            "core proxy did not start"
-                        }
-                        /*
-                         * UrlTest before the core is ready fails
-                         * with "service not ready"; retry firing
-                         * until accepted, like realDelays.
-                         */
-                        val readyDeadline =
-                            System.currentTimeMillis() + 30_000
-                        while (true) {
-                            try {
-                                runBulk()
-                                break
-                            } catch (e: Exception) {
-                                val msg = e.message.orEmpty()
-                                if (!msg.contains("service not ready") ||
-                                    testCancelled ||
-                                    System.currentTimeMillis() > readyDeadline
-                                )
-                                    throw e
-                                Thread.sleep(500)
-                            }
-                        }
+                        runBulk(sinceSec)
                     } finally {
                         testRunning = false
                         testCoreTags = emptySet()
