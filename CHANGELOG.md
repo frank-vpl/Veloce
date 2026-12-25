@@ -16,21 +16,6 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
-## [1.0.52] - 2026-12-25
-
-### Fixed
-- **Bulk Real Delay no longer reports every server
-  "No ping"**: like hiddify-app, the app now subscribes to
-  the core's OutboundsInfo stream before sending the one
-  group UrlTest ("select"), accepts results that changed
-  from the baseline snapshot, and listens without an idle
-  cutoff until every server settles. The disconnected test
-  core also carries the same mixed inbound as the single
-  test. Manual single ping during a bulk test stays
-  immediate, and there is still no one-by-one fallback.
-
----
-
 ## [1.0.51] - 2026-12-25
 
 ### Fixed

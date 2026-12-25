@@ -545,24 +545,23 @@ object Core {
         val wanted = tags.toSet()
         val delays = mutableMapOf<String, Int>()
         val errors = mutableMapOf<String, String>()
-        /*
-         * Exactly like hiddify-app: its proxies page is already
-         * subscribed to OutboundsInfo (watchGroups) before the
-         * test button sends ONE UrlTest for the group
-         * (UrlTest("select")); results then land on that stream.
-         * Subscribing only after the request, and dropping every
-         * result whose timestamp predated our own start mark,
-         * could discard the whole cycle on device and report
-         * every server "No ping" after the idle bound. So:
-         * subscribe first, remember the baseline snapshot, ask
-         * the group, and accept a result when it is stamped
-         * at/after the core start OR changed from baseline.
-         * No idle cutoff either: hiddify-app just listens.
-         */
-        val baseline = mutableMapOf<String, Pair<Long, Int>>()
+        val startedAtSec = notBeforeSec
+        val reply =
+            client.UrlTest().executeBlocking(UrlTestRequest(tag = "", tags = tags))
+        check(reply.code == ResponseCode.OK) {
+            reply.message.ifBlank { "url test rejected" }
+        }
         kotlinx.coroutines.runBlocking {
             val (send, receive) = client.OutboundsInfo().execute()
             send.trySend(Empty())
+            /**
+             * hiddify-app just listens to the stream. Never put a timeout
+             * on Wire's receive(): cancelling it cancels the whole gRPC
+             * stream, and core updates are sparse (seconds apart for slow
+             * nodes), so a 500 ms timeout killed the stream before any
+             * result arrived. Collect into our own channel; timing out on
+             * that is harmless.
+             */
             val inbox =
                 kotlinx.coroutines.channels.Channel<OutboundGroupList>(
                     kotlinx.coroutines.channels.Channel.UNLIMITED
@@ -573,32 +572,49 @@ object Core {
                         while (true) inbox.trySend(receive.receive())
                     }
                 }
-            fun handle(message: OutboundGroupList, isBaseline: Boolean) {
+            val deadline = System.currentTimeMillis() + deadlineMs
+            var lastProgressAt = System.currentTimeMillis()
+            while (!testCancelled &&
+                !delays.keys.containsAll(wanted) &&
+                System.currentTimeMillis() < deadline &&
+                (idleMs <= 0 ||
+                    System.currentTimeMillis() - lastProgressAt < idleMs)) {
+                val message =
+                    kotlinx.coroutines.withTimeoutOrNull(500) {
+                        runCatching { inbox.receive() }.getOrNull()
+                    } ?: continue
                 for (item in message.items.flatMap { it.items }) {
                     if (item.tag !in wanted || item.is_group) continue
                     val testedAt = item.url_test_time?.epochSecond ?: 0
+                    if (testedAt < startedAtSec) continue
                     val d = item.url_test_delay
-                    if (isBaseline) {
-                        baseline[item.tag] = testedAt to d
-                        if (testedAt < notBeforeSec) continue
-                    } else {
-                        val base = baseline[item.tag]
-                        val changed =
-                            base == null || testedAt > base.first ||
-                                (testedAt == base.first && d != base.second)
-                        if (!changed && testedAt < notBeforeSec) continue
-                    }
                     when {
                         d in 1..65534 -> {
                             if (delays[item.tag] != d) {
                                 delays[item.tag] = d
+                                lastProgressAt = System.currentTimeMillis()
                                 errors.remove(item.tag)
                                 onResult?.invoke(item.tag, delayJson(d))
                             }
                         }
-                        (d >= 65535 || d < 0) && item.error.isNotBlank() -> {
+                        d >= 65535 && item.error.isNotBlank() -> {
                             if (delays[item.tag] != d) {
                                 delays[item.tag] = d
+                                lastProgressAt = System.currentTimeMillis()
+                                errors[item.tag] = item.error
+                                if (reportErrors)
+                                    onResult?.invoke(
+                                        item.tag,
+                                        JSONObject()
+                                            .put("reason", item.error.take(90))
+                                            .toString(),
+                                    )
+                            }
+                        }
+                        d < 0 && item.error.isNotBlank() -> {
+                            if (delays[item.tag] != d) {
+                                delays[item.tag] = d
+                                lastProgressAt = System.currentTimeMillis()
                                 errors[item.tag] = item.error
                                 if (reportErrors)
                                     onResult?.invoke(
@@ -611,36 +627,6 @@ object Core {
                         }
                     }
                 }
-            }
-            // Baseline snapshot first (hiddify-app's stream is
-            // already live), then the one group request.
-            val first =
-                kotlinx.coroutines.withTimeoutOrNull(3_000) {
-                    runCatching { inbox.receive() }.getOrNull()
-                }
-            if (first != null) handle(first, isBaseline = true)
-            val reply =
-                runCatching {
-                    client.UrlTest()
-                        .executeBlocking(UrlTestRequest(tag = "select"))
-                }.getOrNull()
-            if (reply == null || reply.code != ResponseCode.OK) {
-                val tagsReply =
-                    client.UrlTest()
-                        .executeBlocking(UrlTestRequest(tag = "", tags = tags))
-                check(tagsReply.code == ResponseCode.OK) {
-                    tagsReply.message.ifBlank { "url test rejected" }
-                }
-            }
-            val deadline = System.currentTimeMillis() + deadlineMs
-            while (!testCancelled &&
-                !delays.keys.containsAll(wanted) &&
-                System.currentTimeMillis() < deadline) {
-                val message =
-                    kotlinx.coroutines.withTimeoutOrNull(500) {
-                        runCatching { inbox.receive() }.getOrNull()
-                    } ?: continue
-                handle(message, isBaseline = false)
             }
             collector.cancel()
             runCatching { send.close() }
@@ -1428,7 +1414,7 @@ object Core {
          * idle bound ends the wait if the core goes silent.
          */
         val deadlineMs =
-            maxOf(60_000L, (nodes.size + 9) / 10 * 25_000L)
+            maxOf(30_000L, (nodes.size + 9) / 10 * 15_000L)
         fun collect(
             ids: List<String>,
             notBeforeSec: Long =
@@ -1437,7 +1423,7 @@ object Core {
             val (delays, errs) =
                 collectDelays(
                     client(BG_PORT), ids, deadlineMs, onResult,
-                    notBeforeSec = notBeforeSec,
+                    idleMs = 20_000, notBeforeSec = notBeforeSec,
                 )
             for ((tag, delay) in delays)
                 if (delay in 1..65534)
@@ -1486,20 +1472,7 @@ object Core {
                             .put("outbounds", JSONArray(testableIds))
                             .put("default", testableIds.first())
                     )
-                    val config =
-                        JSONObject()
-                            .put("outbounds", outbounds)
-                            .put(
-                                "inbounds",
-                                JSONArray().put(
-                                    JSONObject()
-                                        .put("type", "mixed")
-                                        .put("tag", "mixed-in")
-                                        .put("listen", "127.0.0.1")
-                                        .put("listen_port", 12334)
-                                        .put("detour", "select")
-                                ),
-                            )
+                    val config = JSONObject().put("outbounds", outbounds)
                     if (endpoints.length() > 0)
                         config.put("endpoints", endpoints)
                     if (dnsServers.length() > 0)
