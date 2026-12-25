@@ -35,10 +35,6 @@ import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.Socket
 import java.util.concurrent.Callable
-import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
@@ -620,6 +616,123 @@ object Core {
         return delays to errors
     }
 
+    /**
+     * Sliding-window core UrlTest: keep [window] tags in flight
+     * on one OutboundsInfo stream. The first window is asked
+     * for in a single UrlTest request (the core tests those
+     * tags concurrently); the moment a tag finishes — result,
+     * error or per-node deadline — the next tag is asked for
+     * at once, so the window stays full with no batch wait
+     * and every result is reported as it lands. Successes go
+     * into [results]; tags with no usable core result are
+     * left out for the caller's app-probe fallback. If the
+     * whole first window finishes with no success at all, the
+     * core path is abandoned instead of idling tag after tag.
+     */
+    private fun collectSliding(
+        client: CoreClient,
+        nodes: List<Node>,
+        window: Int,
+        perNodeDeadlineMs: Long,
+        onResult: ((String, String) -> Unit)?,
+        results: MutableMap<String, String>,
+    ) {
+        val remaining = ArrayDeque(nodes)
+        val pending = linkedMapOf<String, Long>()
+        var finished = 0
+        var succeeded = 0
+        val startedAtSec = System.currentTimeMillis() / 1000 - 2
+        fun ask(tags: List<String>) {
+            if (tags.isEmpty()) return
+            val reply =
+                client.UrlTest()
+                    .executeBlocking(UrlTestRequest(tag = "select", tags = tags))
+            check(reply.code == ResponseCode.OK) {
+                reply.message.ifBlank { "url test rejected" }
+            }
+            val now = System.currentTimeMillis()
+            for (tag in tags) pending[tag] = now
+        }
+        fun refill() {
+            while (pending.size < window && remaining.isNotEmpty()) {
+                if (finished >= window && succeeded == 0) return
+                ask(listOf(remaining.removeFirst().id))
+            }
+        }
+        val first = mutableListOf<String>()
+        while (first.size < window && remaining.isNotEmpty())
+            first += remaining.removeFirst().id
+        ask(first)
+        kotlinx.coroutines.runBlocking {
+            val (send, receive) = client.OutboundsInfo().execute()
+            send.trySend(Empty())
+            val inbox =
+                kotlinx.coroutines.channels.Channel<OutboundGroupList>(
+                    kotlinx.coroutines.channels.Channel.UNLIMITED
+                )
+            val collector =
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching {
+                        while (true) inbox.trySend(receive.receive())
+                    }
+                }
+            var lastProgressAt = System.currentTimeMillis()
+            while (!testCancelled && pending.isNotEmpty()) {
+                if (succeeded == 0 &&
+                    System.currentTimeMillis() - lastProgressAt > 7_000
+                )
+                    break
+                val message =
+                    kotlinx.coroutines.withTimeoutOrNull(500) {
+                        runCatching { inbox.receive() }.getOrNull()
+                    }
+                if (message != null)
+                    for (item in message.items.flatMap { it.items }) {
+                        if (item.tag !in pending || item.is_group) continue
+                        val testedAt = item.url_test_time?.epochSecond ?: 0
+                        if (testedAt < startedAtSec) continue
+                        val d = item.url_test_delay
+                        val done =
+                            when {
+                                d in 1..65534 -> {
+                                    results[item.tag] = delayJson(d)
+                                    succeeded++
+                                    onResult?.invoke(item.tag, delayJson(d))
+                                    true
+                                }
+                                (d >= 65535 || d < 0) &&
+                                    item.error.isNotBlank() -> true
+                                else -> false
+                            }
+                        if (done) {
+                            pending.remove(item.tag)
+                            finished++
+                            lastProgressAt = System.currentTimeMillis()
+                            refill()
+                        }
+                    }
+                // Per-node deadline: a tag that never answers
+                // leaves the window so the next server starts;
+                // it falls back to the app probe afterwards.
+                val now = System.currentTimeMillis()
+                val expired =
+                    pending.filterValues { now - it > perNodeDeadlineMs }.keys
+                if (expired.isNotEmpty()) {
+                    for (tag in expired) {
+                        pending.remove(tag)
+                        finished++
+                    }
+                    lastProgressAt = now
+                    refill()
+                }
+                if (finished >= window && succeeded == 0) break
+            }
+            collector.cancel()
+            runCatching { send.close() }
+            runCatching { receive.cancel() }
+        }
+    }
+
     @Volatile private var testRunning = false
     @Volatile private var testCancelled = false
 
@@ -1003,7 +1116,7 @@ object Core {
     /**
      * ---- Three selectable delay tests (Settings > Test type) ----
      * URL test (default): a bulk warm test asks the core itself
-     * (UrlTest batches, see bulkUrlDelays); single, Cold and chain
+     * (UrlTest sliding window, see bulkUrlDelays); single, Cold and chain
      * tests are measured by the app over the core's local mixed
      * proxy. The gRPC UrlTest stream kept failing on device while
      * the settings left monitoring/unified delay out of the built
@@ -1179,59 +1292,15 @@ object Core {
         val results = mutableMapOf<String, String>()
         val batchSize = p.testConcurrency.coerceIn(1, 10)
         val deadlineMs = (p.probeTimeout.coerceIn(1, 30) + 4) * 1000L
-        val queue = ConcurrentLinkedQueue(nodes)
-        val coreBroken = AtomicBoolean(false)
-        val finished = AtomicInteger(0)
-        val succeeded = AtomicInteger(0)
         fun runWindow() {
-            val failure = AtomicReference<Exception?>(null)
-            val workers = batchSize.coerceAtMost(nodes.size)
-            val threads =
-                (1..workers).map {
-                    Thread {
-                        while (!testCancelled && !coreBroken.get()) {
-                            val node = queue.poll() ?: break
-                            try {
-                                val (delays, _) =
-                                    collectDelays(
-                                        client(BG_PORT),
-                                        listOf(node.id),
-                                        deadlineMs,
-                                        onResult,
-                                        idleMs = 7_000,
-                                        reportErrors = false,
-                                    )
-                                val delay = delays[node.id]
-                                if (delay != null && delay in 1..65534) {
-                                    synchronized(results) {
-                                        results[node.id] = delayJson(delay)
-                                    }
-                                    succeeded.incrementAndGet()
-                                }
-                            } catch (e: Exception) {
-                                if (e.message.orEmpty()
-                                        .contains("service not ready")
-                                ) {
-                                    // Outer retry re-runs the
-                                    // window; put this node back
-                                    // so it is not lost.
-                                    queue.offer(node)
-                                    failure.compareAndSet(null, e)
-                                    break
-                                }
-                                // Other errors: this node falls
-                                // back to the app probe below.
-                            }
-                            if (finished.incrementAndGet() >= workers &&
-                                succeeded.get() == 0
-                            )
-                                coreBroken.set(true)
-                        }
-                    }
-                }
-            threads.forEach { it.start() }
-            threads.forEach { it.join() }
-            failure.get()?.let { throw it }
+            collectSliding(
+                client(BG_PORT),
+                nodes.filter { it.id !in results },
+                batchSize,
+                deadlineMs,
+                onResult,
+                results,
+            )
         }
         synchronized(testLock) {
             testCancelled = false
@@ -1240,7 +1309,7 @@ object Core {
                     runWindow()
                 } else {
                     // Disconnected: one test core holding every
-                    // node, like realDelays; UrlTest batches run
+                    // node, like realDelays; UrlTest window runs
                     // against it, then it stops.
                     val outbounds = JSONArray()
                     val endpoints = JSONArray()

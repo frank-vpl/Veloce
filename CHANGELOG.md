@@ -16,6 +16,23 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.48] - 2026-12-25
+
+### Fixed
+- **"Servers tested at once" is a select box** (1-10)
+  instead of a numeric field: typing could leave the value
+  stuck at 1 — clearing the field coerced 0 to 1 and
+  Persian digits do not parse as a number — so bulk tests
+  kept running one by one whatever was typed.
+- **Sliding window on one core stream**: the bulk Warm URL
+  test now keeps the chosen number of servers in flight on
+  a single core UrlTest stream, asking for the next server
+  the moment one finishes (result, error or deadline),
+  instead of separate per-server requests that could queue
+  behind each other in the core.
+
+---
+
 ## [1.0.47] - 2026-12-25
 
 ### Changed
