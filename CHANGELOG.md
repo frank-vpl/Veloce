@@ -16,6 +16,33 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.51] - 2026-12-25
+
+### Fixed
+- **Bulk Real Delay now works exactly like Hiddify**: one
+  UrlTest request for the whole server list, and the core's
+  own monitoring workers measure many servers at once —
+  each finished server's place is taken by the next at
+  once, and while no server has answered yet, a server
+  silent for 1.5 s frees its place for the next one, so
+  slow servers at the front of the list never hold up the
+  fast ones behind them. Results land together as they
+  finish, connected and disconnected.
+- The previous app-side window asked each server on the
+  core's staged single-test path; when the first servers
+  were slower than its "unavailable for now" notice at
+  about four seconds — ordinary for real configs — the
+  test abandoned the core path and probed the whole list
+  one by one. That sequential fallback is gone, and a
+  manual single test of a slow server now waits for its
+  real answer instead of ending at the notice.
+- "Servers tested at once" (1-10, default 5) still paces
+  the TCP and ICMP bulk tests; the Warm URL bulk test's
+  concurrency is the core's, like Hiddify, which has no
+  such setting.
+
+---
+
 ## [1.0.50] - 2026-12-25
 
 ### Fixed
