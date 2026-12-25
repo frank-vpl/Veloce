@@ -632,17 +632,24 @@ object Core {
         client: CoreClient,
         nodes: List<Node>,
         deadlineMs: Long,
+        concurrency: Int = 32,
         onResult: ((String, String) -> Unit)?,
         results: MutableMap<String, String>,
         errors: MutableMap<String, String> = mutableMapOf(),
         cancelled: () -> Boolean = { testCancelled },
     ) {
         if (nodes.isEmpty()) return
+        val limit = concurrency.coerceIn(1, 32)
         val pending = nodes.map { it.id }.toMutableSet()
+        val queued = java.util.ArrayDeque(nodes)
+        val active = mutableSetOf<String>()
+        val askStartedAtMs = mutableMapOf<String, Long>()
+        val askStartedAtNano = mutableMapOf<String, Long>()
         val rejected = java.util.concurrent.ConcurrentHashMap<String, String>()
         val firstNoticeAt = mutableMapOf<String, Long>()
-        val startedAtMs = System.currentTimeMillis()
-        val deadline = System.nanoTime() + deadlineMs * 1_000_000L
+        val batches = (nodes.size + limit - 1) / limit
+        val deadline =
+            System.nanoTime() + (deadlineMs * batches + 10_000L) * 1_000_000L
         // Separate, time-bounded unary calls; the stream is intentionally
         // long-lived. A dead RPC must not hold a worker or a subsequent run.
         val askClient = Core.client(BG_PORT, callTimeoutMs = 2_000)
@@ -675,64 +682,115 @@ object Core {
                     kotlinx.coroutines.delay(50)
                 }
             }
-            val pool = Executors.newFixedThreadPool(minOf(nodes.size, 32))
+            val pool = Executors.newFixedThreadPool(minOf(nodes.size, limit))
             try {
-                for (node in nodes) pool.execute {
-                    while (!cancelled() && System.nanoTime() < deadline) {
-                        val failure = runCatching {
-                            val call = askClient.UrlTest()
-                            call.timeout.timeout(2, TimeUnit.SECONDS)
-                            val reply = call.executeBlocking(UrlTestRequest(tag = node.id))
-                            check(reply.code == ResponseCode.OK) {
-                                reply.message.ifBlank { "url test rejected" }
+                while (!cancelled() && pending.isNotEmpty() &&
+                    System.nanoTime() < deadline
+                ) {
+                    /*
+                     * Sliding window: only the selected number of
+                     * native tests is asked at once. As soon as one
+                     * settles, the next queued server takes its slot
+                     * without waiting for the rest of the window.
+                     */
+                    while (!cancelled() && active.size < limit &&
+                        queued.isNotEmpty()
+                    ) {
+                        val node = queued.removeFirst()
+                        active += node.id
+                        askStartedAtMs[node.id] = System.currentTimeMillis()
+                        val askStarted = System.nanoTime()
+                        askStartedAtNano[node.id] = askStarted
+                        val askDeadline = askStarted + deadlineMs * 1_000_000L
+                        pool.execute {
+                            while (!cancelled() &&
+                                System.nanoTime() < askDeadline &&
+                                System.nanoTime() < deadline
+                            ) {
+                                val failure = runCatching {
+                                    val call = askClient.UrlTest()
+                                    call.timeout.timeout(2, TimeUnit.SECONDS)
+                                    val reply = call.executeBlocking(
+                                        UrlTestRequest(tag = node.id)
+                                    )
+                                    check(reply.code == ResponseCode.OK) {
+                                        reply.message.ifBlank {
+                                            "url test rejected"
+                                        }
+                                    }
+                                }.exceptionOrNull()
+                                if (failure == null) break
+                                val msg = failure.message.orEmpty()
+                                val starting =
+                                    msg.contains("service not ready", true) ||
+                                        msg.contains("refused", true) ||
+                                        msg.contains("UNAVAILABLE", true) ||
+                                        msg.contains("failed to connect", true) ||
+                                        msg.contains("timeout", true)
+                                if (!starting) {
+                                    rejected[node.id] =
+                                        msg.ifBlank { "Failed" }
+                                    break
+                                }
+                                try {
+                                    Thread.sleep(50)
+                                } catch (_: InterruptedException) {
+                                    break
+                                }
                             }
-                        }.exceptionOrNull()
-                        if (failure == null) break
-                        val msg = failure.message.orEmpty()
-                        val starting = msg.contains("service not ready", true) ||
-                            msg.contains("refused", true) || msg.contains("UNAVAILABLE", true) ||
-                            msg.contains("failed to connect", true) || msg.contains("timeout", true)
-                        if (!starting) {
-                            rejected[node.id] = msg.ifBlank { "Failed" }
-                            break
                         }
-                        try { Thread.sleep(50) } catch (_: InterruptedException) { break }
                     }
-                }
-                while (!cancelled() && pending.isNotEmpty() && System.nanoTime() < deadline) {
-                    val message = kotlinx.coroutines.withTimeoutOrNull(100) { inbox.receive() }
+                    val message =
+                        kotlinx.coroutines.withTimeoutOrNull(100) {
+                            inbox.receive()
+                        }
                     if (cancelled()) break
                     if (message != null)
                         for (item in message.items.flatMap { it.items }) {
-                            if (item.tag !in pending || item.is_group) continue
+                            if (item.tag !in active || item.is_group) continue
                             val stamp = item.url_test_time ?: continue
-                            val testedAt = stamp.epochSecond * 1000L + stamp.nano / 1_000_000L
-                            // Do not mistake a cached/previous tap for a new result.
-                            if (testedAt < startedAtMs) continue
+                            val testedAt =
+                                stamp.epochSecond * 1000L +
+                                    stamp.nano / 1_000_000L
+                            // Do not mistake a cached/previous tap, or a
+                            // monitoring result from before this server's
+                            // slot opened, for its new result.
+                            val askedAt = askStartedAtMs[item.tag] ?: continue
+                            if (testedAt < askedAt - 250L) continue
                             val d = item.url_test_delay
                             if (d in 1..65534) {
                                 pending.remove(item.tag)
+                                active.remove(item.tag)
                                 errors.remove(item.tag)
                                 val json = delayJson(d)
                                 results[item.tag] = json
                                 onResult?.invoke(item.tag, json)
                             } else if (d >= 65535 || d < 0) {
-                                // The native 4-second notice may still turn into
-                                // a successful test. Keep it pending until settled.
+                                // The native 4-second notice may still turn
+                                // into a successful test. Keep it pending
+                                // until settled.
                                 if (item.tag !in firstNoticeAt)
-                                    firstNoticeAt[item.tag] = System.nanoTime()
-                                if (item.error.isNotBlank()) errors[item.tag] = item.error
+                                    firstNoticeAt[item.tag] =
+                                        System.nanoTime()
+                                if (item.error.isNotBlank())
+                                    errors[item.tag] = item.error
                             }
                         }
                     val now = System.nanoTime()
-                    val settled = pending.filter {
-                        rejected.containsKey(it) || (firstNoticeAt[it]?.let { t ->
-                            now - t > 6_500_000_000L
-                        } == true)
+                    val settled = active.filter { id ->
+                        rejected.containsKey(id) ||
+                            (firstNoticeAt[id]?.let { t ->
+                                now - t > 6_500_000_000L
+                            } == true) ||
+                            (askStartedAtNano[id]?.let { t ->
+                                now - t > deadlineMs * 1_000_000L
+                            } == true)
                     }
                     for (id in settled) {
                         pending.remove(id)
-                        val json = reasonJson(rejected[id] ?: errors[id] ?: "Failed")
+                        active.remove(id)
+                        val json =
+                            reasonJson(rejected[id] ?: errors[id] ?: "Failed")
                         results[id] = json
                         onResult?.invoke(id, json)
                     }
@@ -1488,6 +1546,7 @@ object Core {
                     collectFireAll(
                         client(BG_PORT), nodes,
                         (p.probeTimeout.coerceIn(1, 30) + 12) * 1000L,
+                        p.delayConcurrency,
                         { id, json -> if (!cancelled()) onResult?.invoke(id, json) },
                         results, errors, cancelled = { cancelled() || cancellation.isCancelled() },
                     )
@@ -1526,7 +1585,7 @@ object Core {
                         }.getOrDefault(false)
                         if (canBind && verifiedProbeRoutes(c, sources, port)) {
                             ParallelDelayRunner.run<Node, String>(
-                                nodes, cancellation,
+                                nodes, cancellation, p.delayConcurrency,
                                 { node ->
                                     try {
                                         delayJson(
@@ -1552,6 +1611,7 @@ object Core {
                             collectFireAll(
                                 client(BG_PORT), nodes,
                                 (p.probeTimeout.coerceIn(1, 30) + 12) * 1000L,
+                                p.delayConcurrency,
                                 { id, json -> if (!cancelled()) onResult?.invoke(id, json) },
                                 results, errors, cancelled = { cancelled() || cancellation.isCancelled() },
                             )
@@ -1649,7 +1709,9 @@ object Core {
         if (nodes.isEmpty()) return emptyMap()
         synchronized(testLock) {
             testCancelled = false
-            val pool = Executors.newCachedThreadPool()
+            val pool = Executors.newFixedThreadPool(
+                minOf(nodes.size, p.delayConcurrency.coerceIn(1, 32))
+            )
             try {
                 val futures =
                     nodes.map { node ->

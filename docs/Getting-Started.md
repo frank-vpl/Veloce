@@ -107,10 +107,14 @@ to add, edit or refresh servers. See
    same connection and only the second one is reported, so the
    number is one round trip through the server, not the whole
    cold connect. Settings → Real Delay can switch to Cold, or to
-   TCP/ICMP tests. A bulk test starts every server one after
-   another without waiting for an answer, and each result
-   appears as it lands. Home shows no ping; delay results live in the
-   server list.
+   TCP/ICMP tests. A bulk test runs the selected number of
+   servers at once (Settings → Real Delay → "Servers tested
+   at once", 1–32, default 32): each finished test
+   immediately frees its slot for the next queued server,
+   slow servers do not hold back fast ones, and each result
+   appears as it lands. On Home, a connected config with a
+   delay test shows its ping under the power button and
+   tapping it re-tests that config.
    WireGuard, OpenConnect, OpenVPN, IKEv2, SSTP, MASQUE,
    Tailscale, AmneziaWG, WARP, Tunnel and Tor profiles have no ping/Test and are skipped.
 2. Tap the power button on the home screen.

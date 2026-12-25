@@ -223,6 +223,8 @@ data class Policy(
      */
     val warmDelay: Boolean = true,
     val probeTimeout: Int = 8,
+    /** Bulk delay-test concurrency, selectable from 1 to 32. */
+    val delayConcurrency: Int = 32,
     val testType: String = "url",
     val autoUpdate: Boolean = false,
     val shareLan: Boolean = false,
@@ -281,6 +283,7 @@ data class Policy(
             .put("WarmDelay", warmDelay)
             .put("WarmDelayV2", true)
             .put("ProbeTimeout", probeTimeout)
+            .put("DelayConcurrencyV2", delayConcurrency.coerceIn(1, 32))
             .put("TestType", testType)
             .put("autoUpdate", autoUpdate)
             .put("ShareLAN", shareLan)
@@ -422,6 +425,7 @@ data class Policy(
                 if (j.has("WarmDelayV2")) j.optBoolean("WarmDelay", true)
                 else true,
                 j.optInt("ProbeTimeout", 8),
+                j.optInt("DelayConcurrencyV2", 32).coerceIn(1, 32),
                 j.optString("TestType", "url"),
                 j.optBoolean("autoUpdate", false),
                 j.optBoolean("ShareLAN", false),

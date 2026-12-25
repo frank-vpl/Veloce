@@ -49,6 +49,35 @@ public final class ParallelDelayRunnerCheck {
             ", slow first server did not block later results");
     }
 
+    public static void selectedConcurrencyLimit() throws Exception {
+        List<Integer> items = new ArrayList<>();
+        for (int i = 0; i < 20; i++) items.add(i);
+        List<Integer> results = Collections.synchronizedList(new ArrayList<>());
+        AtomicInteger active = new AtomicInteger(), peak = new AtomicInteger();
+        CountDownLatch fastReported = new CountDownLatch(1);
+        ParallelDelayRunner.run(items, new ParallelDelayRunner.Cancellation(), 5, item -> {
+            int running = active.incrementAndGet();
+            peak.accumulateAndGet(running, Math::max);
+            try {
+                if (item == 0) check(fastReported.await(3, TimeUnit.SECONDS),
+                    "a later result was blocked behind the first");
+                else Thread.sleep(30L);
+                return item;
+            } finally { active.decrementAndGet(); }
+        }, (item, value) -> {
+            check(item.equals(value), "result assigned to the wrong server");
+            results.add(item);
+            if (item != 0) fastReported.countDown();
+        });
+        check(results.size() == 20 && new HashSet<>(results).size() == 20,
+            "some results were missing or duplicated");
+        check(results.get(0) != 0, "slow first server prevented progressive reporting");
+        check(peak.get() > 1 && peak.get() <= 5,
+            "selected concurrency was not honored, peak " + peak.get());
+        System.out.println("PASS: selected concurrency 5 honored, peak " + peak.get() +
+            ", queued probes refilled as slots freed");
+    }
+
     public static void cancellationClosesSocket() throws Exception {
         ParallelDelayRunner.Cancellation cancel = new ParallelDelayRunner.Cancellation();
         CountDownLatch reading = new CountDownLatch(1);
@@ -118,6 +147,7 @@ public final class ParallelDelayRunnerCheck {
 
     public static void main(String[] args) throws Exception {
         completionOrderAndLimit();
+        selectedConcurrencyLimit();
         cancellationClosesSocket();
         loopbackRoutesAreDistinct();
     }

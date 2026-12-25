@@ -6,6 +6,9 @@ class ParallelDelayRunnerTest {
     @Test fun fortySevenServersCompleteIndependently() =
         ParallelDelayRunnerCheck.completionOrderAndLimit()
 
+    @Test fun selectedConcurrencyIsHonored() =
+        ParallelDelayRunnerCheck.selectedConcurrencyLimit()
+
     @Test fun stopClosesActiveSocketAndAllowsRestart() =
         ParallelDelayRunnerCheck.cancellationClosesSocket()
 

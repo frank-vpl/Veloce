@@ -734,6 +734,74 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
                     }
                 }
             }
+            Label(tr(LocalLang.current, "Servers tested at once · 1–32"))
+            /*
+             * Concurrency select box (1-32, default 32), like
+             * timeout and language: choosing a lower number
+             * limits how many bulk delay tests run at once,
+             * and each finished test immediately frees its
+             * slot for the next queued server.
+             */
+            run {
+                var concurrencyOpen by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(
+                        onClick = { concurrencyOpen = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(15.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                d.delayConcurrency.coerceIn(1, 32).toString(),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                fontSize = 14.sp,
+                                color = Ice,
+                            )
+                            Icon(Icons.Outlined.ArrowDropDown, null)
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = concurrencyOpen,
+                        onDismissRequest = { concurrencyOpen = false },
+                    ) {
+                        (1..32).forEach { count ->
+                            DropdownMenuItem(
+                                text = {
+                                    Row(
+                                        verticalAlignment =
+                                            Alignment.CenterVertically,
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            count.toString(),
+                                            color =
+                                                if (count == d.delayConcurrency)
+                                                    tint
+                                                else Ice,
+                                        )
+                                        if (count == d.delayConcurrency)
+                                            Icon(
+                                                Icons.Outlined.Check,
+                                                null,
+                                                tint = tint,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                    }
+                                },
+                                onClick = {
+                                    concurrencyOpen = false
+                                    d = d.copy(delayConcurrency = count)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
             Choices(listOf("Cold", "Warm"), if (d.warmDelay) 1 else 0) {
                 d = d.copy(warmDelay = it == 1)
             }

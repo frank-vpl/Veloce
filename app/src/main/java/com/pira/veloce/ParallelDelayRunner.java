@@ -64,8 +64,19 @@ public final class ParallelDelayRunner {
     /** At most 32 probes at once; a completed slot immediately starts the next queued probe. */
     public static <T, R> void run(List<T> items, Cancellation cancellation,
                                  Probe<T, R> probe, Report<T, R> report) throws Exception {
+        run(items, cancellation, MAX_CONCURRENT, probe, report);
+    }
+
+    /**
+     * At most {@code concurrency} probes at once (clamped to 1-32);
+     * a completed slot immediately starts the next queued probe, so
+     * slow servers never hold back the fast ones behind them.
+     */
+    public static <T, R> void run(List<T> items, Cancellation cancellation, int concurrency,
+                                 Probe<T, R> probe, Report<T, R> report) throws Exception {
         if (items.isEmpty() || cancellation.isCancelled()) return;
-        ExecutorService pool = Executors.newFixedThreadPool(Math.min(items.size(), MAX_CONCURRENT),
+        int limit = Math.max(1, Math.min(MAX_CONCURRENT, concurrency));
+        ExecutorService pool = Executors.newFixedThreadPool(Math.min(items.size(), limit),
             task -> {
                 Thread thread = new Thread(task, "veloce-delay");
                 thread.setDaemon(true);

@@ -16,6 +16,22 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.58] - 2026-12-25
+
+### Added
+- **"Servers tested at once" is back as a select box**
+  (Settings → Real Delay, 1–32, default 32), like the
+  timeout and language select boxes. The selected number
+  limits how many bulk delay tests run at once —
+  disconnected source-routed URL probes, connected Warm
+  native tests, and TCP/ICMP bulk tests — and each
+  finished test immediately frees its slot for the next
+  queued server, so slow servers still do not hold back
+  fast ones and results still appear as they land.
+  Manual single tests and the Home ping stay immediate.
+
+---
+
 ## [1.0.57] - 2026-12-25
 
 ### Added
