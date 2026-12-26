@@ -205,12 +205,16 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP توکن سابسکریپشنت را افشا می‌کند و به دیگران اجازه می‌دهد این فهرست را در مسیر تغییر دهند. به‌روزرسانی‌ها هم با HTTP انجام می‌شوند.",
                 "Allow HTTP for this subscription" to "اجازه HTTP برای این سابسکریپشن",
+                "AmneziaWG configuration detected" to
+                    "پیکربندی AmneziaWG شناسایی شد",
                 "WireGuard configuration detected" to
                     "پیکربندی WireGuard شناسایی شد",
+                "AmneziaWG server imported" to
+                    "سرور AmneziaWG وارد شد",
                 "WireGuard server imported" to
                     "سرور WireGuard وارد شد",
-                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
-                    "پیکربندی WireGuard نامعتبر است. PrivateKey، Address، PublicKey و Endpoint را بررسی کن.",
+                "Invalid WireGuard/AmneziaWG configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "پیکربندی WireGuard/AmneziaWG نامعتبر است. PrivateKey، Address، PublicKey و Endpoint را بررسی کن.",
                 "WireGuard shell hooks (PreUp/PostUp) are not supported." to
                     "هوک‌های شل WireGuard ‏(PreUp/PostUp) پشتیبانی نمی‌شوند.",
                 "Importing…" to "در حال وارد کردن…",
@@ -506,7 +510,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "ترافیک IPv6 را وقتی سرور پشتیبانی می‌کند از تونل عبور بده",
                 "Hiddify (x-ray, sing-box) core " to "هسته Hiddify (x-ray, sing-box) ",
-                "Embedded VPN core" to "هسته داخلی VPN",
+                "Embedded VPN core · Cloudflare WARP" to "هسته داخلی VPN · Cloudflare WARP",
                 "Only " to "فقط ",
                 " excluded" to " حذف‌شده",
                 "All apps" to "همه برنامه‌ها",
@@ -985,12 +989,16 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "يُعرّض HTTP رمز اشتراكك للانكشاف ويسمح للآخرين بتغيير هذه القائمة أثناء النقل. ستستخدم التحديثات HTTP أيضًا.",
                 "Allow HTTP for this subscription" to "السماح بـ HTTP لهذا الاشتراك",
+                "AmneziaWG configuration detected" to
+                    "تم التعرف على إعداد AmneziaWG",
                 "WireGuard configuration detected" to
                     "تم التعرف على إعداد WireGuard",
+                "AmneziaWG server imported" to
+                    "تم استيراد خادم AmneziaWG",
                 "WireGuard server imported" to
                     "تم استيراد خادم WireGuard",
-                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
-                    "إعداد WireGuard غير صالح. تحقق من PrivateKey وAddress وPublicKey وEndpoint.",
+                "Invalid WireGuard/AmneziaWG configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "إعداد WireGuard/AmneziaWG غير صالح. تحقق من PrivateKey وAddress وPublicKey وEndpoint.",
                 "WireGuard shell hooks (PreUp/PostUp) are not supported." to
                     "خطافات شل WireGuard ‏(PreUp/PostUp) غير مدعومة.",
                 "Importing…" to "جارٍ الاستيراد…",
@@ -1285,7 +1293,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "مرّر حركة IPv6 عبر النفق عندما يدعمها الخادم",
                 "Hiddify (x-ray, sing-box) core " to "نواة Hiddify (x-ray, sing-box) ",
-                "Embedded VPN core" to "نواة VPN المضمنة",
+                "Embedded VPN core · Cloudflare WARP" to "نواة VPN المضمنة · Cloudflare WARP",
                 "Only " to "فقط ",
                 " excluded" to " مستبعد",
                 "All apps" to "كل التطبيقات",
@@ -1762,12 +1770,16 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP 会暴露你的订阅令牌，并让他人在传输中更改此列表。刷新也会使用 HTTP。",
                 "Allow HTTP for this subscription" to "允许此订阅使用 HTTP",
+                "AmneziaWG configuration detected" to
+                    "已识别 AmneziaWG 配置",
                 "WireGuard configuration detected" to
                     "已识别 WireGuard 配置",
+                "AmneziaWG server imported" to
+                    "AmneziaWG 服务器已导入",
                 "WireGuard server imported" to
                     "WireGuard 服务器已导入",
-                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
-                    "WireGuard 配置无效。请检查 PrivateKey、Address、PublicKey 和 Endpoint。",
+                "Invalid WireGuard/AmneziaWG configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "WireGuard/AmneziaWG 配置无效。请检查 PrivateKey、Address、PublicKey 和 Endpoint。",
                 "WireGuard shell hooks (PreUp/PostUp) are not supported." to
                     "不支持 WireGuard shell 钩子（PreUp/PostUp）。",
                 "Importing…" to "正在导入…",
@@ -2056,7 +2068,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "当服务器支持时，通过隧道传输 IPv6 流量",
                 "Hiddify (x-ray, sing-box) core " to "Hiddify (x-ray, sing-box) 核心 ",
-                "Embedded VPN core" to "内置 VPN 核心",
+                "Embedded VPN core · Cloudflare WARP" to "内置 VPN 核心 · Cloudflare WARP",
                 "Only " to "仅 ",
                 " excluded" to " 个已排除",
                 "All apps" to "所有应用",
@@ -2526,12 +2538,16 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP раскрывает токен вашей подписки и позволяет другим изменять этот список при передаче. Обновления также будут использовать HTTP.",
                 "Allow HTTP for this subscription" to "Разрешить HTTP для этой подписки",
+                "AmneziaWG configuration detected" to
+                    "Конфигурация AmneziaWG распознана",
                 "WireGuard configuration detected" to
                     "Конфигурация WireGuard распознана",
+                "AmneziaWG server imported" to
+                    "Сервер AmneziaWG импортирован",
                 "WireGuard server imported" to
                     "Сервер WireGuard импортирован",
-                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
-                    "Недопустимая конфигурация WireGuard. Проверьте PrivateKey, Address, PublicKey и Endpoint.",
+                "Invalid WireGuard/AmneziaWG configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "Недопустимая конфигурация WireGuard/AmneziaWG. Проверьте PrivateKey, Address, PublicKey и Endpoint.",
                 "WireGuard shell hooks (PreUp/PostUp) are not supported." to
                     "Shell-хуки WireGuard (PreUp/PostUp) не поддерживаются.",
                 "Importing…" to "Импорт…",
@@ -2828,7 +2844,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "Направлять трафик IPv6 через туннель, если сервер его поддерживает",
                 "Hiddify (x-ray, sing-box) core " to "Ядро Hiddify (x-ray, sing-box) ",
-                "Embedded VPN core" to "Встроенное ядро VPN",
+                "Embedded VPN core · Cloudflare WARP" to "Встроенное ядро VPN · Cloudflare WARP",
                 "Only " to "Только ",
                 " excluded" to " исключено",
                 "All apps" to "Все приложения",
@@ -3308,12 +3324,16 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP legt dein Abonnement-Token offen und erlaubt anderen, diese Liste unterwegs zu ändern. Aktualisierungen nutzen dann ebenfalls HTTP.",
                 "Allow HTTP for this subscription" to "HTTP für dieses Abonnement erlauben",
+                "AmneziaWG configuration detected" to
+                    "AmneziaWG-Konfiguration erkannt",
                 "WireGuard configuration detected" to
                     "WireGuard-Konfiguration erkannt",
+                "AmneziaWG server imported" to
+                    "AmneziaWG-Server importiert",
                 "WireGuard server imported" to
                     "WireGuard-Server importiert",
-                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
-                    "Ungültige WireGuard-Konfiguration. PrivateKey, Address, PublicKey und Endpoint prüfen.",
+                "Invalid WireGuard/AmneziaWG configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "Ungültige WireGuard/AmneziaWG-Konfiguration. PrivateKey, Address, PublicKey und Endpoint prüfen.",
                 "WireGuard shell hooks (PreUp/PostUp) are not supported." to
                     "WireGuard-Shell-Hooks (PreUp/PostUp) werden nicht unterstützt.",
                 "Importing…" to "Importiere…",
@@ -3612,7 +3632,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "IPv6-Verkehr durch den Tunnel leiten, wenn der Server ihn unterstützt",
                 "Hiddify (x-ray, sing-box) core " to "Hiddify (x-ray, sing-box)-Kern ",
-                "Embedded VPN core" to "Eingebetteter VPN-Kern",
+                "Embedded VPN core · Cloudflare WARP" to "Eingebetteter VPN-Kern · Cloudflare WARP",
                 "Only " to "Nur ",
                 " excluded" to " ausgeschlossen",
                 "All apps" to "Alle Apps",
@@ -4093,12 +4113,16 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "HTTP exposes your subscription token and lets others change this list in transit. Refreshes will also use HTTP." to
                     "HTTP, abonelik belirtecini açığa çıkarır ve başkalarının bu listeyi aktarım sırasında değiştirmesine izin verir. Yenilemeler de HTTP kullanır.",
                 "Allow HTTP for this subscription" to "Bu abonelik için HTTP'ye izin ver",
+                "AmneziaWG configuration detected" to
+                    "AmneziaWG yapılandırması algılandı",
                 "WireGuard configuration detected" to
                     "WireGuard yapılandırması algılandı",
+                "AmneziaWG server imported" to
+                    "AmneziaWG sunucusu içe aktarıldı",
                 "WireGuard server imported" to
                     "WireGuard sunucusu içe aktarıldı",
-                "Invalid WireGuard configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
-                    "Geçersiz WireGuard yapılandırması. PrivateKey, Address, PublicKey ve Endpoint'i kontrol et.",
+                "Invalid WireGuard/AmneziaWG configuration. Check PrivateKey, Address, PublicKey and Endpoint." to
+                    "Geçersiz WireGuard/AmneziaWG yapılandırması. PrivateKey, Address, PublicKey ve Endpoint'i kontrol et.",
                 "WireGuard shell hooks (PreUp/PostUp) are not supported." to
                     "WireGuard kabuk kancaları (PreUp/PostUp) desteklenmiyor.",
                 "Importing…" to "İçe aktarılıyor…",
@@ -4395,7 +4419,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Route IPv6 traffic through the tunnel when the server supports it" to
                     "Sunucu desteklediğinde IPv6 trafiğini tünelden geçir",
                 "Hiddify (x-ray, sing-box) core " to "Hiddify (x-ray, sing-box) çekirdeği ",
-                "Embedded VPN core" to "Gömülü VPN çekirdeği",
+                "Embedded VPN core · Cloudflare WARP" to "Gömülü VPN çekirdeği · Cloudflare WARP",
                 "Only " to "Yalnızca ",
                 " excluded" to " hariç tutuldu",
                 "All apps" to "Tüm uygulamalar",

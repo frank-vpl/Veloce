@@ -673,6 +673,7 @@ object VpnProfiles {
     /** Translated label key for a detected format, or null. */
     fun detectedLabel(text: String): String? =
         when {
+            WireGuardConf.isAmneziaWG(text) -> "AmneziaWG configuration detected"
             WireGuardConf.isWireGuard(text) -> "WireGuard configuration detected"
             isOpenVpn(text) -> "OpenVPN profile detected"
             isStrongSwan(text) -> "IKEv2 profile detected"

@@ -48,7 +48,7 @@ Veloce 是一款原生 Android VPN 客户端，使用 Kotlin 和 Jetpack Compose
 - **自定义路由规则** — 路由 → 自定义路由规则：按域名后缀/关键词、IP/CIDR、端口或范围、Android 包名和进程名（如支持）自定规则，分别路由到代理、直连或阻止，可排序（第一个匹配生效）并启用/禁用，在区域路由之前应用
 - **LAN / Wi-Fi 共享** — 路由 → LAN 共享：将代理共享给其他设备，可选混合 SOCKS5+HTTP、仅 SOCKS5 或仅 HTTP，自定义端口，绑定所有接口或仅 LAN 地址，可选用户名/密码认证，显示 LAN IP 并提供二维码配置其他设备；用共享开关启停（连接时运行）
 - **Clash YAML 导入** — 在文本或文件选项卡粘贴或打开 Clash/Clash.Meta 配置，其 `proxies` 条目会自动转换（常见代理类型及其 TLS/传输选项）；Clash 专属规则、代理组和提供者不会导入——请改用 Veloce 自定义路由规则和订阅；需要精确保留选项时请用原生 sing-box JSON
-- **一个文件选项卡搞定一切** — WireGuard `.conf`、OpenVPN `.ovpn`、`.txt`、`.json`、Clash `.yaml`/`.yml`、Base64、分享链接、SIP008 和 VPN 配置文件都会按内容自动识别
+- **一个文件选项卡搞定一切** — WireGuard/AmneziaWG `.conf`、OpenVPN `.ovpn`、`.txt`、`.json`、Clash `.yaml`/`.yml`、Base64、分享链接、SIP008 和 VPN 配置文件都会按内容自动识别
 - **订阅和分享链接** — 通过 URL 或链接导入配置
 - **主页出口位置** — 连接时，所选服务器卡片显示出口旗帜和城市/国家，通过隧道从 ipwho.is 查询，失败时回退到 freeipapi.com；找到后会在整个连接期间保持不变——切换标签页或应用不会重新查询，断开连接或切换服务器时会清除
 - **真实延迟测试** — 默认与 Hiddify 相同的统一延迟：请求通过每个服务器在同一连接上运行两次，只报告第二次（设置中可切换 Cold 模式及 URL/TCP/ICMP 测试）（WireGuard、OpenConnect、OpenVPN、IKEv2、SSTP、MASQUE、Tailscale 和 Tor 配置在任何模式下都没有 Ping/测试；Psiphon 始终使用 URL 测试）；批量测试按所选数量同时并行测试服务器（Settings → Real Delay → “Servers tested at once”，1–32，默认 32；每个完成的测试会立即把位置让给队列中的下一台服务器），快速服务器不会被慢速服务器拖住，结果一到就显示；主页会在电源按钮下显示已连接配置的延迟，点按即可重新测试该配置

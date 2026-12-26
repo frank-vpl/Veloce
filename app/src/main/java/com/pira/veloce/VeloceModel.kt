@@ -416,6 +416,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
         val data = JSONObject(Core.parseFeed(app, text, name))
         val nodes = data.getJSONArray("Nodes").objects().map { Node.read(it) }
         check(nodes.isNotEmpty())
+        if (data.optBoolean("AmneziaWG")) return nodes to "AmneziaWG server imported"
         if (data.optBoolean("WireGuard")) return nodes to "WireGuard server imported"
         if (data.optBoolean("Aether")) return nodes to "Aether profile imported"
         val vpnKind = data.optString("VpnKind")

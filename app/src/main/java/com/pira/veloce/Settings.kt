@@ -1013,7 +1013,8 @@ fun Settings(ui: ScreenState, vm: VeloceModel) {
             TwoLines(
                 "Aether Core " + Aether.VERSION,
                 when {
-                    Aether.available(context) -> tr(LocalLang.current, "Embedded VPN core")
+                    Aether.available(context) ->
+                        tr(LocalLang.current, "Embedded VPN core · Cloudflare WARP")
                     !Aether.cpuSupported() ->
                         tr(
                             LocalLang.current,

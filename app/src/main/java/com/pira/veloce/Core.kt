@@ -294,6 +294,7 @@ object Core {
                 .toString()
         }
         val wireGuard = WireGuardConf.isWireGuard(text)
+        val amnezia = wireGuard && WireGuardConf.isAmneziaWG(text)
         /**
          * OpenVPN .ovpn, strongSwan .sswan, Apple .mobileconfig and
          * AnyConnect XML profiles are converted locally to sing-box
@@ -338,7 +339,8 @@ object Core {
         collect("endpoints", true)
         check(nodes.isNotEmpty()) { "no compatible servers" }
         return JSONObject()
-            .put("WireGuard", wireGuard)
+            .put("WireGuard", wireGuard && !amnezia)
+            .put("AmneziaWG", amnezia)
             .put(
                 "VpnKind",
                 if (vpnConfig != null)

@@ -16,6 +16,27 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.59] - 2026-12-26
+
+### Fixed
+- **AmneziaWG `.conf` files import as AmneziaWG**: a WireGuard
+  `.conf` carrying AmneziaWG keys (Jc/Jmin/Jmax, S1-S4, H1-H4 as
+  values or ranges, I1-I5, HeaderProtectionKey in base64 or hex,
+  ContentPaddingAddition, the 3.0 timers and the 3.1
+  RandomTrailers/DisableCookies switches, in `[Interface]` or the
+  3.x `[Device]` section) now becomes an `awg` endpoint with every
+  obfuscation value kept, instead of silently dropping them and
+  importing as plain WireGuard. Plain WireGuard files are
+  unchanged. The same parser serves File, Text and QR import, and
+  a `# Name = ...` comment names the server when the file has no
+  name. A PersistentKeepalive range uses its lower bound.
+
+### Changed
+- Settings → Core versions: the Aether Core subtitle now says
+  **Embedded VPN core · Cloudflare WARP** in all six languages.
+
+---
+
 ## [1.0.58] - 2026-12-25
 
 ### Added

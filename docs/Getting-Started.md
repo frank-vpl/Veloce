@@ -40,7 +40,9 @@ Veloce does not provide servers; bring your own from a provider you trust.
   running inside the Hiddify (x-ray, sing-box) core. An `.ovpn` file, a
   strongSwan `.sswan` profile, an Apple `.mobileconfig` or an AnyConnect
   XML profile imports directly from the **File** tab — formats are
-  detected by content, so the same tab also takes WireGuard `.conf`,
+  detected by content, so the same tab also takes WireGuard/AmneziaWG
+  `.conf` (an AmneziaWG file keeps its Jc/S1/H1/I1 and 3.1 obfuscation
+  values and imports as AmneziaWG; a plain file stays WireGuard),
   `.txt`, `.json`, Clash YAML, Base64 and share links.
 - **Local subscription** — a named group with no URL. Create one under
   **Servers → Sources → New subscription → Local** (or pick
