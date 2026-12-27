@@ -108,6 +108,39 @@ class ServerNamesTest {
     }
 
     @Test
+    fun editFormStartsWithConfigNameNotSubscriptionName() {
+        // Regression: an Aether config named by the user inside a
+        // local subscription opened its edit form with the group's
+        // name in the Name field, and saving renamed the config.
+        val aether = node("a1", "My Aether")
+        val local =
+            Source(
+                "local",
+                "My Group",
+                "",
+                1L,
+                listOf(aether, node("v1", "Other")),
+                local = true,
+            )
+        assertEquals("My Aether", configEditName(aether, local))
+        // Legacy single-config source opened without its node: the
+        // config's own name still wins over the source name.
+        val solo = Source("solo", "Group Name", "", 1L, listOf(aether))
+        assertEquals("My Aether", configEditName(null, solo))
+        // Adding a brand-new config starts empty.
+        assertEquals("", configEditName(null, null))
+        // Saving an edit inside a local subscription keeps the
+        // group name, the config id and the selection.
+        val profile = Profile(listOf(local), selected = "a1")
+        val edited = aether.copy(name = "Renamed")
+        val next = profile.replacingNode(local, aether, edited)
+        assertEquals("My Group", next.sources.single().name)
+        assertEquals(listOf("a1", "v1"), next.sources.single().nodes.map { it.id })
+        assertEquals("Renamed", next.sources.single().nodes.first().name)
+        assertEquals("a1", next.selected)
+    }
+
+    @Test
     fun serversOpenOnSelectedConfigsSubscription() {
         val remote =
             Source("remote", "Remote", "https://example.com/sub", 1L, listOf(node("a", "A")))

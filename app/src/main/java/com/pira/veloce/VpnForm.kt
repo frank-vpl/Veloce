@@ -592,7 +592,7 @@ fun VpnDialog(
     vm: VeloceModel,
     dismiss: () -> Unit,
 ) {
-    var name by remember(source.id, node.id) { mutableStateOf(node.name) }
+    var name by remember(source.id, node.id) { mutableStateOf(configEditName(node, source)) }
     var settings by remember(source.id, node.id) {
         mutableStateOf(VpnProfiles.settingsOf(node))
     }

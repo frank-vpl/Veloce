@@ -56,6 +56,16 @@ internal fun cleanNodeNames(nodes: List<Node>): List<Node> {
     }
 }
 
+/**
+ * The name an edit form starts with: always the config's own saved
+ * name, never the subscription/local-group name that holds it.
+ * The source is only a fallback for a legacy single-config source
+ * opened without its node, and even then its first config's name
+ * wins; opening an edit form must not rename anything by itself.
+ */
+internal fun configEditName(node: Node?, source: Source?): String =
+    node?.name ?: source?.nodes?.firstOrNull()?.name ?: ""
+
 /** One server/config entry inside a subscription. */
 data class Node(
     val id: String,

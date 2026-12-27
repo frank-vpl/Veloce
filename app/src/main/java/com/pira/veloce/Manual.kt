@@ -501,7 +501,9 @@ fun ManualDialog(
             }
         )
     }
-    var title by remember { mutableStateOf(previousNode?.name ?: previous?.name.orEmpty()) }
+    var title by remember(previous?.id, previousNode?.id) {
+        mutableStateOf(configEditName(previousNode, previous))
+    }
     var data by remember { mutableStateOf(original ?: JSONObject()) }
     var raw by remember { mutableStateOf(data.toString(2)) }
     var code by remember { mutableStateOf(kind == "config") }

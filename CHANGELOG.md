@@ -14,6 +14,20 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.70] - 2026-12-28
+
+### Fixed
+- **Edit form keeps the config's own name**: opening the pencil
+  edit of an Aether profile that lives in a subscription or local
+  group filled the Name field with the subscription/group name
+  instead of the config's saved name, so saving renamed the
+  config. Every edit form (Aether, Psiphon, Tor, VPN and the
+  manual form for all protocols/endpoints and imported configs)
+  now starts from the config's own name; the id, selection and
+  subscription assignment are preserved, and a local
+  subscription keeps its own name when one of its configs is
+  edited.
+
 ## [1.0.69] - 2026-12-28
 
 ### Fixed

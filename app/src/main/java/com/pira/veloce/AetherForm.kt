@@ -449,7 +449,7 @@ fun AetherDialog(
     dismiss: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    var name by remember(source.id, node.id) { mutableStateOf(source.name) }
+    var name by remember(source.id, node.id) { mutableStateOf(configEditName(node, source)) }
     var settings by remember(source.id, node.id) { mutableStateOf(Aether.settingsOf(node)) }
     var error by remember { mutableStateOf("") }
     val unavailable = remember { Aether.unavailableReason(ctx) }
