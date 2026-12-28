@@ -14,6 +14,15 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.71] - 2026-12-29
+
+### Added
+- **Compact 1×1 home-screen widget**: a second Veloce widget
+  with only the power button and no status or server text. It
+  follows the same connect/disconnect rule as the existing
+  widget and Quick Settings tile, including opening Veloce when
+  a permission, credential or warning screen has to come first.
+
 ## [1.0.70] - 2026-12-28
 
 ### Fixed

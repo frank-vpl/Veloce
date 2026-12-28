@@ -70,5 +70,15 @@
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/widget_veloce_info"/>
         </receiver>
+        <!-- Compact 1x1 home-screen widget: power button only. -->
+        <receiver android:name=".VeloceToggleWidget" android:exported="false"
+            android:label="@string/widget_toggle_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="com.pira.veloce.WIDGET_TOGGLE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_veloce_toggle_info"/>
+        </receiver>
     </application>
 </manifest>
