@@ -61,8 +61,30 @@ fun Home(
         while (active) {
             duration = (SystemClock.elapsedRealtime() - session.started) / 1000L
             val uid = Process.myUid()
-            down = delta(TrafficStats.getUidRxBytes(uid), session.rx)
-            up = delta(TrafficStats.getUidTxBytes(uid), session.tx)
+            // UID counters include the 127.0.0.1 hop(s) between
+            // sing-box and child cores (Psiphon/Aether/Tor), which
+            // would count downloads as Sent and uploads as Received.
+            // Subtracting the loopback interface delta leaves the
+            // traffic that actually left/entered the device. The
+            // loopback counter is device-wide, so unrelated local
+            // traffic can briefly undercount; keep the display
+            // monotonic instead of letting it run backwards.
+            val nextDown =
+                sessionDelta(
+                    TrafficStats.getUidRxBytes(uid),
+                    session.rx,
+                    TrafficStats.getRxBytes("lo"),
+                    session.loRx,
+                )
+            if (nextDown >= 0) down = max(down, nextDown)
+            val nextUp =
+                sessionDelta(
+                    TrafficStats.getUidTxBytes(uid),
+                    session.tx,
+                    TrafficStats.getTxBytes("lo"),
+                    session.loTx,
+                )
+            if (nextUp >= 0) up = max(up, nextUp)
             delay(1000)
         }
     }
@@ -653,6 +675,34 @@ fun clock(s: Long) = String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s / 6
 
 /** Counter increase since [before], or -1 when unknown. */
 fun delta(now: Long, before: Long) = if (now < 0 || before < 0) -1L else max(0L, now - before)
+
+/**
+ * Session traffic in one direction, corrected for loopback hops.
+ *
+ * Android UID counters count every interface. When sing-box dials a
+ * child core (Psiphon/Aether/Tor) over 127.0.0.1, each downloaded
+ * byte is received from the network, sent over loopback to sing-box
+ * and received again, so the raw UID totals inflate both directions
+ * and cross-count them. The loopback interface delta contains
+ * exactly those local copies (one per hop, in both directions), so
+ * UID delta minus loopback delta is the off-device traffic for any
+ * number of hops, and is unchanged for direct profiles with no
+ * local hop.
+ *
+ * Falls back to the raw UID delta when the loopback counter is
+ * unsupported (-1 at baseline or now). Returns -1 when the UID
+ * counter is unknown/reset or the loopback counter reset, so the
+ * caller keeps the last known total instead of jumping. Clamps at
+ * zero when unrelated device-wide loopback traffic exceeds this
+ * session's UID delta.
+ */
+fun sessionDelta(uidNow: Long, uidBefore: Long, loNow: Long, loBefore: Long): Long {
+    if (uidNow < 0 || uidBefore < 0 || uidNow < uidBefore) return -1L
+    val uidDelta = uidNow - uidBefore
+    if (loNow < 0 || loBefore < 0) return uidDelta
+    if (loNow < loBefore) return -1L
+    return max(0L, uidDelta - (loNow - loBefore))
+}
 
 /** Human-readable byte count (B/KB/MB/GB). */
 fun bytes(n: Long): String {

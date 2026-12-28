@@ -14,6 +14,21 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.72] - 2026-12-29
+
+### Fixed
+- **Session traffic totals no longer count local core hops**:
+  Home Received/Sent came from Android's per-UID counters, which
+  include the 127.0.0.1 hop between sing-box and child cores
+  (Psiphon, Aether, Tor). Downloaded data was therefore counted
+  again as Sent when the child core handed it to sing-box, and
+  uploaded data again as Received, so a Psiphon session could show
+  hundreds of MB "sent" with no real upload. The loopback
+  interface delta is now subtracted from the UID delta, leaving
+  the traffic that actually left and entered the device for any
+  number of local hops; direct profiles are unchanged, and the
+  totals never run backwards.
+
 ## [1.0.71] - 2026-12-29
 
 ### Added

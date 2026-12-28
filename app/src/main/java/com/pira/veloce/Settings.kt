@@ -1159,7 +1159,7 @@ fun Settings(ui: ScreenState, vm: VeloceModel, openGpsGuide: () -> Unit) {
         Text(
             tr(
                 LocalLang.current,
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks.",
+                "Session totals estimate traffic outside the device and exclude local loopback between Veloce cores. They can include DNS and server checks.",
             ),
             color = Mist,
             fontSize = 12.sp,

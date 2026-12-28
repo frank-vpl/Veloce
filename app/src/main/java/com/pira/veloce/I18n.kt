@@ -440,8 +440,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Rose" to "رز",
                 "Motion" to "حرکت",
                 "Animate the home screen" to "متحرک‌سازی صفحه خانه",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
-                    "مجموع‌های نشست، ترافیک UID اندروید ولوچه را نشان می‌دهند. ممکن است شامل DNS و بررسی سرور باشند.",
+                "Session totals estimate traffic outside the device and exclude local loopback between Veloce cores. They can include DNS and server checks." to
+                    "مجموع‌های نشست، ترافیک خارج از دستگاه را برآورد می‌کنند و ترافیک محلی loopback میان هسته‌های Veloce را کنار می‌گذارند. ممکن است شامل DNS و بررسی سرور باشند.",
                 "Segment" to "قطعه",
                 "Disorder" to "بی‌نظمی",
                 "Record" to "رکورد",
@@ -1282,8 +1282,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Rose" to "الوردي",
                 "Motion" to "الحركة",
                 "Animate the home screen" to "تحريك الشاشة الرئيسية",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
-                    "تعرض مجاميع الجلسة حركة مرور UID أندرويد الخاص بـ Veloce. يمكن أن تشمل DNS وفحوص الخوادم.",
+                "Session totals estimate traffic outside the device and exclude local loopback between Veloce cores. They can include DNS and server checks." to
+                    "تقدّر مجاميع الجلسة حركة المرور خارج الجهاز وتستبعد حركة loopback المحلية بين أنوية Veloce. يمكن أن تشمل DNS وفحوص الخادم.",
                 "Segment" to "المقطع",
                 "Disorder" to "الفوضى",
                 "Record" to "السجل",
@@ -2117,8 +2117,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Rose" to "玫瑰",
                 "Motion" to "动效",
                 "Animate the home screen" to "为主屏幕添加动画",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
-                    "会话总计显示 Veloce 的 Android UID 流量。可能包括 DNS 和服务器检查。",
+                "Session totals estimate traffic outside the device and exclude local loopback between Veloce cores. They can include DNS and server checks." to
+                    "会话总计估算设备外部流量，并排除 Veloce 核心之间的本地 loopback 流量。可能包括 DNS 和服务器检查。",
                 "Segment" to "分段",
                 "Disorder" to "乱序",
                 "Record" to "记录",
@@ -2947,8 +2947,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Rose" to "Роза",
                 "Motion" to "Движение",
                 "Animate the home screen" to "Анимировать главный экран",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
-                    "Итоги сеанса показывают трафик Android UID приложения Veloce. Они могут включать DNS и проверки серверов.",
+                "Session totals estimate traffic outside the device and exclude local loopback between Veloce cores. They can include DNS and server checks." to
+                    "Итоги сеанса оценивают трафик вне устройства и исключают локальный loopback-трафик между ядрами Veloce. Они могут включать DNS и проверки серверов.",
                 "Segment" to "Сегмент",
                 "Disorder" to "Беспорядок",
                 "Record" to "Запись",
@@ -3793,8 +3793,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Rose" to "Rose",
                 "Motion" to "Bewegung",
                 "Animate the home screen" to "Startbildschirm animieren",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
-                    "Sitzungssummen zeigen den Verkehr der Android-UID von Veloce. Sie können DNS- und Serverprüfungen enthalten.",
+                "Session totals estimate traffic outside the device and exclude local loopback between Veloce cores. They can include DNS and server checks." to
+                    "Sitzungssummen schätzen den Verkehr außerhalb des Geräts und schließen lokalen Loopback-Verkehr zwischen Veloce-Kernen aus. Sie können DNS- und Serverprüfungen enthalten.",
                 "Segment" to "Segment",
                 "Disorder" to "Unordnung",
                 "Record" to "Datensatz",
@@ -4638,8 +4638,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Rose" to "Gül",
                 "Motion" to "Hareket",
                 "Animate the home screen" to "Ana ekranı canlandır",
-                "Session totals show traffic for Veloce’s Android UID. They can include DNS and server checks." to
-                    "Oturum toplamları Veloce'nin Android UID trafiğini gösterir. DNS ve sunucu denetimlerini içerebilir.",
+                "Session totals estimate traffic outside the device and exclude local loopback between Veloce cores. They can include DNS and server checks." to
+                    "Oturum toplamları cihaz dışındaki trafiği tahmin eder ve Veloce çekirdekleri arasındaki yerel loopback trafiğini hariç tutar. DNS ve sunucu denetimlerini içerebilir.",
                 "Segment" to "Parça",
                 "Disorder" to "Düzensizlik",
                 "Record" to "Kayıt",
