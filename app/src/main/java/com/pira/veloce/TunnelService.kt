@@ -85,6 +85,15 @@ data class Session(
      */
     val exit: ExitLocation? = null,
     val vpn: Boolean = true,
+    /**
+     * Loopback ("lo") interface counters at session start, paired
+     * with [rx]/[tx]. Home subtracts their delta from the UID
+     * delta so traffic between sing-box and child cores over
+     * 127.0.0.1 is not counted as internet upload/download.
+     * -1 when the platform does not report them.
+     */
+    val loRx: Long = -1,
+    val loTx: Long = -1,
 )
 
 /** Starts/stops the tunnel service and publishes Session state. */
@@ -499,6 +508,8 @@ class TunnelService : VpnService(), CorePlatform {
                         TrafficStats.getUidTxBytes(uid),
                         selected.id,
                         vpn = !proxyMode,
+                        loRx = TrafficStats.getRxBytes("lo"),
+                        loTx = TrafficStats.getTxBytes("lo"),
                     )
                 synchronized(this) {
                     if (ending || destroyed || token != attempt) return@execute
