@@ -89,6 +89,7 @@ object QuickToggle {
     fun refresh(c: Context) {
         val app = c.applicationContext
         runCatching { VeloceWidget.updateAll(app) }
+        runCatching { VeloceToggleWidget.updateAll(app) }
         if (Build.VERSION.SDK_INT >= 24)
             runCatching {
                 TileService.requestListeningState(
@@ -245,6 +246,71 @@ class VeloceWidget : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
             views.setOnClickPendingIntent(R.id.widget_root, toggle)
+            return views
+        }
+    }
+}
+
+/** Compact 1x1 home-screen widget: one power button, no text. */
+class VeloceToggleWidget : AppWidgetProvider() {
+    override fun onUpdate(
+        context: Context,
+        manager: AppWidgetManager,
+        ids: IntArray,
+    ) {
+        ids.forEach { manager.updateAppWidget(it, views(context)) }
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == VeloceWidget.ACTION_TOGGLE) {
+            if (QuickToggle.toggle(context) == QuickToggle.Result.OPEN_APP)
+                context.startActivity(QuickToggle.openAppIntent(context))
+            updateAll(context)
+        }
+    }
+
+    companion object {
+        fun updateAll(c: Context) {
+            val manager = AppWidgetManager.getInstance(c) ?: return
+            val ids =
+                manager.getAppWidgetIds(ComponentName(c, VeloceToggleWidget::class.java))
+            if (ids.isEmpty()) return
+            val views = views(c)
+            ids.forEach { manager.updateAppWidget(it, views) }
+        }
+
+        private fun views(c: Context): RemoteViews {
+            val phase = Tunnel.live.value.phase
+            val on = phase == Phase.ON || phase == Phase.STARTING
+            val views = RemoteViews(c.packageName, R.layout.widget_veloce_toggle)
+            views.setInt(
+                R.id.widget_toggle_root,
+                "setBackgroundResource",
+                if (on) R.drawable.widget_bg_on else R.drawable.widget_bg_off,
+            )
+            views.setInt(
+                R.id.widget_toggle_power,
+                "setBackgroundResource",
+                if (on) R.drawable.widget_power_on else R.drawable.widget_power_off,
+            )
+            views.setImageViewResource(
+                R.id.widget_toggle_power,
+                if (on) R.drawable.power_dark else R.drawable.power,
+            )
+            views.setContentDescription(
+                R.id.widget_toggle_power,
+                "Veloce: " + QuickToggle.status(c),
+            )
+            val toggle =
+                PendingIntent.getBroadcast(
+                    c,
+                    9,
+                    Intent(c, VeloceToggleWidget::class.java)
+                        .setAction(VeloceWidget.ACTION_TOGGLE),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            views.setOnClickPendingIntent(R.id.widget_toggle_root, toggle)
             return views
         }
     }

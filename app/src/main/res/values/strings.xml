@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Connect or disconnect the selected Veloce server</string>
+    <string name="widget_toggle_label">Veloce 1×1</string>
+    <string name="widget_toggle_description">Connect or disconnect Veloce with one tap</string>
     <string name="tile_label">Veloce</string>
 </resources>
