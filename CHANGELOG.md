@@ -14,6 +14,19 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.75] - 2026-12-31
+
+### Fixed
+- **Source card actions are reachable on every screen size**:
+  Refresh and Delete were tiny icon buttons in an overflowing row
+  and Delete could be pushed off the card on narrow phones
+  (invisible for HTTPS subscriptions). Actions now sit in their
+  own row as labeled buttons (Edit / Copy / Refresh / Delete),
+  each at least 52dp tall with an equal share of the card width,
+  so they stay visible and comfortable on phones and tablets.
+  Reorder arrows and the Support / Website / Subscriptions
+  buttons also get 48dp touch targets.
+
 ## [1.0.74] - 2026-12-31
 
 ### Fixed
