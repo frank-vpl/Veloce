@@ -296,6 +296,8 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "HTTPS" to "HTTPS",
                 " servers · " to " سرور · ",
                 "View servers" to "مشاهده سرورها",
+                "Move group up" to "انتقال گروه به بالا",
+                "Move group down" to "انتقال گروه به پایین",
                 "Edit server" to "ویرایش سرور",
                 "Copy deep link" to "کپی لینک عمیق",
                 "Refresh " to "به‌روزرسانی ",

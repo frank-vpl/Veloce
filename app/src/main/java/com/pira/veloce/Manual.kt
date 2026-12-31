@@ -486,7 +486,7 @@ fun ManualDialog(
                 ?: old?.optJSONObject("_endpoint")
                 ?: old?.optJSONObject("_out")
         }
-    val kinds = listOf("outbound", "endpoint", "config")
+    val kinds = listOf("outbound", "endpoint", "config", "smartdns")
     /**
      * Adding starts with no type chosen (select box only); editing
      * keeps the existing profile's kind preselected.
@@ -495,6 +495,7 @@ fun ManualDialog(
         mutableStateOf<String?>(
             when {
                 previous == null && previousNode == null -> null
+                old?.optJSONObject("_out")?.optString("type") == "smartdns" -> "smartdns"
                 old?.has("_config") == true -> "config"
                 old?.has("_endpoint") == true -> "endpoint"
                 else -> "outbound"
@@ -529,6 +530,8 @@ fun ManualDialog(
         data =
             when {
                 k == "config" -> JSONObject().put("outbounds", JSONArray())
+                k == "smartdns" ->
+                    JSONObject().put("type", "smartdns").put("transport", "https")
                 type.isBlank() -> JSONObject()
                 else -> JSONObject().put("type", type)
             }
@@ -572,7 +575,7 @@ fun ManualDialog(
              */
             run {
                 var typeOpen by remember { mutableStateOf(false) }
-                val labels = listOf("Server", "Endpoint", "Config")
+                val labels = listOf("Server", "Endpoint", "Config", "Smart DNS")
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         tr(LocalLang.current, "Type"),
@@ -632,8 +635,9 @@ fun ManualDialog(
             val protocol = data.optString("type")
             val schema = kind?.let { cat?.protocol(it, protocol) }
             val useJson =
-                code || kind == "config" || (loaded && cat == null) ||
-                    (schema == null && protocol.isNotBlank())
+                kind != "smartdns" &&
+                    (code || kind == "config" || (loaded && cat == null) ||
+                        (schema == null && protocol.isNotBlank()))
             val activeKind = kind
             if (activeKind != null) {
             Column(
@@ -669,7 +673,7 @@ fun ManualDialog(
                         ),
                         color = Violet,
                     )
-                if (kind != "config" && cat != null) {
+                if (kind != "config" && kind != "smartdns" && cat != null) {
                     val displayNames =
                         mapOf(
                             "wireguard" to "WireGuard",
@@ -754,6 +758,85 @@ fun ManualDialog(
                             }
                         }
                 }
+                if (kind == "smartdns") {
+                    // Same fields as Veloce Desktop: name (above),
+                    // DNS type, server, port, private DoH path.
+                    val transport = data.optString("transport", "https")
+                    val isDoh = transport in setOf("https", "h3")
+                    val defaultPort = when {
+                        isDoh -> 443
+                        transport in setOf("tls", "quic") -> 853
+                        else -> 53
+                    }
+                    val typeLabels = mapOf(
+                        "https" to "DoH (HTTPS)", "udp" to "Normal DNS (UDP)",
+                        "h3" to "DoH3 (HTTP/3)", "tls" to "DoT (TLS)",
+                        "quic" to "DoQ (QUIC)", "tcp" to "TCP DNS",
+                    )
+                    Pick(
+                        "DNS type",
+                        typeLabels[transport] ?: transport,
+                        typeLabels.values.toList(),
+                    ) { picked ->
+                        val value = typeLabels.entries.find { it.value == picked }?.key ?: "https"
+                        data = JSONObject(data.toString()).put("transport", value); error = ""
+                    }
+                    Input(
+                        data.optString("server"),
+                        { data = JSONObject(data.toString()).put("server", it.trim()); error = "" },
+                        if (isDoh) "Server (dns.example.com)" else "Server (203.0.113.10)",
+                    )
+                    Input(
+                        data.optInt("server_port", 0).takeIf { it > 0 }?.toString().orEmpty(),
+                        { input ->
+                            val next = JSONObject(data.toString())
+                            input.filter(Char::isDigit).toIntOrNull()
+                                ?.takeIf { it in 1..65535 }
+                                ?.let { next.put("server_port", it) }
+                                ?: next.remove("server_port")
+                            data = next; error = ""
+                        },
+                        "Port (default $defaultPort)",
+                    )
+                    if (isDoh) {
+                        var showPath by remember { mutableStateOf(false) }
+                        OutlinedTextField(
+                            data.optString("path"),
+                            { data = JSONObject(data.toString()).put("path", it.trim()); error = "" },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(18.dp),
+                            label = { Text(tr(LocalLang.current, "Path")) },
+                            placeholder = { Text("/q/<id>/<token>") },
+                            visualTransformation =
+                                if (showPath) VisualTransformation.None
+                                else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showPath = !showPath }) {
+                                    Icon(
+                                        if (showPath) Icons.Outlined.VisibilityOff
+                                        else Icons.Outlined.Visibility,
+                                        tr(LocalLang.current, if (showPath) "Hide path" else "Show path"),
+                                    )
+                                }
+                            },
+                        )
+                        Text(
+                            tr(LocalLang.current, "Keep this path private — it acts as a subscription credential."),
+                            color = Violet, fontSize = 13.sp, lineHeight = 19.sp,
+                        )
+                    }
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            if (isDoh)
+                                "Authenticated DoH with a personal path usually registers your IP automatically on DNS queries. If your provider does not use a personal path, you may still need to verify your IP on their website."
+                            else
+                                "Normal DNS does not carry account credentials, so you may need to verify or register your current public IP on the provider's website (and update it again when your IP or network changes).",
+                        ),
+                        color = Mist, fontSize = 13.sp, lineHeight = 19.sp,
+                    )
+                }
                 if (kind == "config")
                     Text(
                         tr(
@@ -828,7 +911,7 @@ fun ManualDialog(
                     Text(tr(LocalLang.current, "Pin the host key to verify the server identity."), color = Violet)
                 if (protocol == "naive")
                     Text(tr(LocalLang.current, "NaiveProxy requires a Cronet-enabled build."), color = Violet)
-                if (kind != "config" &&
+                if (kind != "config" && kind != "smartdns" &&
                     protocol !in setOf("psiphon", "tor", "aether", "")
                 )
                     ChainPick(
@@ -873,9 +956,9 @@ fun ManualDialog(
                                 previousNode,
                                 localId,
                                 newLocalName,
-                                if (activeKind == "config" ||
+                                if (activeKind == "config" || activeKind == "smartdns" ||
                                     doc.optString("type") in
-                                        setOf("psiphon", "tor", "aether")
+                                        setOf("psiphon", "tor", "aether", "smartdns")
                                 )
                                     ChainSettings()
                                 else chain,
