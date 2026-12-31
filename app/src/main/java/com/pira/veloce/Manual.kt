@@ -759,25 +759,33 @@ fun ManualDialog(
                         }
                 }
                 if (kind == "smartdns") {
-                    Text(
-                        tr(
-                            LocalLang.current,
-                            "DNS-only profile: traffic goes direct, only name resolution uses this resolver.",
-                        ),
-                        color = Mist, fontSize = 13.sp, lineHeight = 19.sp,
+                    // Same fields as Veloce Desktop: name (above),
+                    // DNS type, server, port, private DoH path.
+                    val transport = data.optString("transport", "https")
+                    val isDoh = transport in setOf("https", "h3")
+                    val defaultPort = when {
+                        isDoh -> 443
+                        transport in setOf("tls", "quic") -> 853
+                        else -> 53
+                    }
+                    val typeLabels = mapOf(
+                        "https" to "DoH (HTTPS)", "udp" to "Normal DNS (UDP)",
+                        "h3" to "DoH3 (HTTP/3)", "tls" to "DoT (TLS)",
+                        "quic" to "DoQ (QUIC)", "tcp" to "TCP DNS",
                     )
+                    Pick(
+                        "DNS type",
+                        typeLabels[transport] ?: transport,
+                        typeLabels.values.toList(),
+                    ) { picked ->
+                        val value = typeLabels.entries.find { it.value == picked }?.key ?: "https"
+                        data = JSONObject(data.toString()).put("transport", value); error = ""
+                    }
                     Input(
                         data.optString("server"),
                         { data = JSONObject(data.toString()).put("server", it.trim()); error = "" },
-                        "DNS server (host or IP)",
+                        if (isDoh) "Server (dns.example.com)" else "Server (203.0.113.10)",
                     )
-                    Pick(
-                        "Transport",
-                        data.optString("transport", "https"),
-                        SmartDns.TRANSPORTS.toList(),
-                    ) {
-                        data = JSONObject(data.toString()).put("transport", it); error = ""
-                    }
                     Input(
                         data.optInt("server_port", 0).takeIf { it > 0 }?.toString().orEmpty(),
                         { input ->
@@ -788,14 +796,46 @@ fun ManualDialog(
                                 ?: next.remove("server_port")
                             data = next; error = ""
                         },
-                        "Port (optional)",
+                        "Port (default $defaultPort)",
                     )
-                    if (data.optString("transport", "https") in setOf("https", "h3"))
-                        Input(
+                    if (isDoh) {
+                        var showPath by remember { mutableStateOf(false) }
+                        OutlinedTextField(
                             data.optString("path"),
                             { data = JSONObject(data.toString()).put("path", it.trim()); error = "" },
-                            "Path (optional, e.g. /dns-query)",
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(18.dp),
+                            label = { Text(tr(LocalLang.current, "Path")) },
+                            placeholder = { Text("/q/<id>/<token>") },
+                            visualTransformation =
+                                if (showPath) VisualTransformation.None
+                                else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showPath = !showPath }) {
+                                    Icon(
+                                        if (showPath) Icons.Outlined.VisibilityOff
+                                        else Icons.Outlined.Visibility,
+                                        tr(LocalLang.current, if (showPath) "Hide path" else "Show path"),
+                                    )
+                                }
+                            },
                         )
+                        Text(
+                            tr(LocalLang.current, "Keep this path private — it acts as a subscription credential."),
+                            color = Violet, fontSize = 13.sp, lineHeight = 19.sp,
+                        )
+                    }
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            if (isDoh)
+                                "Authenticated DoH with a personal path usually registers your IP automatically on DNS queries. If your provider does not use a personal path, you may still need to verify your IP on their website."
+                            else
+                                "Normal DNS does not carry account credentials, so you may need to verify or register your current public IP on the provider's website (and update it again when your IP or network changes).",
+                        ),
+                        color = Mist, fontSize = 13.sp, lineHeight = 19.sp,
+                    )
                 }
                 if (kind == "config")
                     Text(
