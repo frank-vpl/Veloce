@@ -22,6 +22,8 @@ Versions follow [Semantic Versioning](https://semver.org).
 - **No stray dot** at the end of the subscription volume bar.
 
 ### Added
+- **Smart DNS in Add manually**: create a `dns://` profile by
+  hand (server, transport, port, path), like Veloce Desktop.
 - **Reorder groups**: up/down arrows on each Sources card move
   the group; the order is saved and also orders the filter chips.
 

@@ -486,7 +486,7 @@ fun ManualDialog(
                 ?: old?.optJSONObject("_endpoint")
                 ?: old?.optJSONObject("_out")
         }
-    val kinds = listOf("outbound", "endpoint", "config")
+    val kinds = listOf("outbound", "endpoint", "config", "smartdns")
     /**
      * Adding starts with no type chosen (select box only); editing
      * keeps the existing profile's kind preselected.
@@ -495,6 +495,7 @@ fun ManualDialog(
         mutableStateOf<String?>(
             when {
                 previous == null && previousNode == null -> null
+                old?.optJSONObject("_out")?.optString("type") == "smartdns" -> "smartdns"
                 old?.has("_config") == true -> "config"
                 old?.has("_endpoint") == true -> "endpoint"
                 else -> "outbound"
@@ -529,6 +530,8 @@ fun ManualDialog(
         data =
             when {
                 k == "config" -> JSONObject().put("outbounds", JSONArray())
+                k == "smartdns" ->
+                    JSONObject().put("type", "smartdns").put("transport", "https")
                 type.isBlank() -> JSONObject()
                 else -> JSONObject().put("type", type)
             }
@@ -572,7 +575,7 @@ fun ManualDialog(
              */
             run {
                 var typeOpen by remember { mutableStateOf(false) }
-                val labels = listOf("Server", "Endpoint", "Config")
+                val labels = listOf("Server", "Endpoint", "Config", "Smart DNS")
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         tr(LocalLang.current, "Type"),
@@ -632,8 +635,9 @@ fun ManualDialog(
             val protocol = data.optString("type")
             val schema = kind?.let { cat?.protocol(it, protocol) }
             val useJson =
-                code || kind == "config" || (loaded && cat == null) ||
-                    (schema == null && protocol.isNotBlank())
+                kind != "smartdns" &&
+                    (code || kind == "config" || (loaded && cat == null) ||
+                        (schema == null && protocol.isNotBlank()))
             val activeKind = kind
             if (activeKind != null) {
             Column(
@@ -669,7 +673,7 @@ fun ManualDialog(
                         ),
                         color = Violet,
                     )
-                if (kind != "config" && cat != null) {
+                if (kind != "config" && kind != "smartdns" && cat != null) {
                     val displayNames =
                         mapOf(
                             "wireguard" to "WireGuard",
@@ -754,6 +758,45 @@ fun ManualDialog(
                             }
                         }
                 }
+                if (kind == "smartdns") {
+                    Text(
+                        tr(
+                            LocalLang.current,
+                            "DNS-only profile: traffic goes direct, only name resolution uses this resolver.",
+                        ),
+                        color = Mist, fontSize = 13.sp, lineHeight = 19.sp,
+                    )
+                    Input(
+                        data.optString("server"),
+                        { data = JSONObject(data.toString()).put("server", it.trim()); error = "" },
+                        "DNS server (host or IP)",
+                    )
+                    Pick(
+                        "Transport",
+                        data.optString("transport", "https"),
+                        SmartDns.TRANSPORTS.toList(),
+                    ) {
+                        data = JSONObject(data.toString()).put("transport", it); error = ""
+                    }
+                    Input(
+                        data.optInt("server_port", 0).takeIf { it > 0 }?.toString().orEmpty(),
+                        { input ->
+                            val next = JSONObject(data.toString())
+                            input.filter(Char::isDigit).toIntOrNull()
+                                ?.takeIf { it in 1..65535 }
+                                ?.let { next.put("server_port", it) }
+                                ?: next.remove("server_port")
+                            data = next; error = ""
+                        },
+                        "Port (optional)",
+                    )
+                    if (data.optString("transport", "https") in setOf("https", "h3"))
+                        Input(
+                            data.optString("path"),
+                            { data = JSONObject(data.toString()).put("path", it.trim()); error = "" },
+                            "Path (optional, e.g. /dns-query)",
+                        )
+                }
                 if (kind == "config")
                     Text(
                         tr(
@@ -828,7 +871,7 @@ fun ManualDialog(
                     Text(tr(LocalLang.current, "Pin the host key to verify the server identity."), color = Violet)
                 if (protocol == "naive")
                     Text(tr(LocalLang.current, "NaiveProxy requires a Cronet-enabled build."), color = Violet)
-                if (kind != "config" &&
+                if (kind != "config" && kind != "smartdns" &&
                     protocol !in setOf("psiphon", "tor", "aether", "")
                 )
                     ChainPick(
@@ -873,9 +916,9 @@ fun ManualDialog(
                                 previousNode,
                                 localId,
                                 newLocalName,
-                                if (activeKind == "config" ||
+                                if (activeKind == "config" || activeKind == "smartdns" ||
                                     doc.optString("type") in
-                                        setOf("psiphon", "tor", "aether")
+                                        setOf("psiphon", "tor", "aether", "smartdns")
                                 )
                                     ChainSettings()
                                 else chain,
