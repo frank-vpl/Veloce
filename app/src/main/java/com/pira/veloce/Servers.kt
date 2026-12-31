@@ -6,6 +6,7 @@
 package com.pira.veloce
 
 import android.content.ClipboardManager
+import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
 import android.widget.Toast
@@ -771,6 +772,60 @@ fun Servers(
                                 tr(LocalLang.current, " servers · ") +
                                 age,
                         )
+                        s.info?.takeUnless { it.isEmpty }?.let { info ->
+                            if (info.hasUsage) {
+                                LinearProgressIndicator(
+                                    progress = { info.fraction },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Row(Modifier.fillMaxWidth()) {
+                                    Text(
+                                        SubscriptionInfo.formatBytes(info.used) + " " +
+                                            tr(LocalLang.current, "of") + " " +
+                                            SubscriptionInfo.formatBytes(info.total) + " " +
+                                            tr(LocalLang.current, "used"),
+                                        color = Mist, fontSize = 13.sp,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    info.daysLeft()?.let { days ->
+                                        Text(
+                                            days.toString() + " " +
+                                                tr(LocalLang.current, "days left"),
+                                            color = Mist, fontSize = 13.sp,
+                                        )
+                                    }
+                                }
+                            } else info.daysLeft()?.let { days ->
+                                Text(
+                                    days.toString() + " " + tr(LocalLang.current, "days left"),
+                                    color = Mist, fontSize = 13.sp,
+                                )
+                            }
+                            if (info.announce.isNotBlank())
+                                Text(info.announce, color = Mist, fontSize = 13.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                fun open(url: String) {
+                                    val target = if (url.startsWith("t.me/")) "https://$url" else url
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(target))
+                                        )
+                                    }
+                                }
+                                if (info.supportUrl.isNotBlank())
+                                    OutlinedButton(onClick = { open(info.supportUrl) }) {
+                                        Text(tr(LocalLang.current, "Support"))
+                                    }
+                                if (info.webPageUrl.isNotBlank())
+                                    OutlinedButton(onClick = { open(info.webPageUrl) }) {
+                                        Text(tr(LocalLang.current, "Website"))
+                                    }
+                                if (s.url.isNotBlank())
+                                    OutlinedButton(onClick = { open(s.url) }) {
+                                        Text(tr(LocalLang.current, "Subscriptions"))
+                                    }
+                            }
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(
                                 onClick = {

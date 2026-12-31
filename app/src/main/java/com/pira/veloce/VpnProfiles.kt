@@ -112,6 +112,7 @@ object VpnProfiles {
      */
     val NO_DELAY_KINDS =
         setOf(
+            "smartdns",
             "wireguard",
             "openconnect",
             "openvpn-client",

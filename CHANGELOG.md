@@ -14,6 +14,24 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.73] - 2026-12-31
+
+### Added
+- **Smart DNS (`dns://`) profiles** from Veloce Desktop: `dns://`
+  entries in subscriptions, pasted text and files (https/h3/tls/
+  quic/tcp/udp, authenticated DoH paths kept private) connect
+  DNS-only — traffic goes direct, resolution uses the chosen
+  resolver, and known public resolvers are blocked on 443/853.
+- **Reject QUIC setting** (Settings → Tunnel, on by default as
+  before): reject web QUIC (UDP/443) in VPN mode so HTTP/3 falls
+  back to TCP; turn it off to let QUIC through the tunnel.
+- **Long-press the Quick Settings tile** to open Veloce.
+- **Subscription account info** like Hiddify: when the provider
+  sends `subscription-userinfo` / `profile-title` / `support-url`
+  / `profile-web-page-url` headers (or body comments), the
+  Sources card shows used/total volume with a progress bar, days
+  left, and Support / Website / Subscriptions buttons.
+
 ## [1.0.72] - 2026-12-29
 
 ### Fixed
