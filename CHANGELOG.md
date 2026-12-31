@@ -14,6 +14,14 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.77] - 2026-12-31
+
+### Changed
+- **Reject QUIC is off by default** (Settings → Tunnel); turn it
+  on only if QUIC causes trouble on your network.
+- **"Update all"**: the refresh-all button label is shorter in
+  every language so it no longer truncates.
+
 ## [1.0.76] - 2026-12-31
 
 ### Fixed
