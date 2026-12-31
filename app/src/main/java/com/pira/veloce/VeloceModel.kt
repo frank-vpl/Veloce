@@ -422,6 +422,13 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
             { p -> p.copy(sources = p.sources.filterNot { it.id == src.id }) to "Source removed" },
         )
 
+    fun moveSource(src: Source, delta: Int) =
+        change(
+            "Could not reorder the groups.",
+            { p -> p.moveSource(src.id, delta) to null },
+            allowConnected = true,
+        )
+
     /**
      * Delete one config from its edit dialog (confirmed there).
      * Deleting the config the tunnel is running stops the tunnel

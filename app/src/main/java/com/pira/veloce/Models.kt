@@ -634,3 +634,14 @@ internal fun Profile.withoutNode(source: Source, node: Node): Profile {
         }
     return copy(sources = nextSources, selected = nextSelected)
 }
+
+/** Move one source/group up (-1) or down (+1); order persists in profile JSON. */
+internal fun Profile.moveSource(id: String, delta: Int): Profile {
+    val from = sources.indexOfFirst { it.id == id }
+    val to = from + delta
+    if (from < 0 || to !in sources.indices) return this
+    val next = sources.toMutableList()
+    val item = next.removeAt(from)
+    next.add(to, item)
+    return copy(sources = next)
+}

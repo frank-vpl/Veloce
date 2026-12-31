@@ -777,6 +777,7 @@ fun Servers(
                                 LinearProgressIndicator(
                                     progress = { info.fraction },
                                     modifier = Modifier.fillMaxWidth(),
+                                    drawStopIndicator = {},
                                 )
                                 Row(Modifier.fillMaxWidth()) {
                                     Text(
@@ -803,7 +804,7 @@ fun Servers(
                             }
                             if (info.announce.isNotBlank())
                                 Text(info.announce, color = Mist, fontSize = 13.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 fun open(url: String) {
                                     val target = if (url.startsWith("t.me/")) "https://$url" else url
                                     runCatching {
@@ -813,16 +814,37 @@ fun Servers(
                                     }
                                 }
                                 if (info.supportUrl.isNotBlank())
-                                    OutlinedButton(onClick = { open(info.supportUrl) }) {
-                                        Text(tr(LocalLang.current, "Support"))
+                                    OutlinedButton(
+                                        onClick = { open(info.supportUrl) },
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            tr(LocalLang.current, "Support"),
+                                            fontSize = 12.sp, maxLines = 1, softWrap = false,
+                                        )
                                     }
                                 if (info.webPageUrl.isNotBlank())
-                                    OutlinedButton(onClick = { open(info.webPageUrl) }) {
-                                        Text(tr(LocalLang.current, "Website"))
+                                    OutlinedButton(
+                                        onClick = { open(info.webPageUrl) },
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            tr(LocalLang.current, "Website"),
+                                            fontSize = 12.sp, maxLines = 1, softWrap = false,
+                                        )
                                     }
                                 if (s.url.isNotBlank())
-                                    OutlinedButton(onClick = { open(s.url) }) {
-                                        Text(tr(LocalLang.current, "Subscriptions"))
+                                    OutlinedButton(
+                                        onClick = { open(s.url) },
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            tr(LocalLang.current, "Subscriptions"),
+                                            fontSize = 12.sp, maxLines = 1, softWrap = false,
+                                        )
                                     }
                             }
                         }
@@ -836,6 +858,26 @@ fun Servers(
                                 Text(tr(LocalLang.current, "View servers"))
                             }
                             Spacer(Modifier.weight(1f))
+                            IconButton(
+                                onClick = { vm.moveSource(s, -1) },
+                                enabled = !ui.busy && p.sources.firstOrNull()?.id != s.id,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.KeyboardArrowUp,
+                                    tr(LocalLang.current, "Move group up"),
+                                    tint = tint,
+                                )
+                            }
+                            IconButton(
+                                onClick = { vm.moveSource(s, 1) },
+                                enabled = !ui.busy && p.sources.lastOrNull()?.id != s.id,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.KeyboardArrowDown,
+                                    tr(LocalLang.current, "Move group down"),
+                                    tint = tint,
+                                )
+                            }
                             if (s.local)
                                 IconButton(onClick = { onImport(s.id) }, enabled = !ui.busy) {
                                     Icon(
