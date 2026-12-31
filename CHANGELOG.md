@@ -14,6 +14,14 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.76] - 2026-12-31
+
+### Fixed
+- **Copy** copies the plain subscription URL instead of a
+  `veloce://import` private link.
+- **Support / Website / Subscriptions** buttons only appear
+  when the provider actually sends a usable link.
+
 ## [1.0.75] - 2026-12-31
 
 ### Fixed

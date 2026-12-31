@@ -851,7 +851,7 @@ fun Servers(
                                         )
                                     }
                                 }
-                                if (info.supportUrl.isNotBlank())
+                                if (info.supportUrl.isUsableLink())
                                     OutlinedButton(
                                         onClick = { open(info.supportUrl) },
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -862,7 +862,7 @@ fun Servers(
                                             fontSize = 12.sp, maxLines = 1, softWrap = false,
                                         )
                                     }
-                                if (info.webPageUrl.isNotBlank())
+                                if (info.webPageUrl.isUsableLink())
                                     OutlinedButton(
                                         onClick = { open(info.webPageUrl) },
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -873,7 +873,7 @@ fun Servers(
                                             fontSize = 12.sp, maxLines = 1, softWrap = false,
                                         )
                                     }
-                                if (s.url.isNotBlank())
+                                if (s.url.isUsableLink())
                                     OutlinedButton(
                                         onClick = { open(s.url) },
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -1143,7 +1143,7 @@ fun Servers(
     copying?.let { s ->
         AlertDialog(
             onDismissRequest = { copying = null },
-            title = { Text(tr(LocalLang.current, "Copy private link?")) },
+            title = { Text(tr(LocalLang.current, "Copy subscription link?")) },
             text = {
                 Text(
                     tr(
@@ -1158,7 +1158,7 @@ fun Servers(
                         val data =
                             android.content.ClipData.newPlainText(
                                 "Veloce",
-                                Subscriptions.create(s.url, s.name),
+                                s.url,
                             )
                         if (android.os.Build.VERSION.SDK_INT >= 33)
                             data.description.extras =
@@ -1335,4 +1335,10 @@ fun Servers(
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr(LocalLang.current, "Cancel")) } },
         )
     }
+}
+
+/** Support/Website/Subscriptions buttons only for real links. */
+private fun String.isUsableLink(): Boolean {
+    val v = trim()
+    return v.startsWith("https://") || v.startsWith("http://") || v.startsWith("t.me/")
 }
