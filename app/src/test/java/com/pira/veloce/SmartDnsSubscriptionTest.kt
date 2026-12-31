@@ -47,8 +47,8 @@ class SmartDnsSubscriptionTest {
     @Test fun rejectQuicDefaultAndSettings() {
         val p = Policy()
         assertFalse(p.rejectQuic)
-        assertTrue(JSONObject(Core.settingsJson(p)).getBoolean("block-quic"))
-        assertFalse(JSONObject(Core.settingsJson(p.copy(rejectQuic = false))).getBoolean("block-quic"))
+        assertFalse(JSONObject(Core.settingsJson(p)).getBoolean("block-quic"))
+        assertTrue(JSONObject(Core.settingsJson(p.copy(rejectQuic = true))).getBoolean("block-quic"))
         assertFalse(JSONObject(Core.settingsJson(p.copy(serviceMode = "proxy"))).getBoolean("block-quic"))
     }
     @Test fun smartDnsSettingsAndConfig() {
