@@ -225,7 +225,7 @@ data class Policy(
     val refresh: Boolean = false,
     val fakeDns: Boolean = false,
     /** Reject web QUIC (UDP/443) in TUN so HTTP/3 falls back fast. */
-    val rejectQuic: Boolean = true,
+    val rejectQuic: Boolean = false,
     val mux: String = "off",
     val muxStreams: Int = 8,
     val muxPadding: Boolean = false,
@@ -440,7 +440,7 @@ data class Policy(
                 j.optBoolean("motion", true),
                 j.optBoolean("refresh", false),
                 j.optBoolean("FakeDNS", false),
-                j.optBoolean("RejectQUIC", true),
+                j.optBoolean("RejectQUIC", false),
                 j.optString("Mux", "off"),
                 j.optInt("MuxStreams", 8),
                 j.optBoolean("MuxPadding", false),
