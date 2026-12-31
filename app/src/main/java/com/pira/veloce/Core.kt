@@ -331,6 +331,25 @@ object Core {
 
     fun parseFeed(c: Context, text: String, name: String = ""): String {
         /*
+         * Smart DNS (dns://) entries are local like desktop: the
+         * core parser knows nothing about them, so split them out
+         * first and merge with whatever else the feed carries.
+         */
+        val (rest, smartNodes) = SmartDns.split(text)
+        if (smartNodes.isNotEmpty()) {
+            if (rest.isBlank())
+                return JSONObject()
+                    .put("SmartDns", true)
+                    .put("Nodes", JSONArray(cleanNodeNames(smartNodes).map { it.json() }))
+                    .put("Skipped", 0).put("Repeated", 0).toString()
+            val data = JSONObject(parseFeed(c, rest, name))
+            val merged = (data.getJSONArray("Nodes").objects().map { Node.read(it) } + smartNodes)
+                .distinctBy { it.id }
+            data.put("Nodes", JSONArray(cleanNodeNames(merged).map { it.json() }))
+            data.put("SmartDns", true)
+            return data.toString()
+        }
+        /*
          * Native Aether JSON is kept local: the core parser knows
          * nothing about type=aether profiles.
          */
@@ -447,6 +466,11 @@ object Core {
                 )
                 .json()
                 .toString()
+        }
+        if (kind != "endpoint" && value.optString("type") == "smartdns") {
+            val node = SmartDns.node(value) ?: error("Invalid Smart DNS profile")
+            val named = if (title.isBlank()) node else node.copy(name = title)
+            return named.json().toString()
         }
         val config =
             when (kind) {
@@ -2479,15 +2503,16 @@ object Core {
      * the user's custom port instead of the internal 12334, so no
      * Android VpnService interface is created at all.
      */
-    fun settingsJson(p: Policy, tun: Boolean = true, mixed: Boolean = false): String =
+    fun settingsJson(p: Policy, tun: Boolean = true, mixed: Boolean = false, smartDns: Node? = null): String =
         JSONObject()
             .put("enable-tun", tun && p.serviceMode != "proxy")
             .put("log-level", if (p.logLevel in setOf("off", "panic")) "fatal" else p.logLevel)
-            .put("remote-dns-address", DnsSettings.address(p.dns))
+            .put("remote-dns-address", smartDns?.let { SmartDns.dnsAddress(it) } ?: DnsSettings.address(p.dns))
             .put("remote-dns-domain-strategy", "")
             .put(
                 "direct-dns-address",
-                DnsSettings.directAddress(p),
+                if (smartDns != null) DnsSettings.address(p.bootstrap)
+                else DnsSettings.directAddress(p),
             )
             .put("direct-dns-domain-strategy", "")
             .put("enable-fake-dns", tun && p.serviceMode != "proxy" && p.fakeDns)
@@ -2521,7 +2546,7 @@ object Core {
             .put("strict-route", true)
             .put("tun-implementation", if (p.stack == "mixed") "sing15" else p.stack)
             .put("bypass-lan", p.bypassLan)
-            .put("block-quic", true)
+            .put("block-quic", tun && p.serviceMode != "proxy" && p.rejectQuic)
             .put("resolve-destination", true)
             .put(
                 "region",
@@ -2551,6 +2576,18 @@ object Core {
                     if (tun) {
                     for (rule in p.customRules)
                         rules.put(RoutingRules.coreRule(rule, order++))
+                    if (smartDns != null)
+                        rules.put(
+                            RoutingRules.coreRule(
+                                CustomRule(
+                                    name = "smartdns:anti-bypass",
+                                    action = "block",
+                                    ipCidrs = SmartDns.ANTI_BYPASS.joinToString(","),
+                                    ports = "853,443",
+                                ),
+                                order++,
+                            )
+                        )
                     if (p.regionRoutingMode != "off" && p.region != "other") {
                         val sets = JSONArray()
                         val geo =
@@ -2632,6 +2669,17 @@ object Core {
     ): String {
         val wrapped = JSONObject(node.outbound)
         wrapped.optJSONObject("_config")?.let { return it.toString() }
+        if (SmartDns.isSmartDns(node)) {
+            // DNS-only: direct outbound, resolver via settingsJson.
+            val outbounds = JSONArray()
+                .put(JSONObject().put("type", "direct").put("tag", node.id))
+                .put(
+                    JSONObject().put("type", "selector").put("tag", "select")
+                        .put("outbounds", JSONArray().put(node.id))
+                        .put("default", node.id)
+                )
+            return JSONObject().put("outbounds", outbounds).toString()
+        }
         val plan0 = Chain.plan(node, null)
         check(plan0.child == ChainChild.NONE || aetherPort != null) {
             "Chain core is not running"
@@ -2697,7 +2745,7 @@ object Core {
             all.distinctBy { it.id }.filter { other ->
                 other.id != node.id && other.id != partner?.id &&
                     !Aether.isAether(other) && !Psiphon.isPsiphon(other) &&
-                    !Tor.isTor(other) && !VpnProfiles.isVpn(other) &&
+                    !Tor.isTor(other) && !VpnProfiles.isVpn(other) && !SmartDns.isSmartDns(other) &&
                     !Chain.isNative(other)
             }
         for (other in others) {
@@ -2787,7 +2835,7 @@ object Core {
             val reply = client(BG_PORT, callTimeoutMs = 10_000)
                 .ChangeHiddifySettings()
                 .executeBlocking(
-                    ChangeHiddifySettingsRequest(hiddify_settings_json = settingsJson(p))
+                    ChangeHiddifySettingsRequest(hiddify_settings_json = settingsJson(p, smartDns = node.takeIf { SmartDns.isSmartDns(it) }))
                 )
             check(reply.message.isBlank()) { reply.message }
             check(shouldStart()) { "Connection cancelled" }

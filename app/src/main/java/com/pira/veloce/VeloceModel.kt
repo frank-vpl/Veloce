@@ -453,7 +453,8 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
         return out.toString("UTF-8")
     }
 
-    private fun fetch(url: String): String {
+    /** Subscription body plus provider account info from headers. */
+    private fun fetch(url: String): Pair<String, SubscriptionInfo?> {
         val u = Subscriptions.checked(url)
         val req =
             Request.Builder()
@@ -462,7 +463,9 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                 .build()
         return http.newCall(req).execute().use { r ->
             check(r.isSuccessful && (!u.isHttps || r.request.url.isHttps))
-            checkNotNull(r.body).byteStream().use(::limited)
+            val body = checkNotNull(r.body).byteStream().use(::limited)
+            val headers = r.headers.names().associateWith { r.header(it).orEmpty() }
+            body to SubscriptionInfo.parse(headers, body)
         }
     }
 
@@ -508,13 +511,16 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                             .also { require(it.isHttps || consentHttp) }
                             .toString()
                     else ""
+                var fetchedInfo: SubscriptionInfo? = null
                 val body =
                     when {
                         uri != null ->
                             checkNotNull(app.contentResolver.openInputStream(uri)).use(::limited)
-                        remote -> fetch(url)
+                        remote -> fetch(url).also { fetchedInfo = it.second }.first
                         else -> raw
                     }
+                if (fetchedInfo == null && !remote)
+                    fetchedInfo = SubscriptionInfo.parse(emptyMap(), body)
                 /**
                  * A picked file names the server after the file
                  * (wg0.conf -> wg0, home.ovpn -> home) unless the user
@@ -551,7 +557,8 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                     val prev = p.sources.find { it.url == url }
                     val title =
                         name.trim().take(60).ifBlank {
-                            prev?.name
+                            fetchedInfo?.title?.takeIf { it.isNotBlank() }
+                                ?: prev?.name
                                 ?: url.toHttpUrlOrNull()?.host
                                 ?: "Local import " + (p.sources.size + 1)
                         }
@@ -562,6 +569,7 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                             url,
                             System.currentTimeMillis(),
                             nodes,
+                            info = fetchedInfo ?: prev?.info,
                         )
                     p.copy(
                         sources = listOf(src) + p.sources.filterNot { it.id == src.id },
@@ -997,8 +1005,14 @@ class VeloceModel(private val app: Application) : AndroidViewModel(app) {
                         if (s.url.isBlank() || s !in sources) s
                         else
                             try {
-                                val nodes = parse(fetch(s.url)).first
-                                s.copy(updated = System.currentTimeMillis(), nodes = nodes)
+                                val (body, info) = fetch(s.url)
+                                val nodes = parse(body).first
+                                s.copy(
+                                    updated = System.currentTimeMillis(),
+                                    nodes = nodes,
+                                    info = info ?: s.info,
+                                    name = info?.title?.takeIf { it.isNotBlank() } ?: s.name,
+                                )
                             } catch (_: Exception) {
                                 failures++
                                 s

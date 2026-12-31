@@ -121,6 +121,7 @@ data class Node(
                 "ssh" -> "SSH"
                 "snell" -> "Snell"
                 "shadowtls" -> "ShadowTLS"
+                "smartdns" -> "Smart DNS"
                 "naive" -> "Naive"
                 "socks" -> "SOCKS"
                 "http" -> "HTTP"
@@ -167,6 +168,8 @@ data class Source(
      * have no such flag and read as false, so nothing migrates.
      */
     val local: Boolean = false,
+    /** Provider account info from subscription headers, if any. */
+    val info: SubscriptionInfo? = null,
 ) {
     fun json() =
         JSONObject()
@@ -177,6 +180,7 @@ data class Source(
             .put("local", local)
             .put("updated", updated)
             .put("nodes", JSONArray(nodes.map { it.json() }))
+            .apply { info?.let { put("info", it.json()) } }
 
     companion object {
         fun read(j: JSONObject) =
@@ -192,6 +196,7 @@ data class Source(
                 cleanNodeNames(j.getJSONArray("nodes").objects().map { Node.read(it) }),
                 j.optBoolean("manual", false),
                 j.optBoolean("local", false),
+                SubscriptionInfo.read(j.optJSONObject("info")),
             )
     }
 }
@@ -219,6 +224,8 @@ data class Policy(
     val motion: Boolean = true,
     val refresh: Boolean = false,
     val fakeDns: Boolean = false,
+    /** Reject web QUIC (UDP/443) in TUN so HTTP/3 falls back fast. */
+    val rejectQuic: Boolean = true,
     val mux: String = "off",
     val muxStreams: Int = 8,
     val muxPadding: Boolean = false,
@@ -283,6 +290,7 @@ data class Policy(
             .put("motion", motion)
             .put("refresh", refresh)
             .put("FakeDNS", fakeDns)
+            .put("RejectQUIC", rejectQuic)
             .put("Mux", mux)
             .put("MuxStreams", muxStreams)
             .put("MuxPadding", muxPadding)
@@ -332,6 +340,7 @@ data class Policy(
             mode == other.mode &&
             packages == other.packages &&
             fakeDns == other.fakeDns &&
+            rejectQuic == other.rejectQuic &&
             mux == other.mux &&
             muxStreams == other.muxStreams &&
             muxPadding == other.muxPadding &&
@@ -431,6 +440,7 @@ data class Policy(
                 j.optBoolean("motion", true),
                 j.optBoolean("refresh", false),
                 j.optBoolean("FakeDNS", false),
+                j.optBoolean("RejectQUIC", true),
                 j.optString("Mux", "off"),
                 j.optInt("MuxStreams", 8),
                 j.optBoolean("MuxPadding", false),

@@ -787,6 +787,13 @@ fun Settings(ui: ScreenState, vm: VeloceModel, openGpsGuide: () -> Unit) {
             ) {
                 d = d.copy(refresh = it)
             }
+            Toggle(
+                "Reject QUIC",
+                "Reject web QUIC (UDP/443) in VPN mode so HTTP/3 falls back to TCP instead of waiting on a tunnel that drops it",
+                d.rejectQuic,
+            ) {
+                d = d.copy(rejectQuic = it)
+            }
         }
         CardBox {
             Label(tr(LocalLang.current, "Transport"))
