@@ -289,7 +289,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Bring your own server" to "سرور خودت را بیاور",
                 "Add a subscription or a configuration file from your provider." to
                     "یک سابسکریپشن یا فایل پیکربندی از ارائه‌دهنده‌ات اضافه کن.",
-                "Refresh all subscriptions" to "به‌روزرسانی همه سابسکریپشن‌ها",
+                "Update all" to "بروزرسانی همه",
                 "Manual" to "دستی",
                 "Local" to "محلی",
                 "HTTP" to "HTTP",
@@ -1144,7 +1144,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Bring your own server" to "أحضر خادمك الخاص",
                 "Add a subscription or a configuration file from your provider." to
                     "أضف اشتراكًا أو ملف إعدادات من مزودك.",
-                "Refresh all subscriptions" to "تحديث كل الاشتراكات",
+                "Update all" to "تحديث الكل",
                 "Manual" to "يدوي",
                 "Local" to "محلي",
                 "HTTP" to "HTTP",
@@ -1986,7 +1986,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Bring your own server" to "使用你自己的服务器",
                 "Add a subscription or a configuration file from your provider." to
                     "添加订阅或来自提供商的配置文件。",
-                "Refresh all subscriptions" to "刷新所有订阅",
+                "Update all" to "全部更新",
                 "Manual" to "手动",
                 "Local" to "本地",
                 "HTTP" to "HTTP",
@@ -2815,7 +2815,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Bring your own server" to "Подключите свой сервер",
                 "Add a subscription or a configuration file from your provider." to
                     "Добавьте подписку или файл конфигурации от вашего провайдера.",
-                "Refresh all subscriptions" to "Обновить все подписки",
+                "Update all" to "Обновить все",
                 "Manual" to "Вручную",
                 "Local" to "Локальный",
                 "HTTP" to "HTTP",
@@ -3662,7 +3662,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Bring your own server" to "Bring deinen eigenen Server mit",
                 "Add a subscription or a configuration file from your provider." to
                     "Füge ein Abonnement oder eine Konfigurationsdatei deines Anbieters hinzu.",
-                "Refresh all subscriptions" to "Alle Abonnements aktualisieren",
+                "Update all" to "Alle aktualisieren",
                 "Manual" to "Manuell",
                 "Local" to "Lokal",
                 "HTTP" to "HTTP",
@@ -4512,7 +4512,7 @@ private val Strings: Map<String, Lazy<Map<String, String>>> =
                 "Bring your own server" to "Kendi sunucunu getir",
                 "Add a subscription or a configuration file from your provider." to
                     "Sağlayıcından bir abonelik veya yapılandırma dosyası ekle.",
-                "Refresh all subscriptions" to "Tüm abonelikleri yenile",
+                "Update all" to "Tümünü güncelle",
                 "Manual" to "Manuel",
                 "Local" to "Yerel",
                 "HTTP" to "HTTP",

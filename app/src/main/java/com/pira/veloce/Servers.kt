@@ -767,7 +767,7 @@ fun Servers(
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             ) {
                                 Text(
-                                    tr(LocalLang.current, "Refresh all subscriptions"),
+                                    tr(LocalLang.current, "Update all"),
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
                             }
