@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +42,33 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+
+
+/** Labeled source-card action: full-height touch target, icon over label. */
+@Composable
+private fun SourceActionButton(
+    label: String,
+    icon: ImageVector,
+    tint: androidx.compose.ui.graphics.Color,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 52.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp))
+            Text(
+                label, color = tint, fontSize = 11.sp, maxLines = 1,
+                softWrap = false, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
 
 /**
  * Which local subscription a new local config goes into: an existing
@@ -733,17 +761,27 @@ fun Servers(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (remote.isNotEmpty())
-                            TextButton(onClick = { vm.refresh(remote) }, enabled = !ui.busy) {
-                                Text(tr(LocalLang.current, "Refresh all subscriptions"))
+                            TextButton(
+                                onClick = { vm.refresh(remote) },
+                                enabled = !ui.busy,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) {
+                                Text(
+                                    tr(LocalLang.current, "Refresh all subscriptions"),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                        Spacer(Modifier.weight(1f))
                         TextButton(
                             onClick = { choosingSubscription = true },
                             enabled = !ui.busy,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         ) {
                             Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(tr(LocalLang.current, "New subscription"))
+                            Text(
+                                tr(LocalLang.current, "New subscription"),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -816,7 +854,7 @@ fun Servers(
                                 if (info.supportUrl.isNotBlank())
                                     OutlinedButton(
                                         onClick = { open(info.supportUrl) },
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                                     ) {
                                         Text(
@@ -827,7 +865,7 @@ fun Servers(
                                 if (info.webPageUrl.isNotBlank())
                                     OutlinedButton(
                                         onClick = { open(info.webPageUrl) },
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                                     ) {
                                         Text(
@@ -838,7 +876,7 @@ fun Servers(
                                 if (s.url.isNotBlank())
                                     OutlinedButton(
                                         onClick = { open(s.url) },
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                                     ) {
                                         Text(
@@ -853,7 +891,8 @@ fun Servers(
                                 onClick = {
                                     source = s.id
                                     manage = false
-                                }
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp),
                             ) {
                                 Text(tr(LocalLang.current, "View servers"))
                             }
@@ -861,73 +900,63 @@ fun Servers(
                             IconButton(
                                 onClick = { vm.moveSource(s, -1) },
                                 enabled = !ui.busy && p.sources.firstOrNull()?.id != s.id,
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(
                                     Icons.Outlined.KeyboardArrowUp,
                                     tr(LocalLang.current, "Move group up"),
-                                    tint = tint,
+                                    tint = tint, modifier = Modifier.size(26.dp),
                                 )
                             }
                             IconButton(
                                 onClick = { vm.moveSource(s, 1) },
                                 enabled = !ui.busy && p.sources.lastOrNull()?.id != s.id,
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(
                                     Icons.Outlined.KeyboardArrowDown,
                                     tr(LocalLang.current, "Move group down"),
-                                    tint = tint,
+                                    tint = tint, modifier = Modifier.size(26.dp),
                                 )
                             }
+                        }
+                        // Second row: every action gets an equal share of the
+                        // card width with a label, so Refresh and Delete stay
+                        // visible and tappable (>=48dp) on narrow phones and
+                        // simply stretch on tablets. Previously one row of
+                        // icon buttons overflowed and pushed Delete off-card.
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             if (s.local)
-                                IconButton(onClick = { onImport(s.id) }, enabled = !ui.busy) {
-                                    Icon(
-                                        Icons.Outlined.Add,
-                                        tr(LocalLang.current, "Add configs"),
-                                        tint = tint,
-                                    )
-                                }
-                            if (s.manual)
-                                IconButton(onClick = { onEdit(s) }, enabled = !ui.busy) {
-                                    Icon(
-                                        Icons.Outlined.Edit,
-                                        tr(LocalLang.current, "Edit server"),
-                                        tint = tint,
-                                    )
-                                }
-                            if (!s.manual)
-                                IconButton(onClick = { editing = s }, enabled = !ui.busy) {
-                                    Icon(
-                                        Icons.Outlined.Edit,
-                                        tr(LocalLang.current, "Edit subscription"),
-                                        tint = tint,
-                                    )
-                                }
+                                SourceActionButton(
+                                    tr(LocalLang.current, "Add configs"),
+                                    Icons.Outlined.Add, tint, !ui.busy,
+                                    Modifier.weight(1f),
+                                ) { onImport(s.id) }
+                            SourceActionButton(
+                                tr(LocalLang.current, "Edit"),
+                                Icons.Outlined.Edit, tint, !ui.busy,
+                                Modifier.weight(1f),
+                            ) { if (s.manual) onEdit(s) else editing = s }
                             if (s.url.isNotEmpty())
-                                IconButton(onClick = { copying = s }) {
-                                    Icon(
-                                        Icons.Outlined.Link,
-                                        tr(LocalLang.current, "Copy deep link"),
-                                        tint = tint,
-                                    )
-                                }
+                                SourceActionButton(
+                                    tr(LocalLang.current, "Copy"),
+                                    Icons.Outlined.Link, tint, true,
+                                    Modifier.weight(1f),
+                                ) { copying = s }
                             if (s.url.isNotEmpty())
-                                IconButton(
-                                    onClick = { vm.refresh(listOf(s)) },
-                                    enabled = !ui.busy,
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Refresh,
-                                        tr(LocalLang.current, "Refresh ") + s.name,
-                                        tint = tint,
-                                    )
-                                }
-                            IconButton(onClick = { deleting = s }, enabled = !ui.busy) {
-                                Icon(
-                                    Icons.Outlined.DeleteOutline,
-                                    tr(LocalLang.current, "Remove source"),
-                                    tint = Coral,
-                                )
-                            }
+                                SourceActionButton(
+                                    tr(LocalLang.current, "Refresh"),
+                                    Icons.Outlined.Refresh, tint, !ui.busy,
+                                    Modifier.weight(1f),
+                                ) { vm.refresh(listOf(s)) }
+                            SourceActionButton(
+                                tr(LocalLang.current, "Delete"),
+                                Icons.Outlined.DeleteOutline, Coral, !ui.busy,
+                                Modifier.weight(1f),
+                            ) { deleting = s }
                         }
                     }
                 }
